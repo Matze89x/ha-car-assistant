@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head with context %}
+{% from "_macros.html" import fig_label, icon, page_head with context %}
 {% block content %}
 {# The soot filter of a diesel (soot_web.py): the figures the car reports as tiles, the regenerations seen, the person's limits, the words explained (folded).
    A mirror, never a diagnosis. #}
@@ -7,13 +7,13 @@
 <section class="card">
   {% if d.ready %}
   <div class="dpf-now">
-    {% if d.soot is not none %}<div class="tg"><i>{{ _('dpf.page.soot') }}</i><b>{{ fnum(d.soot, 1) }} g</b>{% if d.tone %}<small class="{{ d.tone }}">{{ _('dpf.head.' ~ d.tone) }}</small>{% endif %}</div>{% endif %}
-    {% if d.next %}<div class="tg"><i>{{ _('dpf.page.next') }}</i><b>{% if d.next.left %}{{ _('dpf.next_in', km=fnum(units.d(d.next.left), 0) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('dpf.next_now') }}{% endif %}</b><small>{{ _('dpf.page.estimate') }}</small></div>
-    {% elif d.km is not none %}<div class="tg"><i>{{ _('dpf.page.next') }}</i><b>–</b><small>{{ _('dpf.next_learn') }}</small></div>{% endif %}
-    {% if d.km is not none or d.hours is not none %}<div class="tg"><i>{{ _('dpf.regen') }}</i><b>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% else %}{{ fnum(d.hours, 1) }} h{% endif %}</b>{% if d.km is not none and d.hours is not none %}<small>{{ fnum(d.hours, 1) }} h</small>{% endif %}</div>{% endif %}
-    {% if d.aborted is not none %}<div class="tg"><i>{{ _('dpf.page.aborted') }}</i><b>{{ d.aborted }}</b></div>{% endif %}
-    {% if d.ash is not none %}<div class="tg"><i>{{ _('dpf.page.ash') }}</i><b>{{ fnum(d.ash, 1) }} g</b>{% if d.ash_max %}<small>{{ _('dpf.page.of', m=fnum(d.ash_max)) }}</small>{% endif %}</div>{% endif %}
-    {% for m in d.more %}<div class="tg"><i>{{ m.label }}</i><b>{{ m.value }}</b></div>{% endfor %}
+    {% if d.soot is not none %}<div class="tg">{{ fig_label('cloud-outline', 'c5', _('dpf.page.soot')) }}<b>{{ fnum(d.soot, 1) }} g</b>{% if d.tone %}<small class="{{ d.tone }}">{{ _('dpf.head.' ~ d.tone) }}</small>{% endif %}</div>{% endif %}
+    {% if d.next %}<div class="tg">{{ fig_label('clock', 'c1', _('dpf.page.next')) }}<b>{% if d.next.left %}{{ _('dpf.next_in', km=fnum(units.d(d.next.left), 0) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('dpf.next_now') }}{% endif %}</b><small>{{ _('dpf.page.estimate') }}</small></div>
+    {% elif d.km is not none %}<div class="tg">{{ fig_label('clock', 'c1', _('dpf.page.next')) }}<b>–</b><small>{{ _('dpf.next_learn') }}</small></div>{% endif %}
+    {% if d.km is not none or d.hours is not none %}<div class="tg">{{ fig_label('refresh', 'c2', _('dpf.regen')) }}<b>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% else %}{{ fnum(d.hours, 1) }} h{% endif %}</b>{% if d.km is not none and d.hours is not none %}<small>{{ fnum(d.hours, 1) }} h</small>{% endif %}</div>{% endif %}
+    {% if d.aborted is not none %}<div class="tg">{{ fig_label('close-circle-outline', 'c6', _('dpf.page.aborted')) }}<b>{{ d.aborted }}</b></div>{% endif %}
+    {% if d.ash is not none %}<div class="tg">{{ fig_label('weight', 'c3', _('dpf.page.ash')) }}<b>{{ fnum(d.ash, 1) }} g</b>{% if d.ash_max %}<small>{{ _('dpf.page.of', m=fnum(d.ash_max)) }}</small>{% endif %}</div>{% endif %}
+    {% for m in d.more %}<div class="tg">{{ fig_label('information-outline', 'c7', m.label) }}<b>{{ m.value }}</b></div>{% endfor %}
   </div>
   {% else %}
   <div class="empty-state">{{ icon('cloud-outline', 36) }}<p>{{ _('dpf.page.none') }}</p></div>

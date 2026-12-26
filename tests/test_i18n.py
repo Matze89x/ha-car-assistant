@@ -205,7 +205,9 @@ def test_polish_counts_days_hours_and_minutes_in_its_three_forms():
         "12 dni po terminie",
         "25 dni po terminie",
     ]
-    assert [pl("ago.min", n=n) for n in (1, 2, 5, 12, 22, 25)] == [
+    from carassistant.status import _count_text  # (the app asks for ago.min_one / ago.min_other, with a form of its own for 2-4)
+
+    assert [_count_text(pl, "ago.min", n) for n in (1, 2, 5, 12, 22, 25)] == [
         "1 minutę temu",
         "2 minuty temu",
         "5 minut temu",
@@ -213,7 +215,12 @@ def test_polish_counts_days_hours_and_minutes_in_its_three_forms():
         "22 minuty temu",
         "25 minut temu",
     ]
-    assert [pl("ago.hours", n=n) for n in (1, 3, 11, 24)] == ["1 godzinę temu", "3 godziny temu", "11 godzin temu", "24 godziny temu"]
+    assert [_count_text(pl, "ago.hours", n) for n in (1, 3, 11, 24)] == [
+        "1 godzinę temu",
+        "3 godziny temu",
+        "11 godzin temu",
+        "24 godziny temu",
+    ]
     assert [pl("rep.every_month_n", n=n) for n in (2, 5, 14, 22)] == ["Co 2 miesiące", "Co 5 miesięcy", "Co 14 miesięcy", "Co 22 miesiące"]
     assert [pl("za.every_months", months=m, n=m) for m in (1, 3, 12, 24)] == [
         "co miesiąc",

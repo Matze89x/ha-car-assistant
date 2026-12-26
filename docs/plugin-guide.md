@@ -30,6 +30,8 @@ Keep `version` in `plugin.json` and the index the same; a higher number offers a
 **Values that need converting** (raw bytes, offsets, `ON` / `OFF`): [conversion.md](conversion.md) shows the Jinja conversion and how a value gets into a channel or a value of your own.
 
 ## 3. What the user can set (settings)
+**Recommended start for a clean connection: the [Channel Builder](channel-builder.md).** The person adds channels in your plugin (source, channel, conversion) and sees raw value and result; your program only sends what it reads (`tools/new_plugin.py <id> --channels`).
+
 Describe the options as JSON - the app draws them on the plugin's **settings page** (switches, choices, sliders, lists, headings, ...). All types, `show_if`, validation and what a service receives: [plugins.md](plugins.md#settings-page). Example:
 ```
 "settings": [

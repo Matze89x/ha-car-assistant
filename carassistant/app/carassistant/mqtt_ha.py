@@ -14,12 +14,12 @@ import sqlite3
 import threading
 import time
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
 
-from . import config, connectors, db, events, fuelstats, modules, status, summary, units
+from . import config, connectors, db, events, fuelstats, modules, mqtt_names, status, summary, units
 
 log = logging.getLogger(__name__)
 
@@ -81,6 +81,9 @@ def _b(key, name, device_class=None, **kw) -> SensorDef:
 _PRIVATE = re.compile(r"(^|[._-])(vin|lat|lon|lng|latitude|longitude|position|gps|address|token|password|pin)($|[._-])", re.I)
 _VIN = re.compile(r"\b(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])(?=[A-HJ-NPR-Z0-9]*[0-9])[A-HJ-NPR-Z0-9]{17}\b")
 _SPOT = re.compile(r"-?\d{1,3}\.\d{4,}\s*[,;]\s*-?\d{1,3}\.\d{4,}")
+# what says WHERE the car is, besides the tracker: withheld while the group "position" is off (official sensors, and own channels named like a place)
+WHERE_SENSORS = ("place", "street")
+_WHERE = re.compile(r"(^|[._-])(place|street|city|town|village|location|country|destination|postcode|zip)($|[._-])", re.I)
 TYRES = (("fl", "front left"), ("fr", "front right"), ("rl", "rear left"), ("rr", "rear right"))
 
 # One curated list. The first block exists for every car; the rest ("live") appears by itself as soon as a plugin or a bound
@@ -267,16 +270,22 @@ NAMES_DE.update({name: german for name, german, _class in PART_NAMES.values()})
 NAMES_DE["Lights"] = "Lichter"
 
 
+def names_for(language: str) -> dict[str, str]:
+    """``{English name of a sensor: its name in that language}`` (empty: the English names stand)."""
+    return NAMES_DE if language == "de" else mqtt_names.NAMES.get(language, {})
+
+
 def display_name(name: str) -> str:
-    return NAMES_DE.get(name, name) if config.language() == "de" else name
+    return names_for(config.language()).get(name, name)
 
 
-# the second energy of a car with two, as the sensors name it (English, German, symbol) - the gas of a bi-fuel car keeps the names it always had ("... gas")
+# the second energy of a car with two, as the sensors name it (the noun per language, symbol) - the gas of a bi-fuel car keeps the names it always had ("... gas")
 SECOND_NOUN = {
-    "electric": ("electricity", "Strom", "mdi:lightning-bolt"),
-    "petrol": ("petrol", "Benzin", "mdi:gas-station"),
-    "diesel": ("diesel", "Diesel", "mdi:gas-station"),
+    "electric": ({"en": "electricity", "de": "Strom", "pl": "prąd", "fr": "électricité"}, "mdi:lightning-bolt"),
+    "petrol": ({"en": "petrol", "de": "Benzin", "pl": "benzyna", "fr": "essence"}, "mdi:gas-station"),
+    "diesel": ({"en": "diesel", "de": "Diesel", "pl": "olej napędowy", "fr": "diesel"}, "mdi:gas-station"),
 }
+GAS_WORD = {"en": "gas", "de": "Gas", "pl": "gaz", "fr": "gaz"}  # the word in the names of the gas sensors that the noun takes the place of
 
 
 def second_name(sensor: SensorDef, vehicle: sqlite3.Row) -> tuple[str, str | None]:
@@ -285,10 +294,9 @@ def second_name(sensor: SensorDef, vehicle: sqlite3.Row) -> tuple[str, str | Non
     noun = SECOND_NOUN.get(vehicle["fuel2_type"] or "")
     if noun is None:
         return display_name(sensor.name), sensor.icon
-    english, german, icon = noun
-    if config.language() == "de":
-        return NAMES_DE.get(sensor.name, sensor.name).replace(" Gas", f" {german}"), icon
-    return sensor.name.replace(" gas", f" {english}"), icon
+    words, icon = noun
+    language = config.language() if names_for(config.language()) else "en"
+    return display_name(sensor.name).replace(f" {GAS_WORD[language]}", f" {words[language]}"), icon
 
 
 def consumption_unit(fuel_type: str) -> str:
@@ -298,6 +306,24 @@ def consumption_unit(fuel_type: str) -> str:
 def _any_open(raw: str | None) -> str | None:
     flags = status.parse_flags(raw)
     return None if not flags else ("ON" if any(flags.values()) else "OFF")
+
+
+def speed_until(conn: sqlite3.Connection, vehicle_id: int) -> datetime | None:
+    """Until when the stored speed counts as the current one (``status.LIVE_SECONDS``, as on the position card). None: no speed above 0 is stored -
+    a car that said 0 stands until it says otherwise."""
+    row = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = 'speed_kmh'", (vehicle_id,)).fetchone()
+    try:
+        if row is None or not float(row["value"]) > 0:
+            return None
+        stamp = datetime.fromisoformat(row["updated"])
+    except (TypeError, ValueError):
+        return None
+    return (stamp if stamp.tzinfo else stamp.replace(tzinfo=UTC)) + timedelta(seconds=status.LIVE_SECONDS)
+
+
+def speed_is_old(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    until = speed_until(conn, vehicle_id)
+    return until is not None and datetime.now(UTC) > until
 
 
 def compute_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | None = None) -> dict[str, str | None]:
@@ -341,10 +367,11 @@ def compute_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | N
     for _api, (live_key, _lo, _hi) in connectors.NUMBERS.items():
         if live_key in BY_KEY and live_key not in values:
             values[live_key] = live.get(live_key)
-    notice = notice_record(conn, vehicle["id"])
+    notice = notice_shown(conn, vehicle["id"])
     values["last_notification"] = notice["text"] if notice else None
     values.update(_computed_values(conn, vehicle, s, stats, ref))
-    values["speed_kmh"] = live.get("speed_kmh")
+    # (the word "None" = unknown in Home Assistant; no value at all would take the entity away)
+    values["speed_kmh"] = "None" if speed_is_old(conn, vehicle["id"]) else live.get("speed_kmh")
     values["warnings"] = str(len(status.parse_warnings(live["warnings"]))) if live.get("warnings") else None
     tyres = status.parse_numbers(live.get("tyre_pressure_bar"))
     for k, _label in TYRES:
@@ -367,20 +394,52 @@ def notice_record(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
     return data if isinstance(data, dict) and data.get("text") else None
 
 
+class Placed(str):
+    """A line of a message that names where the car was; ``nowhere`` says the same without the place (for Home Assistant with the position off)."""
+
+    def __new__(cls, line: str, nowhere: str):
+        made = super().__new__(cls, line)
+        made.nowhere = nowhere
+        return made
+
+
 def add_notice(conn: sqlite3.Connection, vehicle_id: int, lines: list[str], now: datetime) -> dict:
     """Remember what the car's notification sensor says now (kept, so it is still there after a restart) and keep the last few as history."""
     old = notice_record(conn, vehicle_id) or {"n": 0, "history": []}
     text = " · ".join(lines)
+    before = {"time": old.get("time"), "text": old.get("text")}
+    if "nowhere" in old:
+        before["nowhere"] = " · ".join(old["nowhere"])[:NOTICE_STATE_MAX]
     record = {
         "n": int(old.get("n") or 0) + 1,
         "time": now.isoformat(timespec="seconds"),
         "text": text[:NOTICE_STATE_MAX],
-        "lines": lines[:20],
-        "history": ([{"time": old["time"], "text": old["text"]}] if old.get("time") else []) + list(old.get("history") or []),
+        "lines": [str(x) for x in lines[:20]],
+        "nowhere": [str(getattr(x, "nowhere", x)) for x in lines[:20]],
+        "history": ([before] if old.get("time") else []) + list(old.get("history") or []),
     }
     record["history"] = record["history"][: NOTICE_HISTORY - 1]
     db.set_setting(conn, f"mqtt.notice.{vehicle_id}", json.dumps(record, ensure_ascii=False))
     return record
+
+
+def notice_shown(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
+    """``notice_record`` as the broker may see it. With the position off no place is named: each message in its wording without one; a message from
+    before that wording was kept is left out, as nobody can say what it names."""
+    record = notice_record(conn, vehicle_id)
+    if record is None:
+        return None
+    history = record.get("history") or []
+    if "position" not in config.ha_groups_off():
+        return {**record, "history": [{"time": h["time"], "text": h["text"]} for h in history]}
+    if "nowhere" not in record:
+        return None
+    return {
+        **record,
+        "text": " · ".join(record["nowhere"])[:NOTICE_STATE_MAX],
+        "lines": record["nowhere"],
+        "history": [{"time": h["time"], "text": h["nowhere"]} for h in history if h.get("nowhere")],
+    }
 
 
 def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) -> dict | None:
@@ -388,8 +447,10 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
     ref = date.today()
     vid = vehicle["id"]
     if key == "last_notification":
-        record = notice_record(conn, vid)
-        return notice_attributes(record) if record else None
+        record = notice_shown(conn, vid)
+        if record:
+            return notice_attributes(record)
+        return {} if notice_record(conn, vid) else None  # (hidden: the retained text on the broker is replaced by an empty one)
     if key in ("next_task_days", "next_task_km"):
         task = next_task(conn, vid, summary.current_odometer(conn, vid), ref)
         if not task:
@@ -409,7 +470,7 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
         return {"title": appointment["title"], "kind": appointment["kind"], "date": info.due_date.isoformat(), "status": info.status}
     if key == "last_trip_km":
         trip = conn.execute(
-            "SELECT date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100, consumption_kwh100 FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, id DESC LIMIT 1",
+            "SELECT date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100, consumption_kwh100, bc_minutes, distance_km FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
             (vid,),
         ).fetchone()
         if not trip:
@@ -424,6 +485,12 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
             "consumption_l100": "consumption",
             "consumption_kwh100": "consumption_kwh",
         }
+        if "position" in config.ha_groups_off():
+            del names["start_place"], names["end_place"]  # where the car was
+        from . import trips
+
+        if not trips.computer_fits(trip["avg_kmh"], trip["bc_minutes"], trip["distance_km"]):
+            del names["avg_kmh"], names["consumption_l100"], names["consumption_kwh100"]  # the trip computer counted another drive
         return {names[k]: trip[k] for k in names if trip[k] not in (None, "")}
     return None
 
@@ -476,7 +543,8 @@ def _computed_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, s: dict, st
         out["km_month"] = None if not month or month[0][1] is None else f"{month[0][1]:.0f}"
         out["km_year"] = f"{sum(year):.0f}" if year else None
         trip = conn.execute(
-            "SELECT distance_km FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, id DESC LIMIT 1", (vid,)
+            "SELECT distance_km FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
+            (vid,),
         ).fetchone()
         out["last_trip_km"] = num(trip["distance_km"]) if trip else None
     task = next_task(conn, vid, s["odometer"], ref) if "tasks" not in off else None
@@ -525,7 +593,10 @@ def position_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row) -> dict 
     except ValueError:
         return None
     attrs: dict = {"latitude": lat, "longitude": lon, "gps_accuracy": 10, "last_update": row["updated"]}
+    old = speed_is_old(conn, vehicle["id"])  # (the map must not show a car at 50 that lost its link hours ago)
     for key, name in (("speed_kmh", "speed"), ("heading_deg", "heading")):
+        if key == "speed_kmh" and old:
+            continue
         r = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vehicle["id"], key)).fetchone()
         if r and r["value"] not in (None, ""):
             attrs[name] = float(r["value"])
@@ -640,12 +711,19 @@ def own_channels(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     rows = owndata.rows(conn, vehicle_id, i18n.translator(config.language()), addons.list_for(conn, vehicle_id))
     vehicle = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     vin = ((vehicle["vin"] if vehicle else "") or "").upper()
+    hide_where = "position" in config.ha_groups_off()
+    here: list[str] = []
+    if hide_where:  # the town and street the car is in: not through an own channel either
+        found = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key IN ('place', 'street')", (vehicle_id,))
+        here = [r["value"].casefold() for r in found if r["value"] and len(r["value"]) >= 3]
     out = []
     for r in rows:
         name = r["id"].removeprefix(owndata.PREFIX)
         value = str(r["raw"])
         if _PRIVATE.search(name) or (vin and vin in value.upper()) or _VIN.search(value) or _SPOT.search(value):
             continue  # who and where stays in the app: a retained message is readable by everyone on the broker
+        if hide_where and (_WHERE.search(name) or any(word in value.casefold() for word in here)):
+            continue
         slot = "own_" + re.sub(r"[^a-z0-9_-]", "_", name.lower().replace(".", "__"))
         if name != name.lower() or "__" in name or re.search(r"[^a-z0-9_.-]", name):  # two names could end up alike
             slot += "_" + hashlib.blake2s(name.encode(), digest_size=3).hexdigest()
@@ -697,6 +775,27 @@ def remember_own(vehicle_id: int, slots: list[str]) -> None:
         data.pop(str(vehicle_id), None)
     with contextlib.suppress(OSError):
         _own_file().write_text(json.dumps(data), encoding="utf-8")
+
+
+def _gone_file() -> Path:
+    return config.data_dir() / "mqtt_gone.json"  # like mqtt_own.json: what the broker still holds, no data of the person
+
+
+def gone_vehicles() -> list[int]:
+    """Deleted cars whose entities are still on the broker."""
+    try:
+        data = json.loads(_gone_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [v for v in data if isinstance(v, int)] if isinstance(data, list) else []
+
+
+def remember_gone(ids: list[int]) -> None:
+    with contextlib.suppress(OSError):
+        if ids:
+            _gone_file().write_text(json.dumps(ids), encoding="utf-8")
+        else:
+            _gone_file().unlink(missing_ok=True)
 
 
 def tracker_payload(vehicle: sqlite3.Row) -> dict:
@@ -794,7 +893,7 @@ def wanted_sensors(
     out = []
     groups_off = config.ha_groups_off()
     for s in SENSORS:
-        if BELONGS_TO.get(s.key) in off or group_of(s) in groups_off:
+        if BELONGS_TO.get(s.key) in off or group_of(s) in groups_off or (s.key in WHERE_SENSORS and "position" in groups_off):
             continue
         if s.key in ("attention", "attention_count") and {"appointments", "tasks"} <= set(off):
             continue
@@ -831,6 +930,8 @@ class Publisher:
         self._target: tuple[str, int] | None = None
         self._last_probe = 0.0
         self._paused_until = 0.0  # while entities are taken out of Home Assistant and put back, nothing is published (see rebuild)
+        self._speed_ends: datetime | None = None  # when the first published speed stops being the current one (see speed_due)
+        self._gone_lock = threading.Lock()  # the list of deleted cars still to be taken off the broker
 
     def start(self) -> bool:
         self.last_error = ""
@@ -959,17 +1060,35 @@ class Publisher:
         self._client.publish(topic, payload, retain=True)
         self._sent[topic] = payload
 
+    def _empty(self, vehicle_id: int, sensor: SensorDef) -> None:
+        """Take the retained values of an entity that is gone off the broker: an empty retained message removes the old one."""
+        self._send(state_topic(vehicle_id, sensor.key), "")
+        if sensor.attributes:
+            self._send(sensor_attributes_topic(vehicle_id, sensor.key), "")
+
+    def _remove_own(self, vehicle_id: int, slot: str) -> None:
+        self._send(own_topic(vehicle_id, slot), "")
+        self._send(state_topic(vehicle_id, slot), "")
+
+    def _remove_tracker(self, vehicle_id: int) -> None:
+        self._send(tracker_topic(vehicle_id), "")
+        self._send(attributes_topic(vehicle_id), "")  # the last position
+
     def publish_vehicle(self, conn: sqlite3.Connection, vehicle: sqlite3.Row) -> None:
         if not self._client or not self.connected or time.monotonic() < self._paused_until:
             return
         values = compute_values(conn, vehicle)
         attrs = position_attributes(conn, vehicle)
+        until = speed_until(conn, vehicle["id"])
+        if until is not None and until >= datetime.now(UTC):
+            self._speed_ends = min(until, self._speed_ends or until)
         with self._lock:
             wanted = wanted_sensors(vehicle, values, modules.disabled(conn, vehicle["id"]))
             for sensor in SENSORS:
                 topic = discovery_topic(vehicle["id"], sensor)
                 if sensor not in wanted:
                     self._send(topic, "")  # remove a stale entity
+                    self._empty(vehicle["id"], sensor)
                     continue
                 self._send(topic, json.dumps(discovery_payload(vehicle, sensor), sort_keys=True))
                 value = values.get(sensor.key)
@@ -987,7 +1106,7 @@ class Publisher:
                 self._send(tracker_topic(vehicle["id"]), json.dumps(tracker_payload(vehicle), sort_keys=True))
                 self._send(attributes_topic(vehicle["id"]), json.dumps(attrs, sort_keys=True))
             else:
-                self._send(tracker_topic(vehicle["id"]), "")
+                self._remove_tracker(vehicle["id"])
 
     def _publish_own(self, conn: sqlite3.Connection, vehicle: sqlite3.Row) -> None:
         own = own_channels(conn, vehicle["id"])
@@ -995,7 +1114,7 @@ class Publisher:
         now = [o["slot"] for o in own]
         for slot in before:
             if slot not in now:
-                self._send(own_topic(vehicle["id"], slot), "")  # its plugin is gone or says nothing any more
+                self._remove_own(vehicle["id"], slot)  # its plugin is gone or says nothing any more
         for o in own:
             self._send(own_topic(vehicle["id"], o["slot"]), json.dumps(own_payload(vehicle, o), sort_keys=True, ensure_ascii=False))
             self._send(state_topic(vehicle["id"], o["slot"]), o["value"])
@@ -1008,9 +1127,30 @@ class Publisher:
         with self._lock:
             for sensor in SENSORS:
                 self._send(discovery_topic(vehicle_id, sensor), "")
+                self._empty(vehicle_id, sensor)
             for slot in own_sent(vehicle_id):
-                self._send(own_topic(vehicle_id, slot), "")
-            self._send(tracker_topic(vehicle_id), "")
+                self._remove_own(vehicle_id, slot)
+            self._remove_tracker(vehicle_id)
+
+    def vehicle_deleted(self, vehicle_id: int) -> None:
+        """A car was deleted: take its entities (and its last position) off the broker - later, when the broker is away now."""
+        if self._client and self.connected:
+            self.remove_vehicle(vehicle_id)
+        elif config.mqtt_discovery_enabled():
+            with self._gone_lock:
+                remember_gone(sorted({*gone_vehicles(), vehicle_id}))
+
+    def _remove_gone(self, conn: sqlite3.Connection) -> None:
+        gone = gone_vehicles()
+        if not gone or not self._client or not self.connected or time.monotonic() < self._paused_until:
+            return
+        in_use = {r["id"] for r in conn.execute("SELECT id FROM vehicles")}  # (a new car may have the number: its topics are its own)
+        for vid in gone:
+            if vid not in in_use:
+                self.remove_vehicle(vid)
+        if self.connected:  # still there: the empty messages went out
+            with self._gone_lock:
+                remember_gone([v for v in gone_vehicles() if v not in gone])
 
     def remove_all(self, conn: sqlite3.Connection) -> None:
         """Switching the sensors off takes every entity of every car out of Home Assistant again."""
@@ -1022,7 +1162,13 @@ class Publisher:
             except (RuntimeError, ValueError, OSError):
                 log.warning("MQTT: could not tell the broker that the sensors went offline")
 
+    def speed_due(self) -> bool:
+        """Has a published speed grown old since? Then the worker publishes again, without waiting for its hourly round."""
+        return self._speed_ends is not None and datetime.now(UTC) > self._speed_ends
+
     def publish_all(self, conn: sqlite3.Connection) -> None:
+        self._speed_ends = None  # (noted again by every car that is published now)
+        self._remove_gone(conn)
         for vehicle in conn.execute("SELECT * FROM vehicles"):
             if vehicle["archived"]:
                 self.remove_vehicle(vehicle["id"])

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import confirm_form, icon, page_head with context %}
+{% from "_macros.html" import icon, page_head with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_head('camera', _('media.title'), help='settings-car') %}{% endcall %}

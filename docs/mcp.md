@@ -61,7 +61,7 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `data_gaps` | read | what is still missing: empty vehicle fields, refuels without odometer / amount / price, service without cost or odometer, tasks never done, trips without places |
 | `get_logs` | read | the newest plugin log lines; filters: `plugin`, `level` (`problems` = warn + error), `since` / `until`, `contains`, `order`, `offset`. Keys, tokens and passwords in a line are replaced by `***` |
 | `list_plugins` | read | plugins and integrations of a vehicle: name, version, on / off, set up, settings (secrets hidden) |
-| `list_documents` | read | the documents of a vehicle (title, category, size - not the files) |
+| `list_documents` | read | the documents of a vehicle (title, category, size, document date, validity, note - not the files) |
 | `get_charging` | read | charging sessions of an electric car |
 | `get_tyres` | read | recommended tyre pressures and tyre sets |
 | `list_pages` | read | the pages integrations keep for a vehicle (for example *Coding*): their fields and how many entries each has |

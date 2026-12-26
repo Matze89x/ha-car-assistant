@@ -168,7 +168,9 @@ def test_the_codes_are_put_in_order_of_what_matters(api):
         )
         unit = scans.view(conn, 1)["scan"]["units"][0]
     assert [c["code"] for c in unit["codes"]] == ["P0003", "P0002"]  # a permanent one first, then the pending one
-    assert [(a["code"], a["kind"]) for a in unit["aside"]] == [("P0001", "stored")]  # kept in memory only: no fault now, a row of the list
+    assert [c["code"] for c in unit["stored"]] == ["P0001"] and unit[
+        "aside"
+    ] == []  # kept in memory only: no fault now, listed below the faults
 
 
 def test_the_families_of_a_code():

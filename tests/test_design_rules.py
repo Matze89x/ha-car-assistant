@@ -49,7 +49,7 @@ def test_destructive_actions_are_confirmed_and_red():
     for path in _files():
         text = path.read_text(encoding="utf-8")
         for form in re.findall(r"<form[^>]*action=\"[^\"]*/delete\"[^>]*>[\s\S]*?</form>", text):
-            assert "data-confirm" in form or "confirm_form(" in form, f"{path.name}: a delete asks first"
+            assert "data-confirm" in form, f"{path.name}: a delete asks first"
 
 
 STATIC = TEMPLATES.parent / "static"
@@ -83,6 +83,8 @@ def test_one_rule_for_every_button():
             assert not re.search(r"(?<![-\w])(background|border-radius|border|color|backdrop-filter):", line.split("{", 1)[1]), (
                 f"private button look: {line[:100]}"
             )
+    # the ONE variant: a button inside a dashboard tile is drawn in the colour of its tile (owner, 2026-12-25) - defined with the button rule, nowhere else
+    assert ".wd .wd-b .button, .wd .wd-b form button {" in css and "rgba(var(--wc)" in css
     # no page-level rule may resize a plain/primary/danger button again
     for line in pc.splitlines():
         if "page-head" in line or line.startswith("  "):
@@ -132,7 +134,7 @@ def test_section_labels_share_one_air_above_and_one_distance_to_the_tile_below()
 
     css = (Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/static/pc-core.css").read_text(encoding="utf-8")
     assert (
-        "--sp-label-top: calc(var(--sp-win) * 2)" in css and "--sp-label-bottom: calc(var(--sp-win) / 2)" in css
+        "--sp-label-top: calc(var(--sp-pad) * 2)" in css and "--sp-label-bottom: calc(var(--sp-pad) / 2)" in css
     )  # THE RULE FOR HEADINGS: double and half of the one distance (28 / 7 px)
     for line in css.splitlines():
         head = line.split("{")[0]
@@ -390,7 +392,7 @@ def test_a_switch_row_under_a_field_keeps_the_air_of_the_design():
     """A line never touches a field (docs/design.md, 4c): the switch row that begins with its own line stands ``--sp-field`` below a select or an input."""
     css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
     root = css[css.index(":root {") : css.index("}", css.index(":root {"))]
-    assert "--sp-field: var(--sp-win)" in root
+    assert "--sp-field: var(--sp-pad)" in root
     rule = re.search(r"\nlabel:not\(\.check\):not\(\.sw-row\) \+ label\.nm-row\.sw-row[^{]*\{([^}]*)\}", css)
     assert rule and "margin-top: var(--sp-field)" in rule.group(1), "a switch row under a field is spaced by the token"
 
@@ -534,7 +536,7 @@ def test_the_car_settings_use_sub_windows_like_every_other_page_and_the_range_fo
     assert "cv-list" not in car and "cv-list" not in css and "mbox" not in media and "mbox" not in css
     assert (
         car.count("sub_h(") == 6 and media.count("sub_h(") == 3 and "form-bar" in car
-    )  # car: icon and photo/video in "Appearance" (the design comes with its picker); back up, archive, delete
+    )  # car: icon and photo/video in "Appearance"; send interval and log data in "Plugin data"; back up, archive, delete
     assert "mg-head" not in media, "the labels of the sub-windows are the header bands"
     tabs = (tpl / "_tabs.html").read_text(encoding="utf-8")
     foot = tabs[tabs.index('class="range-foot{{') :]

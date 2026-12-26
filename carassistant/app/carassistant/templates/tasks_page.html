@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, badge, due_meta, switch_row, status_tile with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, badge, due_meta, switch_row, status_tile with context %}
 {% block content %}
 {% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set ku = base ~ '/v/' ~ (v.slug or v.id) ~ '/maintenance' %}
@@ -15,7 +15,7 @@
     </div>
     <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="interval_km" value="{{ (fnum(units.d(r['interval_km'])|round|int) if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
       <label>{{ _('f.interval_months') }}<input type="number" inputmode="numeric" min="0" step="1" name="interval_months" value="{{ (r['interval_months'] if r and r['interval_months'] else form.get('interval_months')) or '' }}"></label></div>
-    <div class="eq-two"><label>{{ _('f.last_date') }}<input type="date" name="last_date" value="{{ (r['last_date'] if r else form.get('last_date')) or '' }}"></label>
+    <div class="eq-two"><label>{{ _('f.last_date') }}{% call date_box() %}<input type="date" name="last_date" value="{{ (r['last_date'] if r else form.get('last_date')) or '' }}">{% endcall %}</label>
       <label>{{ _('f.last_km') }} ({{ d }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="last_km" value="{{ (fnum(units.d(r['last_km'])|round|int) if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
     <label>{{ _('f.keywords') }}<input type="text" name="keywords" maxlength="200" value="{{ (r['keywords'] if r else form.get('keywords')) or '' }}"></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
@@ -59,7 +59,7 @@
       <div class="za-title"><b>{{ r['title'] }}</b>{% if r['notes'] %}<small>{{ r['notes'].splitlines()[0] }}</small>{% endif %}</div>
       {{ badge(due) }}</header>
     <div class="za-int">{% if r['interval_km'] and r['interval_months'] %}{{ _('za.every_both', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d, months=r['interval_months'], n=r['interval_months']) }}{% elif r['interval_km'] %}{{ _('za.every_km', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d) }}{% elif r['interval_months'] %}{{ _('za.every_months', months=r['interval_months'], n=r['interval_months']) }}{% endif %}</div>
-    {% if c.pct is not none %}<div class="za-bar {{ due.status }}"><i style="width: {{ c.pct }}%"></i></div>{% endif %}
+    {% if c.pct is not none %}<i class="ds-bar thin"><u class="{{ due.status }}" style="width: {{ c.pct }}%"></u></i>{% endif %}
     <div class="za-foot-row">
       <div class="za-facts">
         <span>{% if c.last_km is not none or c.last_date %}{{ _('za.last') }} {% if c.last_km is not none %}{{ fnum(units.d(c.last_km), 0) }} {{ d }}{% endif %}{% if c.last_date %} · {{ fdate(c.last_date) }}{% endif %}{% else %}{{ _('za.none_yet') }}{% endif %}</span>

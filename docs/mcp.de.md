@@ -61,7 +61,7 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `data_gaps` | Lesen | was noch fehlt: leere Fahrzeugfelder, Tankungen ohne Kilometerstand / Menge / Preis, Service ohne Kosten oder Kilometerstand, nie erledigte Aufgaben, Fahrten ohne Orte |
 | `get_logs` | Lesen | die neuesten Plugin-Protokollzeilen; Filter: `plugin`, `level` (`problems` = Warnung + Fehler), `since` / `until`, `contains`, `order`, `offset`. Schlüssel, Tokens und Passwörter in einer Zeile werden durch `***` ersetzt |
 | `list_plugins` | Lesen | Plugins und Integrationen eines Fahrzeugs: Name, Version, an / aus, eingerichtet, Einstellungen (Geheimnisse verborgen) |
-| `list_documents` | Lesen | die Dokumente eines Fahrzeugs (Titel, Kategorie, Größe - nicht die Dateien) |
+| `list_documents` | Lesen | die Dokumente eines Fahrzeugs (Titel, Kategorie, Größe, Belegdatum, Gültigkeit, Notiz - nicht die Dateien) |
 | `get_charging` | Lesen | Ladevorgänge eines Elektroautos |
 | `get_tyres` | Lesen | empfohlene Reifendrücke und Reifensätze |
 | `list_pages` | Lesen | die Seiten, die Integrationen für ein Fahrzeug führen (zum Beispiel *Coding*): ihre Felder und wie viele Einträge jede hat |

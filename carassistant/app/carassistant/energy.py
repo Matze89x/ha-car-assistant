@@ -10,10 +10,6 @@ MODES = ("fuel", "charge")
 DEFAULT_WARN_PCT = 25
 DEFAULT_CRIT_PCT = 10
 DEFAULT_WARN2_PCT = 20  # the second energy (the battery of a plug-in hybrid, the petrol of a range extender): yellow at 20 %, red only where the person sets a level
-KINDS = (
-    "main",
-    "second",
-)  # what ``fuel.fuel_kind`` says: the first energy of the car or its second one (a plug-in hybrid: petrol + electricity)
 
 
 def _get(vehicle, key):

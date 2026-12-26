@@ -78,6 +78,7 @@ plugins:
             Roadmap: Roadmap
             Architecture: Architektur
             Start here: Hier anfangen
+            Channel Builder: Kanalbaukasten
             Plugin guide: Plugin-Anleitung
             Plugin with an AI assistant: Plugin mit KI-Assistent
             Plugin design: Plugin-Design
@@ -163,6 +164,7 @@ nav:
   - Connect your own:
       - Architecture: architecture.md
       - Start here: start-here.md
+      - Channel Builder: channel-builder.md
       - Plugin guide: plugin-guide.md
       - Plugin with an AI assistant: plugin-ai.md
       - Plugin workshop: plugin-workshop.md

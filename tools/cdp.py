@@ -318,11 +318,20 @@ class Browser:
         # before the scrollbars were hidden: a 375 px phone was a 360 px one there). A harder test of the small-phone layouts; never set in the tests themselves.
         width -= int(os.environ.get("CA_SCROLLBAR_PX", "0"))
         self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
-        self.call("Page.navigate", url=url)
-        time.sleep(0.2)  # the old page is gone
+        self.run("window.__leaving = true")  # a mark on the page we leave: the new one has none
+        went = self.call("Page.navigate", url=url)
+        new_page = bool(went.get("loaderId")) and not went.get("errorText")  # (a jump inside the page, or a download, keeps the old one)
+        if not new_page:
+            time.sleep(0.2)
+        ready = "!window.__leaving && document.readyState === 'complete'" if new_page else "document.readyState === 'complete'"
         end = time.time() + 20
-        while time.time() < end and self.run("document.readyState") != "complete":
-            time.sleep(0.1)
+        while time.time() < end:
+            try:
+                if self.run(ready):
+                    break
+            except RuntimeError:  # the old page is being taken down under the question
+                pass
+            time.sleep(0.05)
         time.sleep(settle)  # the scripts and the first animations
 
     def run(self, js: str):
@@ -343,7 +352,7 @@ class Browser:
                     err
                 ):  # a page that is just being replaced has no body yet: wait on; any other script error is real
                     raise
-            time.sleep(0.4)
+            time.sleep(0.05)
         raise RuntimeError(f"timed out waiting for: {js}")
 
     def shot(self, path: Path, clip: tuple[float, float, float, float] | None = None, scale: float | None = None) -> None:

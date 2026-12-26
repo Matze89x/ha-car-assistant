@@ -124,3 +124,15 @@ def test_the_backup_of_the_system_is_a_form_too(client):
         3,
         3,
     )  # (the car backup grew with the files of the page Files, the system backup with the own price sources)
+
+
+def test_the_backup_of_a_car_is_one_button_that_opens_the_window_with_the_form(client):
+    car, _token = _car_with_secrets(client)
+    page = client.get(f"/settings/car?car={car['slug']}").text
+    card = re.search(r'<section class="card" id="vbackup">.*?</section>', page, re.S).group(0)
+    sub = card.split('<div class="sub-card">')[1]  # the first sub-window: back up
+    assert sub.count('data-open="vbackup-dlg"') == 1 and sub.count("<button") == 1 and "<form" not in sub and "<input" not in sub
+    dialog = re.search(r'<dialog id="vbackup-dlg".*?</dialog>', page, re.S).group(0)
+    assert f'action="/v/{car["slug"]}/backup.zip"' in dialog and 'name="passphrase"' in dialog and "data-close" in dialog
+    for name in ("files", "part_manual", "part_trips", "part_history", "part_settings", "part_plugins"):
+        assert dialog.index(f'type="hidden" name="{name}" value="0"') < dialog.index(f'type="checkbox" name="{name}"')

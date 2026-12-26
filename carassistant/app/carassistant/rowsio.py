@@ -21,7 +21,7 @@ from . import connectors, items, transform
 
 log = logging.getLogger(__name__)
 PREFIX = "row."
-MAX_ROW_VALUES = 200  # rows of one call of POST rows
+MAX_ROW_VALUES = 300  # rows of one call of POST rows
 
 
 def all_ids(manifest: dict, vals: dict | None) -> tuple[set[str], set[str]]:

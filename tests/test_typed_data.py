@@ -380,7 +380,7 @@ def test_the_trip_export_of_every_language_is_read_back(client, lang, system):
     assert got.status_code == 200
     table = tripimport.read(got.content)
     mapping = tripimport.guess(table.columns, table.rows)
-    assert mapping == dict(zip(tripimport.TARGETS, (0, 1, 2, 5, 6, 7, 3, 4, 8, 9), strict=True)), table.columns
+    assert mapping == dict(zip(tripimport.TARGETS, (0, 10, 1, 2, 5, 6, 7, 3, 4, 8, 9), strict=True)), table.columns
     rows = tripimport.convert(table, mapping, {"dist": "km" if system == "metric" else "mi", "skip": False}).rows
     assert [r["category"] for r in rows] == list(entities.TRIP_CATEGORIES), (lang, [r[8] for r in table.rows])
 

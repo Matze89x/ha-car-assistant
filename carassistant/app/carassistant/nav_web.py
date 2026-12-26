@@ -321,7 +321,7 @@ async def security_codes(request: Request, vid: int):
     chosen = int(scan) if scan.isdigit() else None
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-        if action == "delete" and form.get("what") in ("done", "gone", "stored", "hidden"):
+        if action == "delete" and form.get("what") in ("done", "gone", "cleared", "stored", "hidden"):
             entry = form.get("entry", "")
             scans.delete_entry(conn, vid, form["what"], unit, code, int(entry) if entry.isdigit() else 0, form.get("ts", ""))
         elif action == "show":
@@ -364,8 +364,6 @@ def security_diag(request: Request, vid: int):
 
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-        if _may_manage(request):  # (who may only view follows along too, but does not keep the plug open)
-            diagsession.look(vid)
         mark = f"{diagsession.revision(vid)}.{live_fingerprint(conn, vid)}"
     return JSONResponse({"v": mark}, headers={"Cache-Control": "no-store"})
 
@@ -450,7 +448,6 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             clear = clear if "clear_faults" in can else None
         linked_ok, clear_all, diag_poll = True, None, None
         if connect_btn:
-            diagsession.look(vid)
             linked_ok = bool(sess and sess["state"] == "connected" and not sess["busy"])
             if opened := diagsession.ended(vid):  # once: the request that belonged to the connection ends with it
                 note = scans.unanswered(conn, vid)
@@ -459,6 +456,12 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             if sess and sess["state"] in diagsession.LIVE:
                 diag_poll = f"/v/{vehicle['slug']}/security/diag"
         ign = status.ignition(live)  # True / False / None (unknown)
+        need, ign_hint = [], False  # what the plugin says stands in the way of *Connect*; the car's own "ignition off", while it is fresh
+        if connect_btn:
+            plug = next(a["addon_id"] for a in installed if a["id"] == connect_btn["addon"])
+            need = diagsession.unmet(vid, plug)
+            told = (diagsession.ready(vid, plug) or {}).get("ignition") in ("on", "off")
+            ign_hint = not told and status.ignition_off_now(live)
         diag_stage = scans.stage(conn, vid) if scan_btn else None
         conn.commit()  # an unanswered request was ended just now: give the database back before the page is drawn over a second connection
         diag_phase = scans.tab_phase(
@@ -508,6 +511,8 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             request,
             "plug_diagnosis.html" if own_page else "security.html",
             **vehicle_ctx(conn, vehicle, "security"),
+            diag_need=need,
+            diag_ign_hint=ign_hint,
             diag_page=own_page,
             diag_mark=mark,
             s=s,
@@ -529,6 +534,7 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             unit_btn=unit_btn,
             ign=ign,
             alarm=status.alarm_state(live),
+            alarm_since=status.alarm_since(live, t),
             hb=status.parking_brake(live),
             diag_phase=diag_phase,
             diag_asked=diag_asked["ts"] if diag_asked else "",
@@ -545,15 +551,14 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
 
 SECURITY_TABS = (
     ("overview", "sec.tab_overview", "car-info"),
-    ("security", "tab.security", "shield-check-outline"),
     ("diagnosis", "scan.tab", "car-wrench"),
 )
 
 
 def _security_tabs(slug: str, tab: str | None, scan: int | None, has_car: bool, has_scan: bool, t) -> tuple[str, list[dict] | None]:
-    """The tabs of the Security page - Overview (the two big tiles), Security (what the car itself reports) and Diagnosis (the scan of its control units) - and
-    the one that is open. A car that has only one of the two sources has nothing to sort: no tabs, the page shows what there is (``all``). A chosen scan
-    (``?scan=``) is on the Diagnosis tab; an unknown tab is the Overview."""
+    """The tabs of the Security page - Overview (what the car itself reports, and the tile of the diagnostic scan) and Diagnosis (the scan of its control
+    units) - and the one that is open. A car that has only one of the two sources has nothing to sort: no tabs, the page shows what there is (``all``). A
+    chosen scan (``?scan=``) is on the Diagnosis tab; an unknown tab (an old link to ``?tab=security`` too) is the Overview."""
     if not (has_car and has_scan):
         return "all", None
     keys = [k for k, _title, _icon in SECURITY_TABS]

@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, odo_drum, odo_progress, odo_entry, odo_plate with context %}
+{% from "_macros.html" import icon, odo_drum, odo_progress, odo_entry, odo_plate, switch_row with context %}
 <div class="vehicle-hero">
   {% if v.plate %}<span class="plate">{{ v.plate }}</span>{% endif %}
   <div class="hero-name"><h1>{{ v.name }}</h1>{% if switch_vehicles %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}" title="{{ _('nav.change') }}">{{ icon('swap', 20) }}</button>{% endif %}</div>
@@ -17,16 +17,19 @@
       </div>
       {% elif hero_media %}<img class="hero-car photo soft" src="{{ base }}/v/{{ v.slug }}/media/{{ hero_media.id }}/file" alt="">{% else %}<img class="hero-car" src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt="">{% endif %}
     </div>
-    {% if warn_all is defined and warn_all %}{% set wa_have = warn_all|selectattr('channel')|list %}{% set wa_miss = warn_all|rejectattr('channel')|list %}<div class="hero-row wbar-edit" role="group" aria-label="{{ _('wbar.title') }}" data-wbar-edit data-post="{{ base }}/v/{{ v.slug }}/warnbar/field">
+    {% if warn_all is defined and warn_all %}{% set wa_have = warn_all|selectattr('channel')|list %}{% set wa_miss = warn_all|rejectattr('channel')|list %}
+    {% macro wbe_chip(w) %}<button type="button" class="wchip {{ w.tone }} open{{ '' if w.on else ' off' }}{{ '' if w.channel else ' nochan' }}" data-field="{{ w.id }}" data-label="{{ w.label }}"{% if w.energy %} data-energy{% endif %}{% if not w.channel %} title="{{ _('wbar.nochan') }}"{% endif %} aria-haspopup="dialog" aria-pressed="{{ 'true' if w.on else 'false' }}">{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value if w.channel else _('wbar.nochan_value') }}</b></span></button>{% endmacro %}
+    <div class="hero-row wbar-edit" role="group" aria-label="{{ _('wbar.title') }}" data-wbar-edit>{# the warning bar is edited here and nowhere else: a tap opens the window of the field (dialog#wbopt, vehicle.html) #}
       <p class="wbe-hint">{{ _('wbar.edit_hint') }}</p>
-      {% for w in wa_have %}<button type="button" class="wchip {{ w.tone }} open{{ '' if w.on else ' off' }}{{ '' if w.channel else ' nochan' }}" data-field="{{ w.id }}"{% if not w.channel %} title="{{ _('wbar.nochan') }}"{% endif %} aria-pressed="{{ 'true' if w.on else 'false' }}">{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value if w.channel else _('wbar.nochan_value') }}</b></span></button>{% endfor %}
+      {% for w in wa_have %}{{ wbe_chip(w) }}{% endfor %}
       {% if wa_miss %}<button type="button" class="wchip open wbe-more" data-wbe-more aria-expanded="false">{{ icon('puzzle', 18) }}<span class="wc-t"><span>{{ _('wbar.missing') }}</span><b>{{ _('wbar.missing_n', n=wa_miss|length) }}</b></span></button>
-      <div class="wbe-missing" data-wbe-missing hidden>{% for w in wa_miss %}<button type="button" class="wchip {{ w.tone }} open{{ '' if w.on else ' off' }}{{ '' if w.channel else ' nochan' }}" data-field="{{ w.id }}"{% if not w.channel %} title="{{ _('wbar.nochan') }}"{% endif %} aria-pressed="{{ 'true' if w.on else 'false' }}">{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value if w.channel else _('wbar.nochan_value') }}</b></span></button>{% endfor %}</div>{% endif %}
+      <div class="wbe-missing" data-wbe-missing hidden>{% for w in wa_miss %}{{ wbe_chip(w) }}{% endfor %}</div>{% endif %}
     </div>{% endif %}
     {% if has_chips %}<div class="hero-row hero-row-bottom wbar" role="list" data-wbar aria-label="{{ _('wbar.title') }}">
       {% for w in warn_items %}{% set href = (base ~ '/v/' ~ v.slug ~ w.path) if (w.path and (not w.tab or w.tab in tk)) else '' %}
       {% set inner %}{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value }}</b></span>{% endset %}
-      {% if href %}<a href="{{ href }}" class="wchip {{ w.tone }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</a>{% else %}<div class="wchip {{ w.tone }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</div>{% endif %}
+      {% set blink = ' data-blink' if w.blink else '' %}
+      {% if href %}<a href="{{ href }}" class="wchip {{ w.tone }}"{{ blink }} data-chip="{{ w.id }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</a>{% else %}<div class="wchip {{ w.tone }}"{{ blink }} data-chip="{{ w.id }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</div>{% endif %}
       {% endfor %}
     </div>{% endif %}
   </div>

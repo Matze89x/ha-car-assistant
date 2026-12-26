@@ -42,6 +42,20 @@ def of_trips(conn, vehicle_id: int, trip_ids: list[int]) -> dict:
     return {trip_id: {side: match(known, *point) for side, point in sides.items()} for trip_id, sides in ends(conn, trip_ids).items()}
 
 
+def trips_named(conn, vehicle_id: int, text: str) -> list[int]:
+    """The trips that are SHOWN with an own name containing ``text``, at their start or their end (the search of the trips)."""
+    known = rows(conn, vehicle_id)
+    wanted = {a["id"] for a in known if text.casefold() in a["name"].casefold()}
+    if not wanted:
+        return []  # (no route is read for a text that is in no name)
+    every = [r[0] for r in conn.execute("SELECT id FROM trips WHERE vehicle_id = ?", (vehicle_id,))]
+    return [
+        trip_id
+        for trip_id, sides in ends(conn, every).items()
+        if any((hit := match(known, *point)) and hit["id"] in wanted for point in sides.values())
+    ]
+
+
 def named(conn, vehicle_id: int, trip_rows: list) -> list[dict]:
     """The trips as dicts with the own names written into start and end (for the exports: the address stays beside the name)."""
     out = [dict(r) for r in trip_rows]

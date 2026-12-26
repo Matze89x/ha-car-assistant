@@ -24,16 +24,6 @@ PDF_PAGES_INSURANCE = (
 )
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".bmp")
 KINDS = ("service", "parts", "mods", "fixed", "fuel")  # what an invoice can be booked as (the entries of the cost page)
-FIXED_KINDS = (
-    "insurance",
-    "tax",
-    "club",
-    "parking",
-    "toll",
-    "leasing",
-    "finance",
-    "rent",
-)  # a fixed cost this can be (entities.FIXED_KINDS, "other" otherwise)
 
 # ------------------------------------------------------------------ amounts
 

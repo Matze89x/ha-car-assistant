@@ -1,5 +1,5 @@
 """The four Home Assistant entities of a car (odometer, fuel level, range, position) that the old card of the Car tab held now live in the Home Assistant
-plugin (docs/home-assistant.md). Once, when the database is updated:
+plugin (docs/home-assistant.md). Once, when the database is updated or a car of an older backup is restored:
 
 * a car whose Home Assistant plugin is installed gets the entities as bindings of that plugin (an interface the plugin already has a binding for keeps it);
 * any other car keeps the old entities as a note (``legacy_ha.<vehicle id>``) that the Car tab shows until the person has read it - they enter them in the plugin;
@@ -32,8 +32,9 @@ def _plugin(conn: sqlite3.Connection, vehicle_id: int) -> int | None:
     return None
 
 
-def migrate(conn: sqlite3.Connection) -> None:
-    for vehicle in conn.execute("SELECT * FROM vehicles").fetchall():
+def migrate(conn: sqlite3.Connection, only: int | None = None) -> None:
+    """Every car, or ``only`` that one (a car that was just restored from a backup)."""
+    for vehicle in conn.execute("SELECT * FROM vehicles WHERE id = COALESCE(?, id)", (only,)).fetchall():
         old = {slot: (vehicle[col] or "").strip() for col, slot in COLUMNS.items() if vehicle[col]}
         if not old:
             continue

@@ -73,7 +73,7 @@ def options_of(slot: cat.Slot | None) -> dict | None:
     return {
         "key": slot.key,
         "kind": slot.kind,
-        "units": habridge.UNIT_CHOICES.get(slot.unit, ()),
+        "units": habridge.choices_of(slot),
         "flag": slot.kind in ("bool", "closure", "warning"),
         "command": slot.kind == "command",
         "state": slot.kind == "state",

@@ -30,7 +30,6 @@ BUNDLED = Path(__file__).parent / "chargeproviders"
 RESERVED = {"osm"}
 MAX_FILE = 20000
 FIELD_KEYS = ("lat", "lon", "name", "address", "operator", "points", "fee", "hours", "access", "provider", "operational")
-PLUG_TYPES = ("ccs", "type2", "chademo", "nacs", "type1", "schuko", "other")
 
 
 def user_dir() -> Path:
@@ -131,7 +130,7 @@ def request_parts(defn: dict, lat: float, lon: float, radius_km: float, key: str
 
 
 def plug_type(label: str) -> str:
-    """The kind of plug from the words a service uses for it (``CCS (Type 2)``, ``Type 2 (Socket Only)``, ``CHAdeMO`` ...): one of PLUG_TYPES."""
+    """The kind of plug from the words a service uses for it (``CCS (Type 2)``, ``Type 2 (Socket Only)``, ``CHAdeMO`` ...): one of ``ccs``, ``type2``, ``chademo``, ``nacs``, ``type1``, ``schuko``, ``other``."""
     t = (label or "").lower()
     if "ccs" in t or "combo" in t:
         return "ccs"

@@ -16,6 +16,8 @@ Du musst nicht wissen, wie Car Assistant innen funktioniert. Diese Seite führt 
 
 Unsicher? Fang mit der ersten Zeile an: Eine Integration kann nichts kaputt machen, weil nichts davon läuft.
 
+**Soll die Person entscheiden, welcher Wert in welchen Kanal geht?** Dann beginne dein Plugin mit dem [Kanalbaukasten](channel-builder.de.md), dem empfohlenen Einstieg für eine saubere Anbindung: `python tools/new_plugin.py my-sensors --channels --out my-source`. Dein Programm sendet nur, was es liest.
+
 ## 2. Wie alles zusammenpasst
 
 ```

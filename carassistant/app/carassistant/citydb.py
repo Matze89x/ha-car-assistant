@@ -8,14 +8,19 @@ A spot farther than ``MAX_KM`` from every city gets no name (the coordinates sta
 from __future__ import annotations
 
 import gzip
+import heapq
 import math
 import threading
+import unicodedata
+from bisect import bisect_left
 from pathlib import Path
 
 DATA = Path(__file__).parent / "geodata" / "cities1000.tsv.gz"
 MAX_KM = 60.0
 _cells: dict[tuple[int, int], list[tuple[float, float, str, int, str]]] | None = None
 _lock = threading.Lock()
+_names: tuple[list[str], list[tuple[float, float, str, int, str]]] | None = None  # for search(): folded names, sorted, and their places
+_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "-": " "})  # what NFKD leaves as it is
 
 
 def _load() -> dict[tuple[int, int], list[tuple[float, float, str, int, str]]]:
@@ -63,3 +68,48 @@ def nearest(lat: float, lon: float, lang: str = "") -> str | None:
     eligible = [f for f in found if f[0] <= max(nearest_d + 0.5, 1.5 * math.sqrt(f[2] / 10000))]  # the reach of a place grows with its size
     best = max(eligible, key=lambda f: (f[2], -f[0]))
     return (best[3] if lang == "de" and best[3] else best[1]) or None
+
+
+def fold(text: str) -> str:
+    """A name as it is compared while somebody types: no case, no accents, a hyphen is a space (map_full.js folds the same way)."""
+    text = unicodedata.normalize("NFKD", text.casefold())
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).translate(_LETTERS).split())
+
+
+def _index() -> tuple[list[str], list[tuple[float, float, str, int, str]]]:
+    """Every name (and German name) folded and sorted, built at the first search: a beginning is then found without reading all places."""
+    global _names
+    cells = _load()
+    with _lock:
+        if _names is None:
+            pairs = []
+            for places in cells.values():
+                for place in places:
+                    key = fold(place[2])
+                    pairs.append((key, place))
+                    german = fold(place[4]) if place[4] else key
+                    if german != key:
+                        pairs.append((german, place))
+            pairs.sort(key=lambda p: p[0])
+            _names = ([p[0] for p in pairs], [p[1] for p in pairs])
+        return _names
+
+
+def search(prefix: str, near: tuple[float, float] | None = None, lang: str = "", limit: int = 5) -> list[dict]:
+    """Places whose name begins with the typed text: ``[{name, key, lat, lon, km}]``. Big places first, ``near`` (lat, lon) counts for close ones;
+    ``key`` is the folded name that matched, ``km`` the distance to ``near`` (else None). Nothing is asked anywhere."""
+    q = fold(prefix)
+    if len(q) < 2:
+        return []
+    keys, places = _index()
+    best: dict[int, tuple] = {}  # one row per place, also when both of its names match
+    for i in range(bisect_left(keys, q), bisect_left(keys, q + "\U0010ffff")):
+        place = places[i]
+        km = _km(near[0], near[1], place[0], place[1]) if near else None
+        score = math.log10(max(place[3], 1000)) + (1.0 if keys[i] == q else 0.0) - (math.log10(1 + km / 30) if km is not None else 0.0)
+        if id(place) not in best or score > best[id(place)][0]:
+            best[id(place)] = (score, keys[i], place, km)
+    return [
+        {"name": german if lang == "de" and german else name, "key": key, "lat": lat, "lon": lon, "km": km}
+        for _score, key, (lat, lon, name, _pop, german), km in heapq.nlargest(limit, best.values(), key=lambda b: b[0])
+    ]

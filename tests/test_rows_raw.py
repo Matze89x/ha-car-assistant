@@ -78,7 +78,7 @@ def test_one_refused_row_takes_no_other_one_down(client):
     res = _post(client, vid, h, {soot: {"value": "2", "measured_at": "soon"}, ash: {"measured_at": "2026-12-01T10:00:00Z"}})
     assert res.json()["rejected"] == {soot: "bad_time", ash: "not_a_value"}
     assert _post(client, vid, h, {}).status_code == 422
-    assert _post(client, vid, h, {f"r{n}": "1" for n in range(201)}).status_code == 422
+    assert _post(client, vid, h, {f"r{n}": "1" for n in range(301)}).status_code == 422
 
 
 def test_two_hundred_long_values_fit_in_one_call(client):

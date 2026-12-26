@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, msg_card with context %}
+{% from "_macros.html" import fig_label, icon, page_head, msg_card with context %}
 {% block content %}
 {{ page_head('chart', _('tab.report'), help='costs') }}
 {% if inv_sums and inv_sums.open %}{% call msg_card('file-document-outline', _('tab.invoices'), _('inv.cost_text'), small=_('inv.waiting', n=inv_sums.open, a=fnum(inv_sums.open_amount, 2) ~ ' ' ~ units.cur), chip='c3') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/fixed">{{ icon('chevron', 16) }}<span>{{ _('inv.cost_link') }}</span></a>{% endcall %}{% endif %}
@@ -68,10 +68,10 @@
 
 <section class="card">
   <h2>{{ icon('chart') }} {{ _('report.chart') }}</h2>
-  <div class="tiles">
-    <div class="tile"><span class="label">{{ _('report.avg') }}</span><span class="value">{{ fnum(stats.avg_per_100, 1) if stats.avg_per_100 else '–' }} <small>{{ units.consumption_unit(unit) }}</small></span></div>
-    <div class="tile"><span class="label">{{ _('report.last') }}</span><span class="value">{{ fnum(stats.last_per_100, 1) if stats.last_per_100 else '–' }} <small>{{ units.consumption_unit(unit) }}</small></span></div>
-    <div class="tile"><span class="label">{{ _('report.cost100') }}</span><span class="value">{{ fnum(stats.cost_per_100, 2) if stats.cost_per_100 else '–' }} <small>{{ units.cur }}</small></span></div>
+  <div class="trip-kpis tr-kpis">
+    <div class="tg">{{ fig_label('gauge', 'c1', _('report.avg')) }}<b>{{ fnum(stats.avg_per_100, 1) if stats.avg_per_100 else '–' }} <small>{{ units.consumption_unit(unit) }}</small></b></div>
+    <div class="tg">{{ fig_label('clock', 'c3', _('report.last')) }}<b>{{ fnum(stats.last_per_100, 1) if stats.last_per_100 else '–' }} <small>{{ units.consumption_unit(unit) }}</small></b></div>
+    <div class="tg">{{ fig_label('cash', 'c2', _('report.cost100')) }}<b>{{ fnum(stats.cost_per_100, 2) if stats.cost_per_100 else '–' }} <small>{{ units.cur }}</small></b></div>
   </div>
   {% if chart %}{{ chart|safe }}<div class="rp-legend"><span><i class="ln"></i>{{ _('report.interval') }}</span><span><i class="tr"></i>{{ _('report.trend') }}</span></div>{% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('report.need_data') }}</p></div>{% endif %}
 </section>

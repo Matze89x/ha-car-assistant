@@ -69,7 +69,12 @@ def test_the_security_page_draws_the_shield_and_the_handbrake(client):
     )
     _live(vid, alarm_state="triggered", parking_brake="no")
     page = client.get(url).text
-    assert "al-triggered" in page and "ct-wheel hb-off" in page and 'class="sh-title">Alarm<' in page and "Handbrake not applied" in page
+    assert (
+        "al-triggered" in page
+        and "ct-wheel hb-off" in page
+        and 'class="sh-title">Alarm<' in page
+        and "<small>Parking brake</small><b>Released</b>" in page
+    )
     _live(vid, alarm_state="disarmed", ignition="on")  # driving with the brake released is nothing to colour
     page = client.get(url).text
     assert 'class="ct-shield' not in page and "hb-on" not in page and "hb-off" not in page and "Unsecured" in page
@@ -89,7 +94,8 @@ def test_the_word_above_the_headline_fits_it(client):
     _live(vid, doors='{"front_left": true}', alarm_state="triggered", ignition="off")
     page = client.get(f"/v/{slug(vid)}/security").text
     tile = page[page.index('class="card sh') : page.index("</section>", page.index('class="card sh'))]
-    assert "Alarm system" in tile and ">Alarm<" in tile and "Doors &amp; windows" not in tile and ">Doors<" not in tile
+    head = tile[: tile.index('class="sh-body"')]  # (the words of the tile; under them its facts, the doors among them)
+    assert "Alarm system" in head and ">Alarm<" in head and "Doors &amp; windows" not in head and ">Doors<" not in head
 
 
 def test_the_home_tile_says_a_triggered_alarm_and_no_green_no_messages_stands_next_to_it(client):
@@ -99,7 +105,7 @@ def test_the_home_tile_says_a_triggered_alarm_and_no_green_no_messages_stands_ne
     at = home.index(f'href="/v/{slug(vid)}/security">', home.index('class="wd s st-'))  # the Security tile
     tile = home[home.rindex('class="wd ', 0, at) : at + 600]
     assert "st-warn" in tile and ">Alarm<" in tile and "All good" not in tile
-    assert "No messages" not in client.get(f"/v/{slug(vid)}/security?tab=security").text
+    assert "No messages" not in client.get(f"/v/{slug(vid)}/security").text
 
 
 def test_an_alarm_state_nobody_knows_is_told_as_an_alarm_not_as_a_wallbox():

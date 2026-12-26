@@ -188,6 +188,12 @@ MIGRATIONS: list[str] = [
         encoding="utf-8"
     ),  # the alarm message is on by default: saved choices get it once (notify.py)
     (SCHEMA_DIR / "migrations_111.sql").read_text(encoding="utf-8"),  # row_values: the raw values of the rows of a plugin (rowsio.store)
+    (SCHEMA_DIR / "migrations_112.sql").read_text(encoding="utf-8"),  # trips: times set by hand stay, an estimated start (trips.py)
+    (SCHEMA_DIR / "migrations_113.sql").read_text(encoding="utf-8"),  # log limits: per car (connectors.log_keep)
+    (SCHEMA_DIR / "migrations_114.sql").read_text(encoding="utf-8"),  # trips: an end date of their own (trips.end_day)
+    (SCHEMA_DIR / "migrations_115.sql").read_text(
+        encoding="utf-8"
+    ),  # once: tyre fields a restore brought back, what was told and set about cars and people that are gone
 ]
 
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, sub_h, switch_row, tr_split with context %}
+{% from "_macros.html" import fig_label, icon, page_head, sub_h, switch_row, tr_split with context %}
 {% block content %}
 {{ page_head('swap-vertical', _('abt.title'), about=_('abt.about')) }}
 {% set url = base ~ '/about/data' %}
@@ -22,12 +22,12 @@
 <section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ _('abt.volume') }}</h2>
   {{ period_bar() }}
   <div class="trip-kpis tr-kpis">
-    <div class="tg"><i>{{ _('abt.in') }}</i><b>{{ s.in }}</b></div>
-    <div class="tg"><i>{{ _('abt.out') }}</i><b>{{ s.out }}</b></div>
-    <div class="tg"><i>{{ _('abt.total') }}</i><b>{{ s.total }}</b></div>
-    <div class="tg"><i>{{ _('abt.calls') }}</i><b>{{ s.calls_text }}</b></div>
-    <div class="tg"><i>{{ _('abt.per100_l', u=m.unit) }}</i><b>{{ s.per100 if s.has_km else '–' }}</b></div>
-    <div class="tg"><i>{{ _('abt.dist', u=m.unit) }}</i><b>{{ s.km }}</b></div>
+    <div class="tg">{{ fig_label('download', 'c1', _('abt.in')) }}<b>{{ s.in }}</b></div>
+    <div class="tg">{{ fig_label('upload', 'c2', _('abt.out')) }}<b>{{ s.out }}</b></div>
+    <div class="tg">{{ fig_label('swap-vertical', 'c4', _('abt.total')) }}<b>{{ s.total }}</b></div>
+    <div class="tg">{{ fig_label('sync', 'c7', _('abt.calls')) }}<b>{{ s.calls_text }}</b></div>
+    <div class="tg">{{ fig_label('gauge', 'c3', _('abt.per100_l', u=m.unit)) }}<b>{{ s.per100 if s.has_km else '–' }}</b></div>
+    <div class="tg">{{ fig_label('map-marker-distance', 'c6', _('abt.dist', u=m.unit)) }}<b>{{ s.km }}</b></div>
   </div>
   {% if not s.has_km %}<p class="hint">{{ icon('info', 14) }} {{ _('abt.no_km') }}</p>{% endif %}
   {% if s.calls %}

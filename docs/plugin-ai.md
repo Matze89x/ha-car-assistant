@@ -30,7 +30,9 @@ The brief tells the assistant to choose the smallest kind that works:
 
 ## The brief to copy
 
-Copy it, replace the three places in angle brackets and give it to the assistant at the start of the conversation. It names the pages the assistant has to read; an assistant that cannot open web addresses needs those files attached instead (`docs/api.md`, `docs/plugins.md`, `docs/start-here.md`, `docs/plugin-guide.md`, `docs/examples/sdk/carassistant_sdk.py` and `docs/examples/push_data.py` of this repository). The rules in it are the ones assistants break most often.
+**Should the person choose which value goes into which channel?** Then the start is the [Channel Builder](channel-builder.md): a plugin that sends raw values, with rows the person fills in (`python tools/new_plugin.py <id> --channels`). The brief says so, too.
+
+Copy it, replace the three places in angle brackets and give it to the assistant at the start of the conversation. It names the pages the assistant has to read; an assistant that cannot open web addresses needs those files attached instead (`docs/api.md`, `docs/plugins.md`, `docs/start-here.md`, `docs/plugin-guide.md`, `docs/channel-builder.md`, `docs/examples/sdk/carassistant_sdk.py` and `docs/examples/push_data.py` of this repository). The rules in it are the ones assistants break most often.
 
 ```text
 You are helping me write a plugin for Car Assistant, a vehicle logbook and dashboard that runs as an app in Home Assistant. A plugin connects my car, charger or an online service to it: it reads values on its own side and hands them to Car Assistant through the Plugin API, a small HTTP interface.
@@ -40,6 +42,7 @@ Read these first (index for assistants: https://matze89x.github.io/ha-car-assist
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugins.md (the package file plugin.json: settings, connectors, services, buttons)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/start-here.md (the steps and the tools)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-guide.md (the whole path on one page)
+- https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/channel-builder.md (the recommended start when I should assign values to channels myself)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/sdk/carassistant_sdk.py (the helper library of a service)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/push_data.py (the smallest sender)
 
@@ -50,6 +53,7 @@ My Car Assistant version: <Settings -> About>
 How to work:
 1. Do not write code yet. First give me a table: value of the source -> field of the Plugin API -> unit conversion -> how often it is sent. Use only fields that api.md lists; tell me when something I want has no field. Ask me about anything that is unclear instead of guessing.
 2. Choose the smallest kind that works: a connector (plugin.json only, the app fetches one JSON address itself), a plugin without a service (plugin.json, my own script or device sends), or a plugin with a service (a Python program inside the add-on) only when a login, a session, a signature or several requests in a row are needed.
+   When I should decide myself which value of the source goes into which channel, build on the Channel Builder (channel-builder.md, python tools/new_plugin.py <id> --channels): the plugin sends raw values, and I write the conversions in the app. The rule about base units below does not apply to those rows.
 3. Then give me every file complete, one after the other, each with its path (plugins/<id>/plugin.json, plugins/<id>/service/main.py, ...), and the commands to check and try it: python tools/check_plugin.py <folder> and python tools/plugin_dev.py <folder>. Do not claim that anything works that you have not run.
 
 Rules:

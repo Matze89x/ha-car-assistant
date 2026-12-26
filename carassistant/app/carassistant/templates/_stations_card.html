@@ -37,10 +37,9 @@
       <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}{{ ' off' if s.blocked }}"{% if s.blocked %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
     </nav>
     {# an address, where the car has no position (or the phone cannot tell its own: the script shows it then): the field has its own button, like the search of the map. Where there is no car position AND the phone cannot tell its own, the bar of the two tabs has nothing to offer: the script takes it away and the field stands alone #}
-    <div class="eq-searchbox go{{ ' off' if s.blocked }}" id="st-addr"{{ '' if (s.blocked or not s.car_pos or s.where == 'addr') else ' hidden' }}>
-      <span class="sb-ic">{{ icon('pin', 18) }}</span>
+    <div class="jin pick stn-find{{ ' off' if s.blocked }}" id="st-addr"{{ '' if (s.blocked or not s.car_pos or s.where == 'addr') else ' hidden' }}>
       <input type="search" name="addr" id="st-addr-in" value="{{ s.address }}" maxlength="120" required placeholder="{{ _('stn.addr_ph') }}" aria-label="{{ _('stn.addr') }}" autocomplete="off" enterkeyhint="search"{{ ' disabled' if s.blocked }}>
-      <button class="icon-btn" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}"{{ ' disabled' if s.blocked }}>{{ icon('magnify', 20) }}</button>
+      <button class="jin-a" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}"{{ ' disabled' if s.blocked }}>{{ icon('magnify', 20) }}</button>
     </div>
   </form>
   {# ONE box for what the search says, where its results appear: it starts, or why it cannot. The look of "nothing there yet" (a big symbol centred above one #}

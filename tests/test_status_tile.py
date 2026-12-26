@@ -107,19 +107,19 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     assert "closure-grid" not in page and "zn-card" not in page  # (the car from above shows every door and window: no second list of them)
     tile = page[start : page.index("</section>", start)]
     assert "Front left window open" in tile and "Locked" in tile  # the state in words, the lock is a small state of the tile
-    assert 'class="sh-body"' not in tile  # ONE open part: the headline names it, no list under it
+    assert 'class="sh-chips"' not in tile and "sh-list" not in tile  # ONE open part: the headline names it, neither a chip nor a list
     assert (
         '<svg class="car-top"' in tile and "ct-zone open" in tile and "ct-zone shut" in tile
     )  # the car from above: the open window red, the closed rest quiet
     assert "status-banner" not in page and "sec-hero" not in page  # (the old banner and the bare heading are gone)
     seed(vid, windows=json.dumps({"front_left": False, "sunroof": False}))
     closed = client.get(url).text
-    assert 'class="card sh st-ok"' in closed and 'class="sh-body"' not in closed  # everything closed: nothing to list
+    assert 'class="card sh st-ok' in closed and 'class="sh-chips"' not in closed  # everything closed: nothing to name
     seed(vid, doors=json.dumps({"front_left": True, "front_right": True, "trunk": False}), windows=json.dumps({"front_left": False}))
     several = client.get(url).text.split('class="card sh')[1].split("</section>")[0]
     assert re.search(r"2 open", several)  # several: the count ...
-    assert 'class="sh-body"' not in several  # the tile is a picture and its words - no list beside the pair ...
-    chips = several.split('class="sh-chips"')[1]
+    assert "sh-list" not in several  # the tile has no list of every part ...
+    chips = several.split('class="sh-chips"')[1].split('class="sh-body"')[0]
     assert (
         "Front left door" in chips and "Front right door" in chips and "Trunk" not in chips
     )  # ... and every open one is a chip in ONE row under the words (the shut one is not), then the state of the locking

@@ -40,7 +40,7 @@
 }
 
 /* a window: glass with a neon rim - pink on top, violet at the sides, cyan below - a bright edge and a soft glow */
-:root[data-theme="neon"] :is(.card, .tile, .ov, .wd, .mgroup, .rec, .stn-card, .status-banner) {
+:root[data-theme="neon"] :is(.card, .wd, .mgroup, .rec, .stn-card) {
   background: linear-gradient(165deg, rgba(255, 190, 240, .10), rgba(255, 255, 255, 0) 44%), var(--glass);
   border-color: rgba(255, 112, 200, .42) rgba(170, 120, 255, .28) rgba(34, 216, 255, .30) rgba(170, 120, 255, .28);
   box-shadow: inset 0 1px 0 rgba(255, 220, 246, .20), 0 14px 38px rgba(6, 0, 26, .55), 0 0 34px rgba(255, 59, 154, .08);

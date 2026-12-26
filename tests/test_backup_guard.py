@@ -225,6 +225,15 @@ REMADE = {  # a column that need not be the same, and why ("id" and "vehicle_id"
     "connections.updated": "when the login was written",
     "field_claims.created": "made again from the bindings",
 }
+# columns nothing uses any more, empty in every running database: what an older file holds in them is moved at the restore (tests/test_old_data.py)
+GONE = (
+    "tires.dot",
+    "tires.rear_name",
+    "vehicles.bind_odometer",
+    "vehicles.bind_fuel_level",
+    "vehicles.bind_range",
+    "vehicles.bind_tracker",
+)
 # tables with a car column that hold nothing a restore could bring back, besides vehiclebackup.SKIPPED_TABLES
 NOT_PER_CAR = {"notify_energy": "what was already told", "push_devices": "a device belongs to the system it signed up at"}
 BY_HAND = sorted(set(vehiclebackup.HANDLED) - {"settings", "trip_packed"})  # (trip_packed travels as the rows of trip_points)
@@ -268,7 +277,10 @@ def _make_car(conn) -> int:
         fill(table, vehicle_id=other)
     _file(conn, fill, other)
     fill("api_tokens", vehicle_id=other, token_hash="other")
-    vid = fill("vehicles", name="Guard Car", slug="guard-car", uid="0123456789abcdef", fuel_type="petrol", media_id=None, photo_id=None)
+    gone = {c.split(".")[1]: None for c in GONE if c.startswith("vehicles.")}
+    vid = fill(
+        "vehicles", name="Guard Car", slug="guard-car", uid="0123456789abcdef", fuel_type="petrol", media_id=None, photo_id=None, **gone
+    )
     _outer, paper = _file(conn, fill, vid)
     token = fill(
         "api_tokens",
@@ -282,6 +294,8 @@ def _make_car(conn) -> int:
     row = {}
     for table in vehiclebackup.LISTS:
         given = {"vehicle_id": vid}
+        if table == "tires":
+            given.update(dot=None, rear_name=None)
         if table == "charge_sessions":
             given["fuel_id"] = row["fuel"]
         if table == "vehicle_track":
@@ -419,7 +433,7 @@ def test_every_column_and_every_setting_of_a_car_comes_back_in_an_empty_system(e
         f"{t}.{c}"
         for t, rows in before.items()
         for c, v in rows[0].items()
-        if v is None and f"{t}.{c}" not in ("vehicles.photo", "file_folders.parent_id")
+        if v is None and f"{t}.{c}" not in ("vehicles.photo", "file_folders.parent_id", *GONE)
     ]
     assert not unset, f"a column without a made-up value: {unset}"
 

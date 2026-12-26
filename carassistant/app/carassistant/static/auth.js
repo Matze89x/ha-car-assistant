@@ -17,8 +17,6 @@
 
   // login page
   try {
-    var rec = document.getElementById("recToggle"), recForm = document.getElementById("rec");
-    if (rec && recForm) rec.addEventListener("click", function () { recForm.hidden = !recForm.hidden; });
     var box = document.getElementById("pk"), btn = document.getElementById("pkBtn"), err = document.getElementById("pkErr");
     if (box && btn && supported()) {
       var base = document.querySelector("[data-base]").getAttribute("data-base"), next = box.getAttribute("data-next") || "/";

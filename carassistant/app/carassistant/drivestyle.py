@@ -299,12 +299,20 @@ def refresh(conn: sqlite3.Connection, vehicle_id: int, budget: int = 60) -> int:
     return len(todo)
 
 
-def _drives(conn: sqlite3.Connection, vehicle_id: int, since: str, until: str = "9999-12-31") -> list[sqlite3.Row]:
-    return conn.execute(
-        "SELECT s.*, t.id AS tid, t.date, t.consumption_l100, t.consumption_kwh100 FROM trip_style s JOIN trips t ON t.id = s.trip_id "
+def _drives(conn: sqlite3.Connection, vehicle_id: int, since: str, until: str = "9999-12-31") -> list[dict]:
+    from . import trips
+
+    rows = conn.execute(
+        "SELECT s.*, t.id AS tid, t.date, t.consumption_l100, t.consumption_kwh100, t.avg_kmh AS own_kmh, t.bc_minutes AS own_min, "
+        "t.distance_km AS trip_km FROM trip_style s JOIN trips t ON t.id = s.trip_id "
         "WHERE t.vehicle_id = ? AND s.valid = 1 AND t.date >= ? AND t.date <= ? ORDER BY t.date DESC, t.id DESC",
         (vehicle_id, since, until),
     ).fetchall()
+    out = [dict(r) for r in rows]
+    for r in out:  # the trip computer's consumption of another drive is nobody's
+        if not trips.computer_fits(r["own_kmh"], r["own_min"], r["trip_km"]):
+            r["consumption_l100"] = r["consumption_kwh100"] = None
+    return out
 
 
 def _figure(rows: list) -> dict | None:

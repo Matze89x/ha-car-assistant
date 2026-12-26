@@ -257,7 +257,7 @@ def test_a_fault_code_stands_under_the_message_of_the_car_a_plain_word_key_does_
 
 def test_the_security_page_is_the_car_itself_a_calm_tile_only_when_the_car_reports_and_never_a_date(client):
     """The page shows what the car reports: its locking, doors and windows, its messages. A car that sends nothing says nothing (the page is the empty card, no claim
-    about its messages); a car that reports and has nothing to say gets a calm tile (a ring with a check); no date - the inspection neither - lives here."""
+    about its messages); a car that reports and has nothing to say says so in a fact of its tile; no date - the inspection neither - lives here."""
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
     quiet = client.get(url).text
@@ -265,43 +265,43 @@ def test_the_security_page_is_the_car_itself_a_calm_tile_only_when_the_car_repor
         "car-top" in quiet and "Not reported yet" in quiet and "does not report anything yet" not in quiet
     )  # said once, with the car (owner 2026-12-22)
     assert "sh-calm" not in quiet and "No messages" not in quiet and "Nothing due" not in quiet and "sec-pair" not in quiet
-    seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")  # now the car reports - and has nothing to say
+    seed(
+        vid, doors=json.dumps({"front_left": False}), warnings="{}"
+    )  # now the car reports - and has nothing to say: a fact of its tile says so
     calm = client.get(url).text
-    assert (
-        calm.count("sh-calm") == 1 and "No messages" in calm and "The car reports nothing right now." in calm and "empty-state" not in calm
-    )
+    assert "sh-calm" not in calm and "<small>Messages</small><b>None</b>" in calm and "empty-state" not in calm
     seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}))
     one = client.get(url).text
-    assert "Catalyst efficiency below threshold" in one and "sh-calm" not in one
+    assert "Catalyst efficiency below threshold" in one and "<small>Messages</small><b>1</b>" in one
     with db.tx() as conn:
         conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', '2000-01-01', 'inspection')", (vid,))
     seed(vid, warnings="{}")
     other = client.get(url).text
-    assert "No messages" in other and other.count("sh-calm") == 1
+    assert "<b>None</b>" in other
     assert (
         "Inspection (TÜV / MOT)" not in other and "Everything due" not in other and "Nothing due" not in other
     )  # a date is the Appointments' business
 
 
-def test_the_doors_and_the_calm_messages_are_one_pair_only_when_both_are_there(client):
-    """Security: the tile of the doors and - the car having no message - the calm tile of its messages are ONE pair (`.sec-pair`: side by side from a tablet on, one under
-    the other on a phone; the doors first). A car with messages to list has its tile alone and the cards below; a car that sends no doors and no locking has the calm tile alone."""
+def test_the_messages_stand_under_the_car_and_the_calm_tile_only_where_there_are_no_doors(client):
+    """Security: the car's tile says in one of its facts that it has no message; the messages it has stand as cards under it. A car that sends no doors and no
+    locking has the calm tile of its messages instead. Without a scan there is no pair."""
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
     seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")
     both = client.get(url).text
-    assert both.count('class="sec-pair"') == 1
-    tiles = re.findall(r'<section class="card sh ([^"]*)"', both[both.index('class="sec-pair"') :])
-    assert len(tiles) >= 2 and "sh-calm" not in tiles[0] and "sh-calm" in tiles[1], tiles  # the doors, and beside them the calm tile
+    assert "sec-pair" not in both and "sh-calm" not in both and both.count("sh-cockpit") == 1
     seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}))
     cards = client.get(url).text
     assert (
-        "sec-pair" not in cards and "Catalyst efficiency below threshold" in cards
-    )  # something to list: the tile alone, the cards below it
+        cards.index("sh-cockpit")
+        < cards.index('class="rec-grid"')
+        < cards.index("Catalyst efficiency below threshold", cards.index('class="rec-grid"'))
+    )
     other = create_vehicle(client, name="Only Messages")
     seed(other, warnings="{}")  # the car reports, but sends neither doors nor locking
     alone = client.get(f"/v/{slug(other)}/security").text
-    assert alone.count("sh-calm") == 1 and "sec-pair" not in alone
+    assert alone.count("sh-calm") == 1 and "No messages" in alone and "sh-cockpit" not in alone
 
 
 def test_the_security_page_says_nothing_twice(client):

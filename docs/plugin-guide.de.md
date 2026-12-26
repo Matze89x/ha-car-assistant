@@ -30,6 +30,8 @@ Halte `version` in der `plugin.json` und im Index gleich; eine höhere Zahl biet
 **Werte, die umgerechnet werden müssen** (Rohbytes, Versatz, `ON` / `OFF`): [conversion.de.md](conversion.de.md) zeigt die Umwandlung mit Jinja und wie ein Wert in einen Kanal oder einen eigenen Wert kommt.
 
 ## 3. Was der Benutzer einstellen kann (settings)
+**Empfohlener Einstieg für eine saubere Anbindung: der [Kanalbaukasten](channel-builder.de.md).** Die Person legt in deinem Plugin Kanäle an (Quelle, Kanal, Umwandlung) und sieht Rohwert und Ergebnis; dein Programm sendet nur, was es liest (`tools/new_plugin.py <id> --channels`).
+
 Beschreibe die Optionen als JSON - die App zeichnet sie auf der **Einstellungsseite** des Plugins (Schalter, Auswahl, Schieberegler, Listen, Überschriften, ...). Alle Typen, `show_if`, Prüfung und was ein Dienst bekommt: [plugins.de.md](plugins.de.md#einstellungsseite). Beispiel:
 ```
 "settings": [

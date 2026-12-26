@@ -8,6 +8,7 @@
 {% if trig or open_n or sa or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-warn' if trig else ('st-ok' if not (open_n or sa) else ('st-warn' if sa and sa.tone == 'overdue' else 'st-soon'))) %}
   {% if not (trig or open_n or sa) %}<i class="wd-calm-warn" hidden></i>{% endif %}
   <div class="wd-v wd-fixed">{% if trig %}{{ _('sec.alarm_triggered') }}{% elif sa %}{{ _('scan.one') if sa.n == 1 else _('scan.many', n=sa.n) }}{% elif open_n %}{{ _('sec.open', n=open_n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
+  {% if trig and sec_tile.since %}<div class="wd-s">{{ sec_tile.since }}</div>{% endif %}
   {% if sec_tile.lock %}<div class="wd-next wd-lv3"><span>{{ _('sec.central_locking') }}</span><b class="{{ sec_tile.lock.tone }}">{{ sec_tile.lock.state }}</b></div>{% endif %}
   {% for r in sec_tile.rows[:4] %}<div class="wd-next wd-lv3"><span>{{ r.text }}</span><b class="{{ r.tone }}">{{ r.state }}{% if loop.last and sec_tile.rows|length > 4 %}<i>+{{ sec_tile.rows|length - 4 }}</i>{% endif %}</b></div>{% endfor %}
 {% endcall %}{% endif %}

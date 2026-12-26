@@ -404,8 +404,8 @@ def test_a_trip_has_both_consumptions_of_a_plug_in_hybrid(client):
             "SELECT COUNT(*) FROM trip_summaries"
         ).fetchone()[0] == 0
     page = client.get(f"/v/{slug(vid)}/trips/{trip_id}").text
-    assert "Consumption (on-board computer)" in page and "2.1 L/100 km" in page
-    assert "Electric consumption (on-board computer)" in page and "14.2 kWh/100 km" in page
+    assert "Consumption (on-board computer)" in page and "2.1 <small>L/100 km</small>" in page
+    assert "Electric consumption (on-board computer)" in page and "14.2 <small>kWh/100 km</small>" in page
 
 
 def test_the_electric_figure_alone_is_enough_for_a_trip_summary(client):
@@ -433,8 +433,10 @@ def test_the_consumption_of_a_trip_is_in_the_unit_of_the_cars_first_energy(clien
     ev = _car(client, "Volt", "electric")
     petrol = _car(client, "Petrol", "petrol")
     day = (datetime.now() - timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
-    assert "16.5 kWh/100 km" in client.get(f"/v/{slug(ev)}/trips/{_trip(ev, day, 16.5)}").text  # it was shown in litres before
-    assert "6.5 L/100 km" in client.get(f"/v/{slug(petrol)}/trips/{_trip(petrol, day, 6.5)}").text
+    assert (
+        "16.5 <small>kWh/100 km</small>" in client.get(f"/v/{slug(ev)}/trips/{_trip(ev, day, 16.5)}").text
+    )  # it was shown in litres before
+    assert "6.5 <small>L/100 km</small>" in client.get(f"/v/{slug(petrol)}/trips/{_trip(petrol, day, 6.5)}").text
 
 
 # ------------------------------------------------------------------ costs

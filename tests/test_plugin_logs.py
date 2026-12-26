@@ -25,7 +25,7 @@ def test_a_chatty_plugin_cannot_push_the_lines_or_the_calls_of_another_out(clien
     vid, _ids = _two_plugins(client)
     with db.tx() as conn:
         keep = min(connectors.LOG_KEEP_CHOICES)
-        connectors.set_log_keep(conn, keep)
+        connectors.set_log_keep(conn, vid, keep)
         connectors.write_logs(conn, vid, "plugin-b", [("2026-11-24T10:00:00+00:00", "info", "b", "quiet one")])
         connectors.record_traffic(conn, vid, "plugin-b", "api", "GET", "/api/v1/x", 200, 10, 5, "once")
         for i in range(keep * 3):  # A says a lot, more than the limit

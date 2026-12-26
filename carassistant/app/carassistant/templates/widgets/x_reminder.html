@@ -31,8 +31,15 @@
   <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
     <button class="small primary" name="answer" value="yes">{{ icon('check', 16) }} {{ _('plan.w_yes') }}</button><button class="small" name="answer" value="no">{{ icon('close', 16) }} {{ _('plan.w_no') }}</button></form>
   {% else %}
-  <div class="wd-v">{{ (rs.text_due or _('rem.due')) if rs.due else (_('rem.left_km', n=fnum(units.d(rs.left)), u=units.dist_unit) if rs.mode == 'km' and rs.left is not none else (_('rem.left_refuels', n=fnum(rs.left)) if rs.mode == 'refuels' else '–')) }}</div>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>
+  {# like the position card: what there is to say at the left, the button at the right in the same line #}
+  <div class="wd-act">
+    {% if rs.due %}<div class="wd-v">{{ rs.text_due or _('rem.due') }}</div>
+    {% elif rs.mode == 'refuels' %}<div class="wd-v">{{ _('rem.left_refuels', n=fnum(rs.left)) }}</div>
+    {% elif rs.left is not none %}<div class="wd-v">{{ _('rem.left_km', n=fnum(units.d(rs.left)), u=units.dist_unit) }}</div>
+    {% elif rs.mode == 'km' %}<div class="wd-s">{{ _('rem.no_odo') }}</div>
+    {% else %}<div class="wd-v">–</div>{% endif %}
+    <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>
+  </div>
   {% endif %}
 {% endcall %}
 {% endif %}

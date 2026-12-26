@@ -256,6 +256,7 @@ def test_an_odd_value_anywhere_in_a_delivery_never_gives_a_server_error(car, api
         "series": {"samples": [{"series": "odd_plugin.s", "t": int(time.time()), "v": 1, "drive": 1}]},
         "scan": {"ts": now, "odometer_km": 51000, "units": [unit], "values": {"a": 1}, "note": "n"},
         "scan-state": {"state": "waiting", "expected_in_s": 1, "units": [{"id": "01", "name": "Engine"}]},
+        "diag-ready": {"reachable": True, "ignition": "on", "ts": now, "ttl_s": 60},
         "fault-catalog": {"version": "1", "entries": [{"unit": "01", "num": "1A", "code": "P0001", "en": "e"}]},
         "plugin-settings": {"values": {"mode": "a", "out": "o"}},
         "batch": {"t": now, "data": {"range_km": 1}, "signals": {"odd_plugin.b": 1}, "settings": {"mode": "b"}, "events": [event],

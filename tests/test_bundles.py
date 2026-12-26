@@ -13,7 +13,7 @@ def _tabs(client, url):
 
     page = client.get(url).text
     found = re.search(
-        r'<nav class="seg-tabs( fold)?" aria-label="[^"]*">(.*?)</nav>', page, re.S
+        r'<nav class="seg-tabs( fold| pair)?" aria-label="[^"]*">(.*?)</nav>', page, re.S
     )  # the tab bar of the page head (a page's own tabs have another label)
     if found is None:
         return []
@@ -164,10 +164,10 @@ def test_two_tabs_keep_both_names_on_a_phone_and_three_or_more_fold_the_others_a
     _all_on(vid)
     base = f"/v/{slug(vid)}"
     papers = client.get(f"{base}/manual").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
-    assert papers.startswith('"') and " fold" not in papers.split(">")[0]  # two tabs: no fold ...
+    assert papers.startswith(' pair"')  # two tabs: no fold, each half of the bar ...
     assert papers.index("Manual") < papers.index("Files")  # ... the manual first, both names in the bar
     costs = client.get(f"{base}/costs").text.split('<nav class="seg-tabs')[1].split(">")[0]
-    assert " fold" not in costs  # the costs have two tabs: both names fit
+    assert " pair" in costs and " fold" not in costs  # the costs have two tabs: both names fit
     bar = client.get(f"{base}/service").text.split('<nav class="seg-tabs')[1].split(">")[0]
     assert " fold" in bar  # four tabs (Workshop): the others fold away on a phone
 

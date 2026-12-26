@@ -105,7 +105,7 @@ DESKTOP = (
     ("invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 1200, 900),  # step 2: the category it is saved in
     ("invoice-save", f"/v/{DIESEL}/service?invoice={INVOICE_OPEN}", 1200, 830),  # step 3: the form of that entry, filled in from the paper
     ("files", f"/v/{DIESEL}/files", 1200, 900),
-    ("security", f"/v/{DIESEL}/security", 1200, 800),  # the tab Overview: the two tiles side by side, nothing below them
+    ("security", f"/v/{DIESEL}/security", 1200, 1122),  # the tab Overview: the car in its cockpit and, under it, the tile of the scan
     ("passport", f"/v/{DIESEL}/vehicle", 1200, 1700),
     ("more", f"/v/{DIESEL}/more", 1200, 900),
     ("plugins", f"/v/{DIESEL}/plugins", 1200, 900),
@@ -954,6 +954,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                     % card
                 )
                 b.shot(out_root / lang / name, clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            b.open(f"{base}/v/{DIESEL}/plugins/{pk}/settings", 1200, 1700, 1, settle=1.0)  # (the dialog opens from the settings, not from the log page)
             b.run("document.querySelector('.addon-danger button.danger').click()")
             time.sleep(0.8)
             x, y, w, h = b.run(

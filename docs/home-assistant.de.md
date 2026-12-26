@@ -39,7 +39,7 @@ Fällt die Verbindung aus (Home Assistant startet neu, das Netz hakt), baut die 
 
 ## Was unterwegs geschieht
 
-- **Einheiten.** Eine Zahl wird in die Einheit umgerechnet, die die Plugin-API führt: Meilen, Fuß, Meter - km/h, mph, m/s, Knoten - W, kW, MW - psi, kPa, hPa, mbar, mmHg, inHg - 1/min (rpm, Hz), ppm - g/s, kg/h - Gallonen, Milliliter, kWh - °F, K - mV - Stunden, Sekunden, Tage - km/l, mpg, Wh/km, mi/kWh. Eine Einheit, die nicht passt (Liter für einen Prozentwert), wird **nicht geraten**: Die Zeile sagt es, und du kannst in den Optionen die Einheit oder *Unverändert* wählen.
+- **Einheiten.** Eine Zahl wird in die Einheit umgerechnet, die die Plugin-API führt: Meilen, Fuß, Meter - km/h, mph, m/s, Knoten - W, kW, MW - psi, kPa, hPa, mbar, mmHg, inHg - 1/min (rpm, Hz), ppm - g/s, kg/h - Gallonen, Milliliter, kWh, kg (das Erdgas im Tank) - °F, K - mV - Stunden, Sekunden, Tage - km/l, mpg, Wh/km, mi/kWh. Eine Einheit, die nicht passt (Liter für einen Prozentwert), wird **nicht geraten**: Die Zeile sagt es, und du kannst in den Optionen die Einheit oder *Unverändert* wählen.
 - **Datum und Uhrzeit.** Für *Restzeit Laden* und *Tage bis zum Service* geht auch eine Entität, die eine Zeit oder ein Datum enthält: Genommen werden die Minuten oder Tage bis dahin.
 - **Die Zeit der Messung.** Jeder Wert trägt die Zeit, die Home Assistant nennt (`last_reported` / `last_updated`), als `measured_at`. Liefern zwei Quellen dasselbe Feld, gewinnt die **neuere Messung**; eine ältere ersetzt nie eine neuere.
 - **Die FIN-Entität schützt das Auto.** Hast du eine Entität für die FIN gewählt und nennt sie nicht die in den Fahrzeugdaten eingetragene, wird nichts von den Entitäten dieses Plugins gespeichert, bis sie passt; das Protokoll des Plugins sagt es.

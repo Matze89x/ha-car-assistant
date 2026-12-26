@@ -138,10 +138,10 @@ def test_logs_belong_to_their_plugin_are_limited_by_the_setting_and_go_with_it(c
         )
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'alpha-plug'").fetchone()[0] == 30
-        connectors.set_log_keep(conn, 200)
+        connectors.set_log_keep(conn, vid, 200)
     with db.tx() as conn:
-        connectors.set_log_keep(conn, 7)  # not an offered value: ignored
-        assert connectors.log_keep(conn) == 200
+        connectors.set_log_keep(conn, vid, 7)  # not an offered value: ignored
+        assert connectors.log_keep(conn, vid) == 200
     page = client.get(f"/v/{vid}/log?plugin=alpha-plug", follow_redirects=True).text  # leads to the log page of that plugin
     assert "alpha 29" in page and "beta 29" not in page
     assert "Alpha" in client.get(f"/v/{vid}/log").text  # the filter lists the plugin by its name
@@ -161,7 +161,7 @@ def test_every_plugin_keeps_its_own_number_of_lines(client):
     client.post("/vehicles", data={"fuel2_type": "", "name": "Cap Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
-        db.set_setting(conn, "logs.max_lines", "200")
+        db.set_setting(conn, f"loglines.{vid}", "200")
         for who in ("one", "two"):
             connectors.write_logs(conn, vid, who, [("2026-11-15T08:00:00", "info", who, f"line {i}") for i in range(250)])
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'one'").fetchone()[0] == 200
@@ -172,8 +172,8 @@ def test_every_plugin_keeps_its_own_number_of_lines(client):
             conn.execute("SELECT MIN(message) FROM vehicle_logs WHERE addon_id = 'one'").fetchone()[0] == "line 100"
         )  # the oldest went first
     with db.tx() as conn:
-        connectors.set_log_keep(conn, 500)  # offered value: more room
-        assert connectors.log_keep(conn) == 500
+        connectors.set_log_keep(conn, vid, 500)  # offered value: more room
+        assert connectors.log_keep(conn, vid) == 500
     assert (
         client.get("/settings/system").status_code == 200 and 'id="logs"' not in client.get("/settings/system").text
     )  # no plugin logs under System any more
@@ -232,13 +232,13 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     old = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_logs SET added = ? WHERE addon_id = 'alpha-plug'", (old,))
-        assert connectors.log_days(conn) == 7
+        assert connectors.log_days(conn, vid) == 7
     with db.tx() as conn:
-        connectors.set_log_days(conn, 1)
-        assert connectors.log_days(conn) == 1
+        connectors.set_log_days(conn, vid, 1)
+        assert connectors.log_days(conn, vid) == 1
         assert (
             conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'alpha-plug'").fetchone()[0] == 0
         )  # three days old, kept for one
     with db.tx() as conn:
-        connectors.set_log_days(conn, 9)  # not offered: unchanged
-        assert connectors.log_days(conn) == 1
+        connectors.set_log_days(conn, vid, 9)  # not offered: unchanged
+        assert connectors.log_days(conn, vid) == 1

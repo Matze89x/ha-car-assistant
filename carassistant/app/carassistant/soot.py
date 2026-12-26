@@ -17,17 +17,6 @@ from . import db, status
 REGENS = "dpf.regens"  # per car: the regenerations seen, [{"at", "km", "h"}] - what the NEXT one is estimated from (in the car backup)
 KEPT_REGENS = 10
 
-KEYS = (
-    "dpf_soot_g",
-    "dpf_regen_km_since",
-    "dpf_regen_h_since",
-    "dpf_regen_aborted",
-    "oil_ash_g",
-    "dpf_soot_warn_g",
-    "dpf_soot_max_g",
-    "oil_ash_max_g",
-)
-
 
 # the further figures of the detailed tile: they stand in and under the drawing of the filter
 MORE = ("dpf_temp_before_c", "dpf_temp_after_c", "dpf_pressure_hpa", "dpf_regen_l_since")

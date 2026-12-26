@@ -205,6 +205,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _resolves(host: str) -> bool:
+    try:
+        return bool(socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP))
+    except OSError:
+        return False
+
+
 def _public_host(host: str) -> bool:
     try:
         infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
@@ -252,7 +259,7 @@ def _http(url: str, headers: dict[str, str], check_host: bool, limit: int = MAX_
     SourceError(i18n key); a missing file is signalled with ``err.src_missing``."""
     host = urlsplit(url).hostname or ""
     if check_host and not _public_host(host):
-        raise SourceError("err.src_host")
+        raise SourceError("err.src_host" if _resolves(host) else "err.src_net")  # (a typo or no network is not "a private network")
     request = urllib.request.Request(url, headers={"User-Agent": "car-assistant", **headers})  # noqa: S310 - https only, see clean_url
     with diag.out("source", url) as seen:  # (the diagnosis report: which kind of host, the status, the time - never the address)
         try:
@@ -382,16 +389,6 @@ def _keep(conn: sqlite3.Connection, source: sqlite3.Row, path: str, etag: str | 
         "ON CONFLICT(source_id, path) DO UPDATE SET etag = excluded.etag, body = excluded.body, checked_at = excluded.checked_at",
         (source["id"], path, etag, body, _now()),
     )
-
-
-def _json(raw: bytes) -> dict:
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
-        raise SourceError("err.src_format") from exc
-    if not isinstance(data, dict):
-        raise SourceError("err.src_format")
-    return data
 
 
 def _text(value: object, limit: int) -> str:

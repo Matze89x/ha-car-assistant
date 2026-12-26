@@ -160,7 +160,7 @@ Der Datenordner eines Autos: eigene Ordner, Upload vom Computer oder Handy (auch
 
 ## Sicherheit
 
-Die Seite hat drei Reiter: *Übersicht*, *Sicherheit* und *Diagnose*. Das Bild zeigt die *Übersicht*: das Auto von oben (eine offene Tür oder ein offenes Fenster ist rot) mit dem Stand der Zentralverriegelung, daneben die Kachel des Diagnose-Scans – ein Ring mit der Zahl der Fehlercodes und Chips für das, was seit dem Scan davor *neu*, *weiter da* oder *weg* ist. *Sicherheit* zeigt zusätzlich jede Tür und jedes Fenster einzeln und die Meldungen des Autos; auf dem Reiter *Diagnose* beginnst du selbst eine Diagnose (*Diagnose beginnen*) und bekommst ein Fenster für jedes Steuergerät mit seinen Fehlercodes.
+Die Seite hat zwei Reiter: *Übersicht* und *Diagnose*. Das Bild zeigt die *Übersicht*: das Auto von oben (eine offene Tür oder ein offenes Fenster ist rot), rundherum, was es meldet, dazu die Kachel des Diagnose-Scans – ein Ring mit der Zahl der Fehlercodes und ein Chip dafür, wie viele seit dem Scan davor *neu* sind. Die Meldungen des Autos stehen darunter; auf dem Reiter *Diagnose* beginnst du selbst eine Diagnose (*Diagnose beginnen*) und bekommst ein Fenster für jedes Steuergerät mit seinen Fehlercodes.
 
 ![Sicherheit](screenshots/de/security.png)
 

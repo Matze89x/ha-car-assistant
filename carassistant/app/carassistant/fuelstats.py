@@ -453,7 +453,7 @@ def kilometres(
         "SELECT date, odometer_km AS k FROM odometer WHERE vehicle_id = ?",
         "SELECT date, odometer_km AS k FROM fuel WHERE vehicle_id = ? AND odometer_km IS NOT NULL",
         "SELECT date, odometer_km AS k FROM service WHERE vehicle_id = ? AND odometer_km IS NOT NULL",
-        "SELECT date, end_km AS k FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL",
+        "SELECT date, end_km AS k FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL",  # (the start day, as trip_km counts the drive)
     ):
         points += [(r["date"][:10], r["k"]) for r in conn.execute(sql, (vehicle_id,)) if r["date"] and r["k"] is not None]
     points.sort()

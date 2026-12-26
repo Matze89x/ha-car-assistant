@@ -267,7 +267,7 @@ def test_a_delivery_for_another_car_is_refused_before_its_body_is_read(car):
     """The deliveries run on a worker thread, but the order stays: the token is checked first (403), only then the body (413 too large, 400 not JSON)."""
     client, vid, h, _pk = car
     other = vid + 50
-    huge = b'{"x": "' + b"a" * 30_000 + b'"}'
+    huge = b'{"x": "' + b"a" * 150_000 + b'"}'  # (more than one POST data may be: 100 kB)
     for path in ("data", "batch"):
         assert client.post(f"/api/v1/vehicles/{other}/{path}", headers=h, content=huge).status_code == 403
         assert client.post(f"/api/v1/vehicles/{other}/{path}", headers=h, content=b"{").status_code == 403

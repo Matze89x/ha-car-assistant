@@ -18,12 +18,13 @@ import threading
 import time
 from datetime import UTC, datetime
 
-from . import redact
+from . import connectors, redact
 
 HISTORY = 10  # values kept per signal (later a setting)
-MAX_SIGNALS = 400  # signals per plugin and car
+MAX_SIGNALS = 500  # signals per plugin and car: the whole catalog and 300 own channels
 MAX_VALUE = 2000  # characters of a raw value that are kept
-MAX_PER_CALL = 60  # signals noted from one call
+# signals noted from one call: every field of the catalog at once, and head room (the flood guard)
+MAX_PER_CALL = len(connectors.KNOWN) + 300
 SAME_SECONDS = 30  # the same value is written again at most this often
 LIVE_SECONDS = 120  # "just now": a connection seen within this time is drawn live
 RECENT_SECONDS = 86400  # a connection seen within a day is drawn as active, older ones as idle
@@ -61,7 +62,6 @@ AREAS: tuple[tuple[str, str, str], ...] = (
     ("control", "settings", "c5"),
     ("signals", "tune", "c5"),  # the channels a plugin names itself: always LAST
 )
-AREA_KEYS = {a[0] for a in AREAS}
 
 _seen: dict[tuple, tuple[float, str]] = {}
 _lock = threading.Lock()

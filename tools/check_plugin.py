@@ -48,6 +48,17 @@ READABLE = {
 }
 
 
+CHANNEL_BUILDER = "the Channel Builder: docs/channel-builder.md"
+NO_SOURCE = ("label", "unit", "factor", "offset")  # fields of a row that never say where its value comes from
+
+
+def app_from(min_app: str, first: str) -> bool:
+    """Does ``min_app`` ask for the release ``first`` or a newer one?"""
+    from carassistant.sources import version_key
+
+    return bool(min_app) and version_key(min_app) >= version_key(first)
+
+
 def load(target: Path) -> tuple[bytes, Path | None]:
     if target.is_dir():
         return (target / "plugin.json").read_bytes(), target
@@ -456,17 +467,27 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append(
                 f"Setting '{name}': own rows make channels of their own, and every channel needs a name - drop 'custom.name: false' or add a text field 'label'."
             )
+        own = custom.get("fields", [])
+        if any(fd["type"] == "interface" for fd in own) and not any(
+            fd["type"] in ("text", "number", "select") and fd["key"] not in NO_SOURCE for fd in own
+        ):
+            notes.append(
+                f"Setting '{name}': the person picks a channel in an own row, but no field says WHERE its value comes from - add a text or select field "
+                f"'source' (unless the name of the row already says it; {CHANNEL_BUILDER})."
+            )
         if (
             any(fd["type"] == "value" for r in kept["catalog"] for fd in r["fields"])
             or any(fd["type"] == "value" for fd in custom.get("fields", []))
             or custom.get("name") is False
-        ):
+        ) and not app_from(manifest.get("min_app", ""), "0.8.1"):
             notes.append(
                 f"Setting '{name}': a 'value' line in a row and 'custom.name: false' came after the type 'items' itself - an older Car Assistant draws an input / a name field instead; set 'min_app' to the first release that has them (see the changelog)."
             )
         if not manifest.get("min_app"):
+            picks = any(fd["type"] == "interface" for fd in own)
             notes.append(
-                f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' (docs/plugins.md)."
+                f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' "
+                f"({CHANNEL_BUILDER if picks else 'docs/plugins.md'})."
             )
     asked = data.get("downloads") if isinstance(data.get("downloads"), list) else []
     if len(asked) != len(manifest.get("downloads", [])):

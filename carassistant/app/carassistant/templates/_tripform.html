@@ -1,0 +1,30 @@
+{# The form of a trip: without a trip it adds one (the list of trips), with one it changes it (the page of the trip). #}
+{% from "_macros.html" import date_box, icon with context %}
+{% macro tripform(r, url) %}
+  {% set typed = form if r and form else none %}
+  {% set others = [] %}{% for w in windows or [] %}{% set _none = others.append([w[0], w[1], fdate(w[0][:10]) ~ ' ' ~ ftime(w[0][11:])]) %}{% endfor %}
+  <form class="eq-edit tp-form" method="post" action="{{ url }}" data-trip-check data-now="{{ now_iso() }}" data-speed="{{ units.d(250)|round|int }}" data-others='{{ others|tojson }}'
+        data-m-future="{{ _('trips.chk_future') }}" data-m-order="{{ _('trips.chk_order') }}" data-m-days="{{ _('trips.chk_days') }}" data-m-km="{{ _('trips.chk_km') }}"
+        data-m-long="{{ _('trips.chk_long') }}" data-m-speed="{{ _('trips.chk_speed', n='{n}', unit=units.speed_unit) }}" data-m-overlap="{{ _('trips.chk_overlap', when='{when}') }}"
+        {{ 'data-end-typed' if form and form.get('end_typed') else '' }} data-trip-when="{{ trip_days_over(r['date'], r['start_time'], r['end_time'], r['end_date']) if r and r['end_date'] else '' }}">
+    {% if not r %}<h2 class="tp-add-h">{{ icon('pencil', 16) }} {{ _('trips.add_manual') }}</h2>{% endif %}
+    {# what the four date and time fields showed when the page was drawn: an untouched one is not written back (late positions may have moved it on since) #}
+    {% if r %}{% for name, shown in [('date', r['date']), ('start_time', r['start_time']), ('end_date', trip_end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])), ('end_time', r['end_time'])] %}<input type="hidden" name="was_{{ name }}" value="{{ (typed.get('was_' ~ name) if typed else shown) or '' }}">{% endfor %}{% endif %}
+    <div class="eq-two"><label>{{ _('f.start_date') }}{% call date_box() %}<input type="date" name="date" value="{{ ((typed.get('date') if typed else r['date']) if r else form.get('date') or counter_today) or '' }}" max="{{ today_iso() }}" required>{% endcall %}</label>
+      <label>{{ _('f.start_time') }}{% call date_box('clock') %}<input type="time" name="start_time" value="{{ ((typed.get('start_time') if typed else r['start_time']) if r else form.get('start_time')) or '' }}">{% endcall %}</label></div>
+    <div class="eq-two"><label>{{ _('f.end_date') }}{% call date_box() %}<input type="date" name="end_date" value="{{ ((typed.get('end_date') if typed else trip_end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])) if r else (form.get('end_date') if 'end_date' in form else counter_today)) or '' }}" max="{{ today_iso() }}">{% endcall %}</label>
+      <label>{{ _('f.end_time') }}{% call date_box('clock') %}<input type="time" name="end_time" value="{{ ((typed.get('end_time') if typed else r['end_time']) if r else form.get('end_time')) or '' }}">{% endcall %}</label></div>
+    <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}" {{ 'selected' if (((typed.get('category') if typed else r['category']) if r else form.get('category')) or 'private') == c }}>{{ _('category.' ~ c) }}</option>{% endfor %}</select></label>
+    <div class="eq-two tf-places"><label>{{ _('f.start_place') }}<input type="text" name="start_place" maxlength="200" value="{{ ((typed.get('start_place') if typed else r['start_place']) if r else form.get('start_place')) or '' }}"></label>
+      <label>{{ _('f.end_place') }}<input type="text" name="end_place" maxlength="200" value="{{ ((typed.get('end_place') if typed else r['end_place']) if r else form.get('end_place')) or '' }}"></label></div>
+    {% if r %}<input type="hidden" name="back" value="trip">{% else %}<div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.manage') }}</span></a></div>{% endif %}
+    <div class="eq-two"><label>{{ _('f.start_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="start_km" value="{{ (typed.get('start_km') if typed else (fnum(units.d(r['start_km'])|round|int) if r and r['start_km'] is not none else form.get('start_km'))) or '' }}"></label>
+      <label>{{ _('f.end_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="end_km" value="{{ (typed.get('end_km') if typed else (fnum(units.d(r['end_km'])|round|int) if r and r['end_km'] is not none else form.get('end_km'))) or '' }}"></label></div>
+    <label>{{ _('f.purpose') }}<input type="text" name="purpose" maxlength="200" value="{{ ((typed.get('purpose') if typed else r['purpose']) if r else form.get('purpose')) or '' }}"></label>
+    <input type="hidden" name="end_typed" value="{{ form.get('end_typed', '') if form else '' }}">
+    <template data-trip-sym>{{ icon('alert', 15) }}</template>
+    <div class="trip-note" data-trip-note aria-live="polite" hidden></div>
+    <div class="form-bar">{% if r %}<button class="danger" formaction="{{ url }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#trip-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
+      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+  </form>
+{% endmacro %}

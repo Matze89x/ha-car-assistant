@@ -145,6 +145,10 @@ class _Sheet:
         """A number as the language writes it: no needless zeros, its decimal sign (12,5)."""
         return i18n.decimal_text(f"{value if digits is None else round(value, digits):g}", config.language())
 
+    def full(self, value: float) -> str:
+        """``g`` with every digit: a counter that only grows (the wallbox's) is no 1.23457e+06."""
+        return i18n.decimal_text(f"{value:.10g}", config.language())
+
     def temp(self, value: float) -> str:
         return f"{self.g(self.units.t(value), 1)} {self.units.temp_unit}"
 
@@ -259,7 +263,7 @@ def _channels(s: _Sheet) -> None:
         ("charge_current_a", "charge_current_a", lambda v: f"{s.g(v)} A"),
         ("charge_phases", "charge_phases", s.g),
         ("charge_current_limit_a", "charge_current_limit_a", lambda v: f"{s.g(v)} A"),
-        ("charge_total_kwh", "charge_total_kwh", lambda v: f"{s.g(v)} kWh"),
+        ("charge_total_kwh", "charge_total_kwh", lambda v: f"{s.full(v)} kWh"),
         ("charge_temp_c", "charge_temp_c", s.temp),
         ("dpf_soot_g", "dpf_soot_g", lambda v: f"{s.g(v, 1)} g"),
         ("dpf_regen_km_since", "dpf_regen_km_since", s.dist),

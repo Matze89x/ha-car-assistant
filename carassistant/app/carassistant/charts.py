@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import itertools
+import math
 from html import escape
+
+_RINGS = itertools.count()  # names for the gradients of ring_svg
 
 
 def line_svg(points: list[tuple[str, float]], width: int = 640, height: int = 180, unit: str = "", trend: int = 0) -> str:
@@ -178,18 +182,24 @@ def mini_bars_svg(rows: list[tuple[str, float]], width: int = 160, height: int =
     return f'<svg class="minibars" role="img" xmlns="http://www.w3.org/2000/svg">{body}</svg>'
 
 
-def ring_svg(value: float, tone: str = "ok", size: int = 64, stroke: int = 6) -> str:
-    """A ring that is filled up to ``value`` per cent (0 to 100), for a figure out of one hundred (the driving style). It starts at the top and runs clockwise;
-    ``tone`` is ``ok``, ``soon`` or ``overdue`` (the status colours of the app). The size is fixed: nothing is stretched. The number stands beside it in the page."""
+def ring_svg(value: float, tone: str = "ok") -> str:
+    """A ring that is filled up to ``value`` per cent (0 to 100), for a figure out of one hundred. It starts at the top and runs clockwise, with a sheen along
+    it and a knob at its end; its colour is the status tone of the box around it (``.ds-ring.ok|soon|overdue``). The number in the middle is the template's."""
     value = max(0.0, min(100.0, float(value)))
+    size, stroke = 200, 18
     r = (size - stroke) / 2
     c = size / 2
-    arc = (
-        f'<circle class="rg-arc {tone}" cx="{c:g}" cy="{c:g}" r="{r:g}" pathLength="100" stroke-width="{stroke}" stroke-dasharray="{value:.1f} 100"/>'
-        if value > 0
-        else ""
-    )
+    at = f'cx="{c:g}" cy="{c:g}" r="{r:g}" stroke-width="{stroke}"'
+    sheen = f"rg-{tone}-{next(_RINGS)}"  # its own name: two rings on a page keep their own colours
+    arc = ""
+    if value > 0:
+        end = math.radians(value * 3.6)
+        arc = (
+            f'<circle class="rg-arc" {at} stroke="url(#{sheen})" pathLength="100" stroke-dasharray="{value:.1f} 100"/>'
+            f'<circle class="rg-knob" cx="{c + r * math.cos(end):.1f}" cy="{c + r * math.sin(end):.1f}" r="{stroke / 4:g}"/>'
+        )
     return (
-        f'<svg class="ring" width="{size}" height="{size}" viewBox="0 0 {size} {size}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'
-        f'<circle class="rg-track" cx="{c:g}" cy="{c:g}" r="{r:g}" stroke-width="{stroke}"/>{arc}</svg>'
+        f'<svg class="ring" viewBox="0 0 {size} {size}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'
+        f'<defs><linearGradient id="{sheen}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="rg-a"/><stop offset="1" class="rg-b"/></linearGradient></defs>'
+        f'<circle class="rg-track" {at}/>{arc}</svg>'
     )

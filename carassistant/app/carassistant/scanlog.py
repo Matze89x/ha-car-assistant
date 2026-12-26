@@ -1,4 +1,4 @@
-"""The request log of the Diagnosis tab: what a person asked the car for, in what state the car was, whether the plugin took the request up, how far it got and how it ended.
+"""The request log of the diagnosis: what a person asked the car for, in what state the car was, whether the plugin took the request up, how far it got and how it ended.
 
 One row per request in ``scan_requests`` (migration 99). The log is a trail for finding out afterwards why a diagnosis did not come - it is NEVER part of the request: every function
 here catches what goes wrong and returns quietly, so a failing log cannot make a button, a plugin call or a page fail. Only numbers, codes and short words are kept (who asked: the login
@@ -20,17 +20,7 @@ log = logging.getLogger(__name__)
 KEEP_DAYS = 90
 KEEP_ROWS = 200
 KINDS = ("full", "quick", "clear", "unit")
-OUTCOMES = (
-    "done",
-    "silent_never_picked_up",
-    "silent_stalled",
-    "withdrawn",
-    "unconfirmed",
-    "error",
-    "discarded",
-    "superseded",
-)
-REASON_KEYS = {  # a code (ours or the plugin's ``reason``) -> the words of the tile and of the request log
+REASON_KEYS = {  # a code (ours or the plugin's ``reason``) -> the words of the tile
     "never_picked_up": "scx.r.never_picked_up",
     "no_sign": "scx.r.no_sign",
     "stalled": "scx.r.stalled",
@@ -56,7 +46,7 @@ def reason_text(code: str, t) -> str:
     return t(REASON_KEYS[code]) if code in REASON_KEYS else code
 
 
-SHOWN = 10  # rows of the fold on the Diagnosis tab
+SHOWN = 10  # how many rows ``recent`` gives when nothing else is asked for
 TEXT_MAX = 120
 
 
@@ -228,7 +218,7 @@ def request_context(conn: sqlite3.Connection, vehicle_id: int, rid: int | None) 
 
 
 def recent(conn: sqlite3.Connection, vehicle_id: int, limit: int = SHOWN) -> list[dict]:
-    """The newest requests, newest first, for the fold of the Diagnosis tab: ``{"id", "at", "kind", "outcome", "reason", "by"}`` (``outcome`` empty while the request is open)."""
+    """The newest requests, newest first: ``{"id", "at", "kind", "outcome", "reason", "by"}`` (``outcome`` empty while the request is open)."""
     try:
         return [
             {
@@ -246,23 +236,3 @@ def recent(conn: sqlite3.Connection, vehicle_id: int, limit: int = SHOWN) -> lis
         ]
     except Exception:
         return []
-
-
-KIND_KEYS = {"full": "scx.k.full", "quick": "scx.k.quick", "clear": "scx.k.clear", "unit": "scx.k.unit"}
-OUTCOME_KEYS = {o: f"scx.o.{o}" for o in OUTCOMES}
-
-
-def view(conn: sqlite3.Connection, vehicle_id: int, t, fdatetime, limit: int = SHOWN) -> list[dict]:
-    """The fold *Request log* of the Diagnosis tab in words: ``{"at", "kind", "outcome", "tone", "reason", "by"}`` per request, newest first (an open one says *Open*)."""
-    tones = {"done": "ok", "": "", "superseded": "", "discarded": "", "withdrawn": "soon"}
-    return [
-        {
-            "at": fdatetime(r["at"]),
-            "kind": t(KIND_KEYS.get(r["kind"], "scx.k.full")),
-            "outcome": t(OUTCOME_KEYS[r["outcome"]]) if r["outcome"] in OUTCOME_KEYS else t("scx.o.open"),
-            "tone": tones.get(r["outcome"], "soon"),
-            "reason": reason_text(r["reason"], t) if r["reason"] else "",
-            "by": r["by"],
-        }
-        for r in recent(conn, vehicle_id, limit)
-    ]

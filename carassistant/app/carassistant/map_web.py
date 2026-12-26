@@ -7,7 +7,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import auth_web, config, db, i18n, navproviders, places, status
+from . import aliases, auth_web, citydb, config, db, i18n, modules, navproviders, places, routes, status, units
 from .web import app, render, vehicle_ctx, vehicle_or_404
 
 SEARCH = {
@@ -85,6 +85,77 @@ def map_search(vid: int, q: str = "", bbox: str = ""):
     if results is None:
         raise HTTPException(502, "search service did not answer")
     return JSONResponse({"results": results}, headers={"Cache-Control": "no-store"})
+
+
+VISITED_TRIPS = 1000  # the newest trips are looked at
+VISITED_MAX = 300  # the most used spots that are handed to the page
+
+
+def _visited(conn, vid: int) -> list[dict]:
+    """The streets and places of the recorded trips: ``[{name, address, lat, lon}]``, the most visited first. Only a drive with a route says where a
+    name is; a place that is still only coordinates has no name to type."""
+    trips = conn.execute(
+        "SELECT id, start_place, start_street, end_place, end_street FROM trips WHERE vehicle_id = ? ORDER BY date DESC, start_time DESC, id DESC LIMIT ?",
+        (vid, VISITED_TRIPS),
+    ).fetchall()
+    recorded = routes.has_points(conn, [t["id"] for t in trips])
+    spots: dict[tuple[str, str], dict] = {}
+    for t in trips:  # newest first: a spot is where it was the last time
+        if t["id"] not in recorded:
+            continue
+        for side in ("start", "end"):
+            place = (t[f"{side}_place"] or "").strip()
+            if places.COORD.match(place):
+                place = ""
+            street = (t[f"{side}_street"] or "").strip()
+            for name, address in ((street, place), (place, "")):
+                if not name:
+                    continue
+                key = (citydb.fold(name), citydb.fold(address))
+                spot = spots.setdefault(key, {"name": name, "address": address, "trip": t["id"], "side": side, "visits": 0})
+                spot["visits"] += 1
+    top = sorted(spots.values(), key=lambda s: -s["visits"])[:VISITED_MAX]  # (stable: of two equally used ones the newer)
+    ends = aliases.ends(conn, sorted({s["trip"] for s in top}))
+    return [
+        {"name": s["name"], "address": s["address"], "lat": ends[s["trip"]][s["side"]][0], "lon": ends[s["trip"]][s["side"]][1]}
+        for s in top
+        if s["trip"] in ends
+    ]
+
+
+def _map_open(conn, vid: int):
+    """The car, when its map is switched on - else 404 (like the search)."""
+    vehicle = vehicle_or_404(conn, vid)
+    if not status.map_tiles_enabled(conn):
+        raise HTTPException(404)
+    return vehicle
+
+
+@app.get("/v/{vid}/map/places.json")
+def map_places(vid: int):
+    """What the search suggests from the car's own data: its own place names and, while the trip log is on for the car, the places it was at.
+    The page asks once and filters in the browser."""
+    with db.tx() as conn:
+        _map_open(conn, vid)
+        own = [{"name": a["name"], "lat": a["lat"], "lon": a["lon"]} for a in aliases.rows(conn, vid)]
+        visited = _visited(conn, vid) if modules.is_enabled(conn, "trips", vid) else []
+    return JSONResponse(
+        {"own": sorted(own, key=lambda a: citydb.fold(a["name"])), "visited": visited}, headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.get("/v/{vid}/map/suggest")
+def map_suggest(vid: int, q: str = "", lat: float | None = None, lon: float | None = None):
+    """Towns for the text typed so far, from the list that comes with the app: nothing goes online (that is ``/map/search``, only when sent)."""
+    with db.tx() as conn:
+        vehicle = _map_open(conn, vid)
+        unit = units.of(vehicle)
+    near = (lat, lon) if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180 else None
+    towns = citydb.search(q[:120], near, config.language())
+    for town in towns:
+        km = town.pop("km")
+        town["distance"] = unit.dist_str(km) if km is not None and km >= 1 else ""
+    return JSONResponse({"towns": towns}, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/v/{vid}/map/send")

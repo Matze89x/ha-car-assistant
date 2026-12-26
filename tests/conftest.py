@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -46,6 +47,19 @@ def _forget_what_home_assistant_said():
 
 
 @pytest.fixture(autouse=True)
+def _no_live_connection_left_over():
+    """The live connections to a diagnostic plug are kept in the process, by the number of the car - which is 1 in almost every test. One left open by a test made
+    the buttons of the next test on the same worker answer "busy" (and send a ``session`` with them)."""
+    from carassistant import diagsession
+
+    diagsession._SESSIONS.clear()
+    diagsession._READY.clear()
+    yield
+    diagsession._SESSIONS.clear()
+    diagsession._READY.clear()
+
+
+@pytest.fixture(autouse=True)
 def _saving_a_key_asks_no_server(monkeypatch):
     """Saving the Tankerkönig key looks at it once online (stations.check_tankerkoenig_key). A test never asks the real service: it says "not looked at"; a
     test of the look itself puts requests.get in its place and calls ``stations.check_tankerkoenig_key`` through the name it keeps in ``_real_check``."""
@@ -64,8 +78,26 @@ def _no_place_names_in_the_background(monkeypatch):
     monkeypatch.setattr(places, "kick", lambda: None)
 
 
+@pytest.fixture(scope="session")
+def _database_template(tmp_path_factory):
+    """A migrated, empty database, made once per worker: every test starts from a copy (all migrations for every test cost minutes per run)."""
+    from carassistant import config, db
+
+    folder = tmp_path_factory.mktemp("dbtemplate")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("CARASSISTANT_DATA", str(folder))
+        patch.setenv("CARASSISTANT_DEV", "1")
+        config.forget_settings()
+        db.migrate()
+        conn = db.connect()
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # everything into the one file before it is copied
+        conn.close()
+    config.forget_settings()
+    return folder
+
+
 @pytest.fixture()
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, _database_template):
     from carassistant import config, ha
 
     config.forget_external()
@@ -93,7 +125,8 @@ def env(tmp_path, monkeypatch):
     from carassistant import refuel_detect
 
     refuel_detect._floor.clear()  # and the tank levels of a rise in progress
-    db.migrate()
+    shutil.copytree(_database_template, tmp_path, dirs_exist_ok=True)
+    db.migrate()  # (nothing left to run: only what every start of the app does)
     with db.tx() as conn:
         db.set_setting(conn, "setup.language", "1")  # tests start after the first-start language choice
         db.set_setting(conn, "app.update.check", "0")  # on by default in the app; no test looks for updates by accident
@@ -191,3 +224,9 @@ def pytest_terminal_summary(terminalreporter):
         # (a property of the command: no ":" and no ",")
         title = f"{when}{report.nodeid}".replace("::", " > ").replace(",", "%2C").replace(":", "%3A")
         terminalreporter.write_line(f"::error title={kind} {title}::{text}")
+
+
+def pytest_sessionfinish():
+    """The demo data the browser tests seeded once goes away with the run."""
+    if "browser_app" in sys.modules:
+        sys.modules["browser_app"].drop_seeds()

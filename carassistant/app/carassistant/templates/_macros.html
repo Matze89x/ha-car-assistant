@@ -8,6 +8,10 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {%- endmacro %}
 {# The ONE way to start a route to a place (docs/design.md): the button *Start route*, a light small button that opens the navigation app the person chose (Settings -> User;
    the system's choice otherwise). ``url`` comes from ``navproviders.url()``. Inside a row (``.stn``) the whole row is its target. #}
+{# the label of a figure tile (.tg) with its symbol in a chip: colour c1 … c7 as of the widgets #}
+{% macro fig_label(ic, colour, text) -%}<i><span class="mi-ic {{ colour }}">{{ icon(ic) }}</span><span>{{ text }}</span></i>{%- endmacro %}
+{# a field with its symbol in a segment of its own at the right, INSIDE the frame (the look of the Jinja field): {% call date_box() %}{% call date_box() %}<input type="date">{% endcall %}{% endcall %} #}
+{% macro date_box(ic='calendar') -%}<span class="jin pick{{ ' is-time' if ic == 'clock' }}">{{ caller() }}<span class="jin-a" aria-hidden="true">{{ icon(ic) }}</span></span>{%- endmacro %}
 {% macro route_btn(url) -%}
 <a class="button small route-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('map-marker-radius', 16) }}<span>{{ _('nav.start') }}</span></a>
 {%- endmacro %}
@@ -177,9 +181,9 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
       {%- for c in f.choices %}<option value="{{ c }}" {{ 'selected' if (val or f.default) == c }}>{{ _(f.name ~ '.' ~ c) }}</option>{% endfor -%}
     </select>{% if locked %}<input type="hidden" name="{{ f.name }}" value="{{ val or f.default }}">{% endif %}
   {%- elif f.kind == 'date' -%}
-    <input type="date" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }}{{ cls }}>
+    {% call date_box() %}<input type="date" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }}{{ cls }}>{% endcall %}
   {%- elif f.kind == 'time' -%}
-    <input type="time" name="{{ f.name }}" value="{{ val or '' }}"{{ cls }}>
+    {% call date_box('clock') %}<input type="time" name="{{ f.name }}" value="{{ val or '' }}"{{ cls }}>{% endcall %}
   {%- elif f.kind == 'month_or_date' -%}
     <input type="text" name="{{ f.name }}" value="{{ field_value(val) }}" placeholder="{{ date_placeholder() }}" {{ 'required' if f.required }}{{ cls }}>
   {%- elif f.kind == 'int' and f.dim == 'dist' -%}
@@ -222,12 +226,6 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
   {%- elif f.kind == 'bool' %}{{ '✓' if val }}
   {%- else %}{{ val }}
   {%- endif -%}
-{%- endmacro %}
-
-{% macro confirm_form(action, label, confirm_key='confirm.delete', css='danger small') -%}
-  <form method="post" action="{{ action }}" data-confirm="{{ _(confirm_key) }}" class="inline">
-    <button class="{{ css }}">{{ label }}</button>
-  </form>
 {%- endmacro %}
 
 {# The one action bar of every form: Save fills the row, Delete (if any) sits next to it, same height. The delete form is separate (a form cannot nest), its button points to it with form="". #}
@@ -313,7 +311,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {# The line under the title: the name of the car; where no car belongs to the page (the cars themselves, About, the account ...) ``about`` = ONE short sentence says what the page is for. #}
 {% macro page_head(ic, title, sub=none, tabs=true, tag='h1', help=none, rec_back=false, about=none) -%}
 <div class="page-head">{% if rec_back %}<button type="button" class="rec-back back-btn" data-rec-back aria-label="{{ _('btn.back') }}" title="{{ _('btn.back') }}">{{ icon('chevron-left', 22) }}</button>{% endif %}{% if back_href %}<a class="back-btn{{ ' deep' if back_deep }}" href="{{ base }}{{ back_href }}" aria-label="{{ _('btn.back') if back_deep else _('nav.more') }}" title="{{ _('btn.back') if back_deep else _('nav.more') }}">{{ icon('chevron-left', 22) }}</a>{% endif %}<div class="ph-t">{% set hd = bundle_head if (tabs and section_tabs and bundle_head) else none %}<{{ tag }}>{{ icon(hd.icon if hd else ic, 26) }}<span>{{ hd.title if hd else title }}</span></{{ tag }}>{% set subline = (v.name if v else none) if sub is none else sub %}{% if subline %}<div class="ph-s"{{ ' data-car' if sub is none }}>{{ subline }}{% if sub is none and switch_vehicles %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}" title="{{ _('nav.change') }}">{{ icon('swap', 15) }}</button>{% endif %}</div>{% elif about %}<div class="ph-s ph-about">{{ about }}</div>{% endif %}</div>{% if caller or help %}<div class="actions">{% if help and not (request and request.state.no_help) %}{{ help_btn(help) }}{% endif %}{% if caller %}{{ caller() }}{% endif %}</div>{% endif %}</div>
-{% if section_tabs and tabs %}<nav class="seg-tabs{{ ' fold' if section_tabs[0].fold and section_tabs|selectattr('icon')|list|length == section_tabs|length }}" aria-label="{{ v.name }}">{% for st in section_tabs %}<a href="{{ base }}{{ st.href }}" class="{{ 'on' if st.on }}" title="{{ st.title }}" aria-label="{{ st.title }}"{% if st.on %} aria-current="page"{% endif %}>{% if st.icon %}{{ icon(st.icon, 18) }}{% endif %}<span>{{ st.title }}</span></a>{% endfor %}</nav>{% endif %}
+{% if section_tabs and tabs %}<nav class="seg-tabs{{ ' pair' if section_tabs|length == 2 else ' fold' if section_tabs[0].fold and section_tabs|selectattr('icon')|list|length == section_tabs|length }}" aria-label="{{ v.name }}">{% for st in section_tabs %}<a href="{{ base }}{{ st.href }}" class="{{ 'on' if st.on }}" title="{{ st.title }}" aria-label="{{ st.title }}"{% if st.on %} aria-current="page"{% endif %}>{% if st.icon %}{{ icon(st.icon, 18) }}{% endif %}<span>{{ st.title }}</span></a>{% endfor %}</nav>{% endif %}
 {% if tabs %}<div class="notice-slot" aria-live="polite"></div>{% endif %}
 {%- endmacro %}
 
@@ -375,6 +373,17 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {%- if st.since_warm is none %}{{ _('kt.warm_none', days=st.days) }}{% elif bare %}{% if st.since_warm == 0 %}{{ _('kt.ago_today') }}{% elif st.since_warm == 1 %}{{ _('kt.ago_yesterday') }}{% else %}{{ _('kt.ago', n=st.since_warm) }}{% endif %}{% elif st.since_warm == 0 %}{{ _('kt.warm_today') }}{% elif st.since_warm == 1 %}{{ _('kt.warm_yesterday') }}{% else %}{{ _('kt.warm_ago', n=st.since_warm) }}{% endif -%}
 {%- endmacro %}
 
+{# The suggested start of a drive whose recording began late (trips.estimate_start): the estimate in words and one tap to take it or drop it - the trip is not changed
+   before. ``back``: list | trip, the page to come back to. Nothing is drawn when the trip has no suggestion. #}
+{% macro start_estimate(r, back) -%}
+{% set est = trip_estimate(r) %}
+{% if est %}<form class="tp-est" method="post" action="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/start-estimate">
+  <input type="hidden" name="back" value="{{ back }}">
+  <p class="hint">{{ icon('info', 14) }} {{ _('trips.est_hint', when=(fdate(est.date) ~ ' ' if est.date != r['date'] else '') ~ ftime(est.time)) }}</p>
+  <div class="form-bar"><button class="ghost-btn small" name="use" value="0">{{ icon('close', 16) }}<span>{{ _('trips.est_no') }}</span></button><button class="primary small" name="use" value="1">{{ icon('check', 16) }}<span>{{ _('trips.est_use') }}</span></button></div>
+</form>{% endif %}
+{%- endmacro %}
+
 {# the drive that is being recorded right now (the position card of Home, the Trips page) #}
 {% macro rec_bar(drive) -%}
 <div class="pos-rec"><i></i><div><b>{{ _('loc.recording') }}</b><span>{{ _('loc.rec_since', time=drive.since) }}{% if drive['from'] %} · {{ _('loc.rec_from', place=drive['from']) }}{% endif %} · {{ drive.km }}</span></div></div>
@@ -417,7 +426,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
     <span class="rep-every"><input type="number" inputmode="numeric" min="1" max="99" step="1" name="repeat_every" value="{{ (src['repeat_every'] if src else '') or 1 }}">
     <span class="rep-u rep-u-day">{{ _('rep.u_day') }}</span><span class="rep-u rep-u-week">{{ _('rep.u_week') }}</span><span class="rep-u rep-u-month">{{ _('rep.u_month') }}</span><span class="rep-u rep-u-year">{{ _('rep.u_year') }}</span></span>
   </label>
-  <label class="rep-more">{{ _('f.repeat_until') }}<input type="date" name="repeat_until" value="{{ (src['repeat_until'] if src else '') or '' }}"></label>
+  <label class="rep-more">{{ _('f.repeat_until') }}{% call date_box() %}<input type="date" name="repeat_until" value="{{ (src['repeat_until'] if src else '') or '' }}">{% endcall %}</label>
   <div class="wide rep-more">{{ switch_row('repeat_from_done', _('f.repeat_from_done'), src['repeat_from_done'] if src else 0) }}</div>
 {% endmacro %}
 

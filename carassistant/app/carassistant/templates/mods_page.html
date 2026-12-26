@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, steps, wizard_bar with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, steps, wizard_bar with context %}
 {% block content %}
 {% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set mu = base ~ '/v/' ~ (v.slug or v.id) ~ '/mods' %}
@@ -8,7 +8,7 @@
     {% if booking and not r and not lazy %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% set mk = booking.marks if (booking and not r and not lazy) else {} %}{# a paper is being booked: the fields that were read from it are framed #}
     <label>{{ _('f.work') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"{% if mk.get('title') %} class="{{ mk.title }}"{% endif %}></label>
-    <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"{% if mk.get('date') %} class="{{ mk.date }}"{% endif %}></label>
+    <div class="eq-two"><label>{{ _('f.date') }}{% call date_box() %}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"{% if mk.get('date') %} class="{{ mk.date }}"{% endif %}>{% endcall %}</label>
       <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="odometer_km" value="{{ (fnum(units.d(r['odometer_km'])|round|int) if r and r['odometer_km'] is not none else (form.get('odometer_km') or (odo_prefill if not r else ''))) or '' }}"{% if mk.get('odometer_km') %} class="{{ mk.odometer_km }}"{% endif %}></label></div>
     <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"{% if mk.get('cost') %} class="{{ mk.cost }}"{% endif %}></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2"{% if mk.get('notes') %} class="{{ mk.notes }}"{% endif %}>{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>

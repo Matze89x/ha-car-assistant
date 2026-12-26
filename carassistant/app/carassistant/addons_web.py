@@ -124,40 +124,23 @@ def _source_ctx(conn, kind: str, vid: int) -> dict:
     return {"rows": rows, "kind": kind, "vid": vid, "has_default": any(r["is_default"] for r in rows)}
 
 
-def _sort_installed(items: list[dict], key: str) -> list[dict]:
-    """The installed packages: by name (default), the newest installed first, or those that need something (update, set-up) first."""
-    if key == "recent":
-        return sorted(items, key=lambda a: a["created_at"] or "", reverse=True)
-    if key == "status":
-        return sorted(items, key=lambda a: (not a["missing"], not a["has_update"], (a["m"].get("name") or "").lower()))
+def _installed_by_name(items: list[dict]) -> list[dict]:
     return sorted(items, key=lambda a: (a["m"].get("name") or "").lower())
 
 
-def _sort_available(rows, key: str) -> list:
-    """The packages of the sources: by name (default), by source, or the ones not yet installed first."""
-    if key == "source":
-        return sorted(rows, key=lambda p: ((p["source_name"] or "").lower(), (p["name"] or "").lower()))
-    if key == "new":
-        return sorted(rows, key=lambda p: (bool(p["installed"]), (p["name"] or "").lower()))
+def _available_by_name(rows) -> list:
+    """The packages of the sources, by name."""
     return sorted(rows, key=lambda p: (p["name"] or "").lower())
-
-
-def _sort_ctx(request: Request, tab_manage: bool) -> dict:
-    asked = request.query_params.get("sort", "")
-    choices = ("name", "recent", "status") if tab_manage else ("name", "source", "new")
-    return {"sort": asked if asked in choices else "name", "sort_choices": choices}
 
 
 def _integrations_page(request: Request, vid: int, tab: str):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
-        sortc = _sort_ctx(request, tab == "navigation")
         installed = addons.list_for(conn, vid)
-        items = _sort_installed(_with_service([a for a in installed if a["kind"] == "integration"]), sortc["sort"])
+        items = _installed_by_name(_with_service([a for a in installed if a["kind"] == "integration"]))
         return render(
             request,
             "vehicle_integrations.html",
-            **sortc,
             **vehicle_ctx(conn, vehicle, "integrations"),
             hide_hero=True,
             itab=tab,
@@ -175,7 +158,7 @@ def _integrations_page(request: Request, vid: int, tab: str):
             nav_groups=_nav_groups(conn, vid),
             group_of=modules.GROUP_OF,
             group_icon_default={k: navigation.default_icon(k) for k in modules.GROUP_OF},
-            available=_sort_available(sources.available(conn, "integration", vid), sortc["sort"]),
+            available=_available_by_name(sources.available(conn, "integration", vid)),
             last_read=conn.execute("SELECT MAX(checked_at) FROM sources").fetchone()[0],
             **_source_ctx(conn, "integration", vehicle["id"]),
             have_packages=bool(conn.execute("SELECT 1 FROM source_packages LIMIT 1").fetchone()),
@@ -249,20 +232,18 @@ def _plugins_page(request: Request, vid: int, tab: str):
                     traffic.view(conn, vid), fnum, i18n.translator(config.language()), traffic.clean_period(request.query_params.get("p"))
                 ),
             )
-        sortc = _sort_ctx(request, tab == "manage")
-        items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]), sortc["sort"])
+        items = _installed_by_name(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]))
         scans.mark_readers(conn, vid, items)  # (which plugin reads the control units, which brought a fault list)
         return render(
             request,
             "vehicle_plugins.html",
-            **sortc,
             **vehicle_ctx(conn, vehicle, "plugins"),
             hide_hero=True,
             ptab=tab,
             section_tabs=_tabs(f"/v/{vehicle['slug']}/plugins", tab, PLUG_TABS),
             items=items,
             chips=nav_chips.CHIP,
-            available=_sort_available(sources.available(conn, "plugin", vid), sortc["sort"]),
+            available=_available_by_name(sources.available(conn, "plugin", vid)),
             last_read=conn.execute("SELECT MAX(checked_at) FROM sources").fetchone()[0],
             **_source_ctx(conn, "plugin", vehicle["id"]),
             have_packages=bool(conn.execute("SELECT 1 FROM source_packages LIMIT 1").fetchone()),
@@ -414,6 +395,9 @@ def package_page(request: Request, vid: int, source_id: int, kind: str, pkg_id: 
                     if isinstance(pg, dict)
                 ],
             }
+            for part in ("settings", "files", "downloads", "bundles"):  # the texts of what it brings, in the same language
+                if manifest.get(part):
+                    manifest[part] = [{**one, **((one.get("l10n") or {}).get(lang) or {})} for one in manifest[part]]
             if manifest.get("name"):
                 entry = {**dict(entry), "name": manifest["name"]}
         needs_review = bool(manifest) and addons.needs_package(
@@ -1341,7 +1325,7 @@ def _log_page(request: Request, vid: int, aid: int):
         if not may:  # names and times are for everybody who sees the plugin, the values never leave the database for them
             state_rows = [{**r, "value": ""} for r in state_rows]
             traffic = [{**dict(r), "body": ""} for r in traffic]
-        keep, keep_days, debug_on = connectors.log_keep(conn), connectors.log_days(conn), connectors.plugin_debug(conn, vid, pid)
+        keep, keep_days, debug_on = connectors.log_keep(conn, vid), connectors.log_days(conn, vid), connectors.plugin_debug(conn, vid, pid)
         log_count = conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ? AND addon_id = ?", (vid, pid)).fetchone()[0]
         with_svc = _with_service([dict(addon)])[0]
         log_tabs = _log_tabs(conn, vid)
@@ -1961,7 +1945,7 @@ def _unit_target(vid: int, form: dict, command: str | None = None) -> tuple[str 
         if not scans.UNIT_ID.fullmatch(unit) or not any(u["id"] == unit for u in (got[0]["units"] if got else ())):
             return "addon.clear_bad", None
         return None, {"id": unit, "n": 0}
-    if not scans.UNIT_ID.fullmatch(unit) or not expect.isdigit():
+    if not scans.UNIT_ID.fullmatch(unit) or not (expect.isascii() and expect.isdigit()):  # ("²" is a digit too, and no number)
         return "addon.clear_bad", None
     with db.tx() as conn:
         target = scans.unit_view(conn, vid, unit, config.language())
@@ -1988,13 +1972,15 @@ def _terminal_help(vid: int, say, quick: bool = False, can=None) -> str:
     with db.tx() as conn:
         got = scans.read(conn, vid, 1)
         units = scans.Aside(conn, vid).strip(got[0])["units"] if got else []
+        pending = scans.cleared(conn, vid)
     rows, fine, example = [], [], ""
     for u in units:  # a line for each unit with faults (its number is what one types), the healthy ones together in one
         n = sum(1 for c in u["codes"] if scans.is_current(c))
         if not n:
             fine.append(u["id"])
             continue
-        rows.append(f"={u['id']}|{scans.unit_title(u, config.language())}: " + say("dgs.help_unit_n", n=n))
+        words = say("dgs.help_unit_cleared") if u["id"] in pending else say("dgs.help_unit_n", n=n)  # (the old number is not the news)
+        rows.append(f"={u['id']}|{scans.unit_title(u, config.language())}: " + words)
         example = example or u["id"]
     if fine:
         rows.append(say("dgs.help_unit_ok", ids=" ".join(fine)))
@@ -2136,6 +2122,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     if command == "clear_all" and not hidden:
         bad, target = _all_target(vid, form)
     session = diagsession.get(vid)
+    if command and not hidden and session is not None:  # the person does something: the live connection stays open
+        diagsession.acted(vid, addon["addon_id"])
     linked = session is not None and session["state"] == "connected" and session["addon"] == addon["addon_id"]
     live = any(
         b.get("command") == "connect" and b.get("shown", True) for b in addon["m"].get("buttons", [])
@@ -2194,6 +2182,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):
         ok, message = False, "addon.button_off"
+    elif command == "connect" and (
+        need := diagsession.unmet(vid, addon["addon_id"])
+    ):  # (the plugin said it cannot work now: the grey button)
+        ok, message = False, "dgs.need_ignition" if need[0] == "ignition" else "dgs.need_adapter"
     elif command in ("scan", "scan_unit", *addons.CLEARING) and not diagsession.reserve(
         vid, "clear" if command in addons.CLEARING else "scan", addon["addon_id"]
     ):
@@ -2208,6 +2200,11 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             fresh_link = diagsession.open_session(vid, addon["addon_id"]) != (before or {}).get("sid")
         if command == "disconnect":
             diagsession.close(vid)
+        wiped, noted = [], {}  # the control units a clearing goes to, and what was noted about them before
+        if command in addons.CLEARING and target:  # written down BEFORE the call: the new reading may arrive while the plugin still answers
+            wiped = [u["id"] for u in target["units"]] if command == "clear_all" else [target["id"]]
+            with db.tx() as conn:
+                noted = scans.note_clearing(conn, vid, wiped, pressed)
         payload = {"vehicle": vid, "button": bid, "language": config.language()}
         if command:
             payload["command"] = command
@@ -2254,6 +2251,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
         if not ok:  # nothing was taken on: the session is free again, a connection that never began is not shown
+            if wiped:
+                with db.tx() as conn:
+                    scans.forget_clearing(conn, vid, wiped, noted)
             if command == "connect":
                 if fresh_link:  # (a connection that was there before stays)
                     diagsession.close(vid)
@@ -2704,10 +2704,10 @@ def debug_page(request: Request, vid: int):
             hide_hero=True,
             debug_on=connectors.debug_enabled(conn, vid),
             lines=lines,
-            keep=connectors.log_keep(conn),
-            keep_days=connectors.log_days(conn),
+            keep=connectors.log_keep(conn, vid),
+            keep_days=connectors.log_days(conn, vid),
             log_count=conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ?", (vid,)).fetchone()[0],
-            log_max=connectors.log_keep(conn)
+            log_max=connectors.log_keep(conn, vid)
             * max(
                 1,
                 len(
@@ -2745,7 +2745,7 @@ async def debug_switch(request: Request, vid: int):
 
 @app.post("/v/{vid}/log/limits")
 async def log_limits(request: Request, vid: int):
-    """How many log lines are kept per plugin and for how long. One setting for the whole app (all cars), chosen under Settings, Car."""
+    """How many log lines are kept per plugin and for how long - for this car, chosen under Settings, Car."""
     if (denied := _guard(request, vid)) is not None:
         return denied
     form = await form_dict(request)
@@ -2753,7 +2753,7 @@ async def log_limits(request: Request, vid: int):
         slug = vehicle_or_404(conn, vid)["slug"]
         for field, save in (("lines", connectors.set_log_keep), ("days", connectors.set_log_days)):
             if str(form.get(field) or "").isdigit():
-                save(conn, int(form[field]))
+                save(conn, vid, int(form[field]))
     if form.get("ajax"):
         return Response(status_code=204)
     return go(request, f"/settings/car?car={slug}#log-settings", "saved")

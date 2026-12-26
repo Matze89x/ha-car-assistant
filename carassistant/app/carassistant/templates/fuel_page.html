@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar, scan_prog_t with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar, scan_prog_t with context %}
 {% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ (v.slug or v.id) ~ '/fuel' %}
@@ -116,7 +116,7 @@
         <label>{{ _('fx.range') }}<select name="range" id="fx-range">{% for k, label in [('all', _('fx.r_all')), ('7d', _('fx.r_7d')), ('30d', _('fx.r_30d')), ('month', _('fx.r_month')), ('lastmonth', _('fx.r_lastmonth')), ('year', _('fx.r_year')), ('lastyear', _('fx.r_lastyear')), ('custom', _('fx.r_custom'))] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
         <span></span>
       </div>
-      <div class="eq-two fx-custom"><label>{{ _('exp.from') }}<input type="date" name="start"></label><label>{{ _('exp.to') }}<input type="date" name="end"></label></div>
+      <div class="eq-two fx-custom"><label>{{ _('exp.from') }}{% call date_box() %}<input type="date" name="start">{% endcall %}</label><label>{{ _('exp.to') }}{% call date_box() %}<input type="date" name="end">{% endcall %}</label></div>
       <div class="eq-acts fx-acts"><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/fuel-export.csv">{{ icon('download', 16) }} <span>CSV</span></button><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/fuel-export.pdf">{{ icon('download', 16) }} <span>PDF</span></button></div>
     </form>
     </div>

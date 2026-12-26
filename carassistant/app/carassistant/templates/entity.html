@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
+{% from "_macros.html" import date_box, badge, field_input, cell, disp, flabel, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ (v.slug or v.id) ~ '/' ~ url_name(entity.key) %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -51,8 +51,8 @@
 <details class="card">
   <summary>{{ _('btn.export_import') }}</summary>
   <form method="get" class="inline-form" action="{{ base }}/v/{{ v.slug }}/trips-export.pdf">
-    <label>{{ _('exp.from') }}<input type="date" name="start" value="{{ range_from }}"></label>
-    <label>{{ _('exp.to') }}<input type="date" name="end" value="{{ range_to }}"></label>
+    <label>{{ _('exp.from') }}{% call date_box() %}<input type="date" name="start" value="{{ range_from }}">{% endcall %}</label>
+    <label>{{ _('exp.to') }}{% call date_box() %}<input type="date" name="end" value="{{ range_to }}">{% endcall %}</label>
     <button formaction="{{ base }}/v/{{ v.slug }}/trips-export.pdf">PDF</button>
     <button formaction="{{ base }}/v/{{ v.slug }}/trips-export.csv">CSV</button>
   </form>

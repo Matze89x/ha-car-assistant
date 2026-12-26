@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 
-from . import modules
+from . import modules, trips
 
 SOON_DAYS = 30
 CONTRACT_SOON_DAYS = 61  # the end of a contract (an appointment of the kind ``contract``) is coming two months ahead: the time to look for a new one or to give notice
@@ -79,7 +79,7 @@ def recent_odometer(conn: sqlite3.Connection, vehicle_id: int, now: datetime | N
         "SELECT 1 FROM odometer WHERE vehicle_id = ? AND date >= ?",
         "SELECT 1 FROM fuel WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND date >= ?",
         "SELECT 1 FROM service WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND date >= ?",
-        "SELECT 1 FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL AND date >= ?",
+        f"SELECT 1 FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL AND {trips.TRIP_END_DAY} >= ?",
     ):
         fresh = fresh or conn.execute(sql, (vehicle_id, since)).fetchone() is not None
     return current if fresh else None
@@ -140,7 +140,7 @@ ODOMETER_SOURCES = (
     ("fuel", "SELECT id, date, odometer_km AS km, NULL AS source FROM fuel WHERE vehicle_id = ? AND odometer_km IS NOT NULL"),
     ("service", "SELECT id, date, odometer_km AS km, NULL AS source FROM service WHERE vehicle_id = ? AND odometer_km IS NOT NULL"),
     ("mods", "SELECT id, date, odometer_km AS km, NULL AS source FROM mods WHERE vehicle_id = ? AND odometer_km IS NOT NULL"),
-    ("trips", "SELECT id, date, end_km AS km, source FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL"),
+    ("trips", f"SELECT id, {trips.TRIP_END_DAY} AS date, end_km AS km, source FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL"),
 )
 
 
@@ -540,13 +540,13 @@ def km_per_day(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = Non
     the order does not count) set against the days between them. None while those are less than ``RATE_MIN_DAYS`` apart or the car has not moved."""
     ref = ref or today()
     rows = conn.execute(
-        """
+        f"""
         SELECT date, MAX(km) AS km FROM (
             SELECT date, odometer_km AS km FROM odometer WHERE vehicle_id = :v AND date >= :s
             UNION ALL SELECT date, odometer_km FROM fuel WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
             UNION ALL SELECT date, odometer_km FROM service WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
             UNION ALL SELECT date, odometer_km FROM mods WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
-            UNION ALL SELECT date, end_km FROM trips WHERE vehicle_id = :v AND end_km IS NOT NULL AND date >= :s
+            UNION ALL SELECT {trips.TRIP_END_DAY}, end_km FROM trips WHERE vehicle_id = :v AND end_km IS NOT NULL AND {trips.TRIP_END_DAY} >= :s
         ) GROUP BY date ORDER BY date
         """,
         {"v": vehicle_id, "s": (ref - timedelta(days=RATE_DAYS)).isoformat()},

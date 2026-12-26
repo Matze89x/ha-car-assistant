@@ -1,8 +1,8 @@
 """The live connection to a diagnostic plug (the workshop on Security > Diagnosis, docs/api.md "diag-session").
 
 A plugin with a button for the command ``connect`` keeps a session with the plug of the car: the person presses *Connect*, the plugin reports how far it is and what goes back and forth (lines, like a
-terminal), and the other buttons (read again, clear all, ...) work inside that session. Everything here is news of the moment: it lives in memory only - never in the database, never in a backup - and a
-restart of the app ends every session. The app never talks to the plug itself."""
+terminal), and the other buttons (read again, clear all, ...) work inside that session. A plugin may also say whether a connection can be made at all (``POST /diag-ready``: is the plug reachable, is the
+ignition on). Everything here is news of the moment: it lives in memory only - never in the database, never in a backup - and a restart of the app ends every session. The app never talks to the plug itself."""
 
 from __future__ import annotations
 
@@ -28,13 +28,16 @@ MAX_POST_LINES = 50
 MAX_TEXT = 160
 LOST_S = 30  # a plugin that says nothing for this long while connected is gone
 HOLD_S = 30  # how long a job that was sent is held for before the plugin has said it began
-IDLE_S = 300  # nobody has looked at the page for this long: the plug is let go (never while something is being cleared)
+IDLE_S = 300  # the person did nothing for this long (no button, no typed line, no job that came to its end): the plug is let go, the page open or not - never while a job runs. So long after a connection ended or failed, what it said is gone too
+IGNITION = ("on", "off", "unknown")  # what a plugin may say in ``diag-ready``
+READY_S, READY_MIN_S, READY_MAX_S = 60, 5, 900  # how long such a word holds (``ttl_s``)
 
 log = logging.getLogger(__name__)
 _CONTROL = re.compile(r"[\ud800-\udfff\x00-\x1f\x7f‎‏‪-‮⁦-⁩]+")
 _LOCK = threading.RLock()
 _STORE_LOCK = threading.Lock()  # one writer of the channels at a time
 _SESSIONS: dict[int, dict] = {}
+_READY: dict[tuple[int, str], dict] = {}  # (car, plugin) -> {"reachable", "ignition", "until"}
 
 
 def _clean(value: object, limit: int) -> str:
@@ -46,19 +49,28 @@ def _add(s: dict, kind: str, text: str) -> None:
     s["lines"].append({"i": s["n"], "at": datetime.now().astimezone(), "d": kind, "t": text})
 
 
+def _end(s: dict, state: str, reason: str = "", at: float | None = None) -> None:
+    """The connection is over (``failed`` / ``closed``), since ``at``."""
+    s["state"], s["reason"], s["busy"] = state, reason, ""
+    s["ended"] = time.monotonic() if at is None else at
+    s["rev"] += 1
+
+
 def _age(s: dict) -> None:
-    """Time passes: a silent plugin is lost, a forgotten session is closed (called under the lock, whenever the session is looked at)."""
+    """Time passes: a silent plugin is lost, a session the person does nothing with is closed, and what an ended one said is forgotten (called under the lock,
+    whenever the session is looked at)."""
     now = time.monotonic()
-    if s["state"] not in LIVE:
-        return
-    if s["busy"] and s["held"] and now >= s["held"]:  # the job was sent and the plugin never said it began: the hold is over
-        s["busy"], s["progress"], s["held"] = "", None, 0.0
-        s["rev"] += 1
-    if now - s["seen_plugin"] > LOST_S:
-        s["state"], s["reason"], s["busy"] = "failed", "lost", ""
-        s["rev"] += 1
-    elif not s["busy"] and now - s["seen_page"] > IDLE_S:
-        s["state"], s["busy"] = "closed", ""
+    if s["state"] in LIVE:
+        if s["busy"] and s["held"] and now >= s["held"]:  # the job was sent and the plugin never said it began: the hold is over
+            s["busy"], s["progress"], s["held"], s["acted"] = "", None, 0.0, now
+            s["rev"] += 1
+        if now - s["seen_plugin"] > LOST_S:
+            _end(s, "failed", "lost", s["seen_plugin"] + LOST_S)
+        elif not s["busy"] and now - s["acted"] > IDLE_S:
+            _end(s, "closed", at=s["acted"] + IDLE_S)
+    if s["state"] not in LIVE and not s["gone"] and now - s["ended"] > IDLE_S:  # old messages and lines are no news any more
+        s["gone"] = True
+        s["lines"].clear()
         s["rev"] += 1
 
 
@@ -85,27 +97,30 @@ def open_session(vehicle_id: int, addon_id: str) -> str:
             "n": 0,
             "rev": 0,
             "seen_plugin": now,
-            "seen_page": now,
+            "acted": now,  # the last thing the person did (or a job came to its end)
+            "ended": 0.0,
+            "gone": False,  # ended long ago: nothing is shown of it any more
         }
         return _SESSIONS[vehicle_id]["sid"]
 
 
 def get(vehicle_id: int) -> dict | None:
-    """The session of the car (a copy), ``None`` without one."""
+    """The session of the car (a copy), ``None`` without one (or one that ended long ago)."""
     with _LOCK:
         s = _SESSIONS.get(vehicle_id)
         if s is None:
             return None
         _age(s)
-        return {**s, "lines": list(s["lines"])}
+        return None if s["gone"] else {**s, "lines": list(s["lines"])}
 
 
-def look(vehicle_id: int) -> None:
-    """Somebody has the page open."""
+def acted(vehicle_id: int, addon_id: str) -> None:
+    """The person did something in this connection (a button, a typed line): it stays open for another ``IDLE_S``."""
     with _LOCK:
-        if s := _SESSIONS.get(vehicle_id):
-            _age(s)
-            s["seen_page"] = time.monotonic()
+        if (s := _SESSIONS.get(vehicle_id)) and s["addon"] == addon_id:
+            _age(s)  # (one that has run out is not brought back)
+            if s["state"] in LIVE:
+                s["acted"] = time.monotonic()
 
 
 def said(vehicle_id: int, text: str, kind: str = "app") -> None:
@@ -267,6 +282,8 @@ def release(vehicle_id: int, addon_id: str) -> None:
     """A job that was not taken on frees the session again - only the plugin's own: another plugin's failed command says nothing about it."""
     with _LOCK:
         if (s := _SESSIONS.get(vehicle_id)) and s["addon"] == addon_id:
+            if s["busy"]:
+                s["acted"] = time.monotonic()
             s["busy"], s["progress"], s["held"] = "", None, 0.0
             s["rev"] += 1
 
@@ -288,8 +305,7 @@ def close(vehicle_id: int) -> None:
     """*Disconnect*: closed at once, whatever the plugin answers."""
     with _LOCK:
         if s := _SESSIONS.get(vehicle_id):
-            s["state"], s["reason"], s["busy"] = "closed", "", ""
-            s["rev"] += 1
+            _end(s, "closed")
 
 
 def post(vehicle_id: int, addon_id: str | None, data: object) -> dict:
@@ -337,6 +353,10 @@ def post(vehicle_id: int, addon_id: str | None, data: object) -> dict:
                 s["progress"] = {"done": done, "total": total}
         if not s["busy"] or s["state"] not in LIVE:
             s["busy"], s["progress"] = "", None
+        if before[2] and not s["busy"]:  # a job came to its end
+            s["acted"] = time.monotonic()
+        if s["state"] not in LIVE:  # the plugin said it itself: failed, closed
+            s["ended"] = time.monotonic()
         if (s["state"], s["reason"], s["busy"], s["adapter"], s["progress"], s["n"], s["can"]) != before:
             s["rev"] += 1
         return {"open": s["state"] in LIVE}
@@ -392,6 +412,49 @@ def vehicles() -> list[int]:
         return list(_SESSIONS)
 
 
+def report_ready(vehicle_id: int, addon_id: str | None, data: object) -> None:
+    """``POST /api/v1/vehicles/<id>/diag-ready``: whether this plugin can connect now. Each word replaces the one before and holds for ``ttl_s``; one whose ``ts`` is
+    older than that says nothing any more. Every key is optional - what is not said blocks nothing."""
+    if not isinstance(data, dict):
+        raise ApiError("invalid_value", "The body must be an object.", 422)
+    reachable, ignition, ttl = data.get("reachable"), data.get("ignition"), data.get("ttl_s")
+    if reachable is not None and not isinstance(reachable, bool):
+        raise ApiError("invalid_value", "'reachable' must be true or false.", 422)
+    if ignition is not None and ignition not in IGNITION:
+        raise ApiError("invalid_value", "'ignition' must be 'on', 'off' or 'unknown'.", 422)
+    if ttl is None:
+        ttl = READY_S
+    elif not isinstance(ttl, int | float) or isinstance(ttl, bool) or not 0 < ttl < 1e9:  # (the range first: a huge integer has no float)
+        raise ApiError("invalid_value", "'ttl_s' must be a number of seconds.", 422)
+    ttl = min(max(ttl, READY_MIN_S), READY_MAX_S)
+    if data.get("ts") is not None:
+        try:
+            said_at = datetime.fromisoformat(connectors._iso(data["ts"]))
+        except ValueError:
+            raise ApiError("invalid_value", "'ts' must be a time in ISO 8601.", 422) from None
+        ttl -= max(0.0, (datetime.now(UTC) - said_at).total_seconds())
+    if addon_id:  # (a token without a plugin speaks for no button)
+        with _LOCK:
+            _READY[(vehicle_id, addon_id)] = {"reachable": reachable, "ignition": ignition, "until": time.monotonic() + ttl}
+
+
+def ready(vehicle_id: int, addon_id: str) -> dict | None:
+    """What the plugin last said about connecting, while that word still holds."""
+    with _LOCK:
+        r = _READY.get((vehicle_id, addon_id))
+        return dict(r) if r and time.monotonic() < r["until"] else None
+
+
+def unmet(vehicle_id: int, addon_id: str) -> list[str]:
+    """What stands in the way of *Connect* as far as the plugin has said: ``ignition`` (it is off) and / or ``adapter`` (not reachable). Missing, old or unknown: nothing."""
+    r = ready(vehicle_id, addon_id) or {}
+    return [name for name, missing in (("ignition", r.get("ignition") == "off"), ("adapter", r.get("reachable") is False)) if missing]
+
+
 def revision(vehicle_id: int) -> str:
+    """The part of the page's mark that comes from here: it changes with the session and with what the plugins say about connecting (also when that runs out)."""
     s = get(vehicle_id)
-    return f"{s['sid']}.{s['rev']}.{s['state']}" if s else "-"
+    with _LOCK:
+        now = time.monotonic()
+        words = sorted(f"|{a}:{r['reachable']}:{r['ignition']}" for (v, a), r in _READY.items() if v == vehicle_id and now < r["until"])
+    return (f"{s['sid']}.{s['rev']}.{s['state']}" if s else "-") + "".join(words)

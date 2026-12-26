@@ -33,32 +33,17 @@
 
 </div>
 <div class="sys-col">
-<section class="card" id="warnbar">
-  <h2>{{ icon('alert', 20) }} {{ _('wbar.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('wbar.settings_hint') }}</p>
-  <form method="post" action="{{ base }}/v/{{ car.slug }}/warnbar">
-    <div class="sub-card">
-      {{ sub_h('eye', _('wbar.fields')) }}
-      {% for f in warnbar_fields %}{{ switch_row('on_' ~ f.id, _(f.label), f.id not in warnbar_cfg.off) }}{% endfor %}
-      {{ switch_row('preview', _('wbar.preview'), warnbar_cfg.preview, hint=_('wbar.preview_hint')) }}
-    </div>
-    <div class="sub-card">
-      {{ sub_h('settings', _('wbar.limits')) }}
-      <p class="hint">{{ icon('info', 14) }} {{ _('wbar.limits_hint') }}</p>
-      {% for fid, key, default, low, high in warnbar_limits %}<label class="tf-field"><span class="tf-l">{{ _(warnbar_limit_labels[key]) }}</span><input type="text" name="lim_{{ key }}" value="{{ warnbar_cfg.limits[key]|round(1)|string|replace('.0', '') }}" inputmode="decimal"></label>{% endfor %}
-      <div class="form-bar"><button class="small primary">{{ icon('check', 16) }}<span>{{ _('btn.save') }}</span></button></div>
-    </div>
-  </form>
-</section>
-<section class="card" id="interval">
-  <h2>{{ icon('timer-outline', 20) }} {{ _('dbg.interval') }}</h2>
+<section class="card" id="plugin-data">
+  <h2>{{ icon('plug', 20) }} {{ _('car.data_title') }}{{ help_link('logs') }}</h2>
+  <div class="sub-card" id="interval">
+  {{ sub_h('timer-outline', _('dbg.interval')) }}
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.interval_hint') }}</p>
   <form method="post" action="{{ base }}/v/{{ car.slug }}/interval" data-live="1">
     <label>{{ _('dbg.interval_ask') }}<select name="interval">{% for s in intervals %}<option value="{{ s }}"{{ ' selected' if s == interval }}>{{ s }} s</option>{% endfor %}</select></label>
   </form>
-</section>
-<section class="card" id="log-settings">
-  <h2>{{ icon('list', 20) }} {{ _('addon.log_title') }}</h2>
+  </div>
+  <div class="sub-card" id="log-settings">
+  {{ sub_h('list', _('addon.log_title')) }}
   <p class="hint">{{ icon('info', 14) }} {{ _('log.limits_hint') }}</p>
   <form method="post" action="{{ base }}/v/{{ car.slug }}/log/limits" data-live="1">
     <div class="grid">
@@ -66,22 +51,13 @@
       <label>{{ _('log.limit_days') }}<select name="days">{% for n in log_days_choices %}<option value="{{ n }}"{{ ' selected' if n == log_days }}>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</option>{% endfor %}</select></label>
     </div>
   </form>
+  </div>
 </section>
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
   <div class="sub-card">
     {{ sub_h('download', _('vb.row_backup'), help='backup-vehicle') }}
-    <p class="hint">{{ icon('info', 14) }} {{ _('vb.row_backup_hint') }} {{ _('vb.service_data') }}</p>
-    <form method="post" action="{{ base }}/v/{{ car.slug }}/backup.zip" class="acct-form" autocomplete="off">
-      <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
-      <input type="hidden" name="files" value="0">{{ switch_row('files', _('vb.with_files'), true, hint=_('vb.with_files_hint')) }}
-      <input type="hidden" name="part_manual" value="0">{{ switch_row('part_manual', _('vb.part_manual'), true, hint=_('vb.part_manual_hint')) }}
-      <input type="hidden" name="part_trips" value="0">{{ switch_row('part_trips', _('vb.part_trips'), true, hint=_('vb.part_trips_hint')) }}
-      <input type="hidden" name="part_history" value="0">{{ switch_row('part_history', _('vb.part_history'), true, hint=_('vb.part_history_hint')) }}
-      <input type="hidden" name="part_settings" value="0">{{ switch_row('part_settings', _('vb.part_settings'), true, hint=_('vb.part_settings_hint')) }}
-      <input type="hidden" name="part_plugins" value="0">{{ switch_row('part_plugins', _('vb.part_plugins'), true, hint=_('vb.part_plugins_hint')) }}
-      <div class="form-bar"><button class="small">{{ icon('download', 16) }}<span>{{ _('vb.download_short') }}</span></button></div>
-    </form>
+    <div class="form-bar"><button type="button" class="small" data-open="vbackup-dlg" aria-haspopup="dialog">{{ icon('download', 16) }}<span>{{ _('vb.open') }}</span></button></div>
   </div>
   <div class="sub-card">
     {{ sub_h('archive', _('vehicle.archive'), help='archive-delete') }}
@@ -94,6 +70,22 @@
     <form method="post" action="{{ base }}/v/{{ car.slug }}/delete" class="form-bar" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><button class="small danger">{{ icon('delete-outline', 16) }}<span>{{ _('btn.delete') }}</span></button></form>
   </div>
 </section>
+<dialog id="vbackup-dlg" class="vsw addon-dlg" aria-labelledby="vbackup-t" data-from-link>
+  <div class="vsw-head"><h2 id="vbackup-t">{{ icon('download', 20) }} {{ _('vb.row_backup') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
+    <p class="hint">{{ icon('info', 14) }} {{ _('vb.row_backup_hint') }} {{ _('vb.service_data') }}</p>
+    <form method="post" action="{{ base }}/v/{{ car.slug }}/backup.zip" class="acct-form" autocomplete="off" data-close-on-submit>
+      <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
+      <input type="hidden" name="files" value="0">{{ switch_row('files', _('vb.with_files'), true, hint=_('vb.with_files_hint')) }}
+      <input type="hidden" name="part_manual" value="0">{{ switch_row('part_manual', _('vb.part_manual'), true, hint=_('vb.part_manual_hint')) }}
+      <input type="hidden" name="part_trips" value="0">{{ switch_row('part_trips', _('vb.part_trips'), true, hint=_('vb.part_trips_hint')) }}
+      <input type="hidden" name="part_history" value="0">{{ switch_row('part_history', _('vb.part_history'), true, hint=_('vb.part_history_hint')) }}
+      <input type="hidden" name="part_settings" value="0">{{ switch_row('part_settings', _('vb.part_settings'), true, hint=_('vb.part_settings_hint')) }}
+      <input type="hidden" name="part_plugins" value="0">{{ switch_row('part_plugins', _('vb.part_plugins'), true, hint=_('vb.part_plugins_hint')) }}
+      <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('download', 18) }}<span>{{ _('vb.download_short') }}</span></button></div>
+    </form>
+  </div>
+</dialog>
 
 </div>
 </div>

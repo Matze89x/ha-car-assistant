@@ -15,9 +15,9 @@ import json
 import sqlite3
 from datetime import UTC, datetime
 
-from . import claims, config, connectors, i18n, icons, items, linkmap, linkmap_ui, regional
+from . import claims, config, connectors, i18n, icons, items, linkmap, linkmap_names, linkmap_ui, regional
 
-# every data field a plugin may send (POST /data): English, German, unit
+# every data field a plugin may send (POST /data): English, German, unit (the other languages: ``field_label``)
 FIELDS: dict[str, tuple[str, str, str]] = {
     "odometer_km": ("Odometer", "Kilometerstand", "km"),
     "vin": ("Vehicle identification number", "Fahrzeug-Identnummer", ""),
@@ -80,10 +80,10 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "car.diag.error": ("Last error of the diagnosis", "Letzter Fehler der Diagnose", ""),
     "charge_fault": ("Wallbox fault", "Störung der Wallbox", ""),
     "consumption_l_100km": ("Consumption", "Verbrauch", "L/100 km"),
-    "service_due_days": ("Service due in", "Service fällig in", "days"),
-    "service_due_km": ("Service due in", "Service fällig in", "km"),
-    "oil_change_due_days": ("Oil change due in", "Ölwechsel fällig in", "days"),
-    "oil_change_due_km": ("Oil change due in", "Ölwechsel fällig in", "km"),
+    "service_due_days": ("Days to service", "Tage bis zum Service", "days"),
+    "service_due_km": ("Distance to service", "Strecke bis zum Service", "km"),
+    "oil_change_due_days": ("Days to oil change", "Tage bis zum Ölwechsel", "days"),
+    "oil_change_due_km": ("Distance to oil change", "Strecke bis zum Ölwechsel", "km"),
     "oil_level_pct": ("Oil level", "Ölstand", "%"),
     "washer_low": ("Washer fluid low", "Waschwasser niedrig", ""),
     "brake_pad_warning": ("Brake pads worn", "Bremsbeläge verschlissen", ""),
@@ -93,8 +93,8 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "adblue_level_pct": ("AdBlue level", "AdBlue-Stand", "%"),
     "adblue_range_km": ("AdBlue range", "AdBlue-Reichweite", "km"),
     "dpf_soot_g": ("Soot in the filter", "Ruß im Filter", "g"),
-    "dpf_regen_km_since": ("Since regeneration", "Seit Regeneration", "km"),
-    "dpf_regen_h_since": ("Since regeneration", "Seit Regeneration", "h"),
+    "dpf_regen_km_since": ("Regeneration: km ago", "Regeneration: km her", "km"),
+    "dpf_regen_h_since": ("Regeneration: hours ago", "Regeneration: Std. her", "h"),
     "dpf_regen_aborted": ("Interrupted regenerations", "Abgebrochene Regenerationen", ""),
     "oil_ash_g": ("Oil ash in the filter", "Ölasche im Filter", "g"),
     "dpf_soot_warn_g": ("Soot limit: regenerates while driving", "Rußgrenze: regeneriert während der Fahrt", "g"),
@@ -180,8 +180,24 @@ INTERFACES: dict[str, tuple[str, tuple[str, ...], str, str, str, str]] = {
 AREA_ORDER = [a[0] for a in linkmap.AREAS]
 
 
-def _pick(pair: tuple[str, str]) -> str:
-    return pair[1] if config.language() == "de" else pair[0]
+def field_label(key: str, t) -> str:
+    """The name of a field on the map in the language of the app: English and German from ``FIELDS``, any other as the channel is named everywhere."""
+    language = config.language()
+    english, german = FIELDS.get(key, (key, key, ""))[:2]
+    if language in ("en", "de"):
+        return german if language == "de" else english
+    from . import addons
+
+    name = linkmap_names.FIELDS.get(language, {}).get(key) or addons.channel_label(key, t)
+    return english if name == key else name
+
+
+def interface_words(key: str) -> tuple[str, str]:
+    """``(label, explanation)`` of an interface in the language of the app (English where it has none)."""
+    _area, _dirs, en, de, ex_en, ex_de = INTERFACES[key]
+    if config.language() == "de":
+        return de, ex_de
+    return linkmap_names.INTERFACES.get(config.language(), {}).get(key) or (en, ex_en)
 
 
 def channel_of(area: str, name: str, own: set[str] | frozenset = frozenset()) -> str:
@@ -225,15 +241,14 @@ def catalogue(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     out: list[dict] = []
     for key in sorted(connectors.KNOWN - {"measured_at"}, key=lambda k: (AREA_ORDER.index(linkmap.AREA_OF_KEY.get(k, "dashboard")), k)):
         area = linkmap.AREA_OF_KEY.get(key, "dashboard")
-        label_pair = FIELDS.get(key) or (key, key, "")
-        unit = label_pair[2]
+        unit = FIELDS[key][2] if key in FIELDS else ""
         bounds = ""
         if key in connectors.NUMBERS:
             _live, lo, hi = connectors.NUMBERS[key]
             bounds = f"{lo} … {hi}"
         elif key in connectors.BOOLS:
-            bounds = "yes / no"
-        label = _pick(label_pair[:2])
+            bounds = f"{t('notify.yes')} / {t('notify.no')}"
+        label = field_label(key, t)
         explain = t(
             "lmz.field",
             label=label,
@@ -243,10 +258,11 @@ def catalogue(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         )
         out.append(_channel(key, area, "field", label, ("set",), explain, unit, bounds))
     own = own_channels(conn, vehicle_id, t)
-    for key, (area, dirs, en, de, ex_en, ex_de) in INTERFACES.items():
+    for key, (area, dirs, *_words) in INTERFACES.items():
         if key == "signals.*" and own:  # (the own channels themselves stand in its place)
             continue
-        out.append(_channel(key, area, "interface", _pick((en, de)), dirs, _pick((ex_en, ex_de))))
+        label, explain = interface_words(key)
+        out.append(_channel(key, area, "interface", label, dirs, explain))
     for r in conn.execute("SELECT addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'integration'", (vehicle_id,)):
         try:
             manifest = json.loads(r["manifest"])
@@ -462,7 +478,7 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
         if (kind == "channel" and e["channel"] == ident) or (kind == "plugin" and e["plugin"] == ident) or (kind == "group" and by_key[e["channel"]]["area"] == ident)
     ]  # fmt: skip
     signals = []
-    for r in picked[:60]:
+    for r in picked[: linkmap.MAX_PER_CALL]:
         history = [
             {"ts": h["ts"], "when": regional.fdatetime(h["ts"]), "ago": linkmap_ui.ago(h["ts"], t), "value": h["value"] if raw_ok else None}
             for h in linkmap.history_of(conn, vehicle_id, r["addon_id"], r["direction"], r["name"])
@@ -477,5 +493,5 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
         )  # fmt: skip
     return {
         "kind": kind, "id": ident, "title": title, "explain": explain, "extra": extra, "connections": connections, "signals": signals,
-        "more": max(0, len(picked) - 60), "raw": raw_ok,
+        "more": max(0, len(picked) - linkmap.MAX_PER_CALL), "raw": raw_ok,
     }  # fmt: skip

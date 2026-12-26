@@ -65,6 +65,16 @@ def choices(text, without: str | None = None):
     return json.dumps([c for c in got if c != without]) if isinstance(got, list) else text
 
 
+def tyre_notes(row: tuple, columns: list[str]) -> tuple:
+    """What the update does to a tyre set ON PURPOSE (migration 115): DOT and rear axle name, fields that no longer exist, move into the notes."""
+    got = dict(zip(columns, row, strict=True))
+    for column, word in (("dot", "DOT "), ("rear_name", "Rear: ")):
+        if got.get(column):
+            got["notes"] = (word + str(got[column]) + ("\n" + got["notes"] if got.get("notes") else "")).strip(" ")
+    got.update({k: None for k in ("dot", "rear_name") if k in got})
+    return tuple(got[c] for c in columns)
+
+
 def table_digest(con, table: str, columns: list[str], added: str | None = None) -> str:
     """A short fingerprint of what a table holds in the GIVEN columns (the same columns before and after an update: a column that is new does not count).
     ``added``: a message the update switches on in the saved choices (``CHOICE_TABLES``), left out of the comparison."""
@@ -72,6 +82,8 @@ def table_digest(con, table: str, columns: list[str], added: str | None = None) 
     if table in CHOICE_TABLES and "events" in columns:
         at = columns.index("events")
         found = [(*r[:at], choices(r[at], added), *r[at + 1 :]) for r in found]
+    if table == "tires" and "notes" in columns:
+        found = [tyre_notes(r, columns) for r in found]
     rows = sorted(repr(r) for r in found)
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
 
@@ -154,18 +166,27 @@ def seed(data: str, out: str, big: bool) -> int:
         if big:  # a big database: tens of thousands of readings and a long track
             conn.executemany(
                 "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh) VALUES (?,?,?,?,?)",
-                ((one, (datetime(2025, 1, 1, tzinfo=UTC) + timedelta(hours=i)).isoformat(), 50.0 + i * 1e-6, 8.0, 40) for i in range(200_000)),  # (real timestamps, an hour apart: no run of points becomes a trip)
+                (
+                    (one, (datetime(2025, 1, 1, tzinfo=UTC) + timedelta(hours=i)).isoformat(), 50.0 + i * 1e-6, 8.0, 40)
+                    for i in range(200_000)
+                ),  # (real timestamps, an hour apart: no run of points becomes a trip)
             )
             conn.executemany(
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank) VALUES (?,?,?,?,?,1)",
                 ((one, f"2024-{1 + i % 12:02d}-{1 + i % 27:02d}", 5000 + i, 40.0, 60.0) for i in range(30_000)),
             )
-        if not hasattr(modules, "fold_system_level"):  # (a release from 0.7.0 on folded the list at its first start: its database can never hold it)
-            db.set_setting(conn, "modules.disabled", "tires")  # up to 0.6.1 a function could be switched off for ALL cars (a page that is gone): that list becomes the cars' own
+        if not hasattr(
+            modules, "fold_system_level"
+        ):  # (a release from 0.7.0 on folded the list at its first start: its database can never hold it)
+            db.set_setting(
+                conn, "modules.disabled", "tires"
+            )  # up to 0.6.1 a function could be switched off for ALL cars (a page that is gone): that list becomes the cars' own
         for vid in (one, two, gas, counter_car):
             info["cars"][str(vid)] = {
                 "slug": conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0],
-                "off": sorted(modules.disabled(conn, vid)),  # (what the car shows: its own list and, in the old release, the one for all cars)
+                "off": sorted(
+                    modules.disabled(conn, vid)
+                ),  # (what the car shows: its own list and, in the old release, the one for all cars)
                 "bar": [k for k, _icon in navigation.slots(conn, vid)],
             }
         car_backup = vehiclebackup.export(conn, one)
@@ -213,7 +234,9 @@ def schema_of(con) -> dict[str, str]:
 def code_text() -> str:
     """The code of the app (Python, templates, scripts) - without the two modules that list every table for the backups."""
     parts = []
-    repo = Path(os.environ.get("UPGRADE_CHECK_ROOT") or ROOT)  # (the script runs from a copy elsewhere: the folder of the repository is handed over)
+    repo = Path(
+        os.environ.get("UPGRADE_CHECK_ROOT") or ROOT
+    )  # (the script runs from a copy elsewhere: the folder of the repository is handed over)
     for path in (repo / "carassistant" / "app" / "carassistant").rglob("*"):
         skip = path.name in ("vehiclebackup.py", "backup.py") or {"stdsource", "locales"} & set(path.parts)
         if path.suffix in (".py", ".html", ".js") and not skip:
@@ -301,9 +324,15 @@ def verify(data: str, out: str) -> int:
     check(schema == len(db.MIGRATIONS), f"schema {info['schema']} -> {schema} (the new code knows {len(db.MIGRATIONS)}), {took:.2f} s")
     check(con.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "integrity_check ok")
     check(not con.execute("PRAGMA foreign_key_check").fetchall(), "foreign_key_check: no row without its car")
-    dropped = [k for k in info["settings"] if (k == "nav.slots" or k.startswith("nav.slots.")) and info["schema"] < 70]  # (migration 70 runs only for a database older than it)
+    dropped = [
+        k for k in info["settings"] if (k == "nav.slots" or k.startswith("nav.slots.")) and info["schema"] < 70
+    ]  # (migration 70 runs only for a database older than it)
     # an old release could switch a function off for ALL cars (a page that is gone): the new code folds that list into every car (modules.fold_system_level)
-    folded = {f"modules.off.{vid}": ",".join(car["off"]) for vid, car in info["cars"].items()} if info["settings"].get("modules.disabled") else {}
+    folded = (
+        {f"modules.off.{vid}": ",".join(car["off"]) for vid, car in info["cars"].items()}
+        if info["settings"].get("modules.disabled")
+        else {}
+    )
     added = [k for k, v in folded.items() if v and k not in info["settings"]]  # cars that had no list of their own get one
     new_settings = dict(con.execute("SELECT key, value FROM settings"))
     marks = new_marks(info["settings"], new_settings)

@@ -15,7 +15,7 @@ Car Assistant führt **zwei Protokolle**. Sie sagen Verschiedenes, und in jedem 
 
 Die Seite liest sich alle paar Sekunden neu; der Schalter **Live** oben rechts hält das an (auf diesem Gerät gemerkt). Der Knopf *Logs* an einem Plugin führt auf dessen Reiter (`/v/<Auto>/log/<Plugin>`).
 
-*Weiteres → Logdaten* (eine Seite je Auto) sammelt die Protokolle: *Alles* zusammen, oder je Plugin und Integration ein Reiter mit Debug-Schalter, Zeilen, Datenpunkten und Datenverkehr. *Alles* zeigt außerdem die Rohsignale des Autos (mit *Herunterladen* und *Leeren*) und ganz unten *Alle Logs leeren*. Jede Liste sagt, wie viele Zeilen es sind und wie viele behalten werden; wie viele Zeilen je Plugin und wie viele Tage wählst du unter *Einstellungen → Auto → Logdaten-Einstellungen* (für alle Autos). Die Rohdaten eines Plugins stehen auf seiner Einstellungsseite. Wie oft die Plugins melden, wählst du einmal je Auto (*Einstellungen → Auto*); ein Plugin kann auf seiner Einstellungsseite einen eigenen bekommen.
+*Weiteres → Logdaten* (eine Seite je Auto) sammelt die Protokolle: *Alles* zusammen, oder je Plugin und Integration ein Reiter mit Debug-Schalter, Zeilen, Datenpunkten und Datenverkehr. *Alles* zeigt außerdem die Rohsignale des Autos (mit *Herunterladen* und *Leeren*) und ganz unten *Alle Logs leeren*. Jede Liste sagt, wie viele Zeilen es sind und wie viele behalten werden; wie viele Zeilen je Plugin und wie viele Tage wählst du unter *Einstellungen → Auto → Logdaten-Einstellungen* (je Auto für sich). Die Rohdaten eines Plugins stehen auf seiner Einstellungsseite. Wie oft die Plugins melden, wählst du einmal je Auto (*Einstellungen → Auto*); ein Plugin kann auf seiner Einstellungsseite einen eigenen bekommen.
 
 ## Die Stufen des Add-on-Protokolls
 

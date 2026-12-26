@@ -31,7 +31,19 @@ from .fuelimport import (  # noqa: F401 (web module)
     to_number,
 )
 
-TARGETS = ("date", "start_time", "end_time", "start_km", "end_km", "distance_km", "start_place", "end_place", "category", "purpose")
+TARGETS = (
+    "date",
+    "end_date",
+    "start_time",
+    "end_time",
+    "start_km",
+    "end_km",
+    "distance_km",
+    "start_place",
+    "end_place",
+    "category",
+    "purpose",
+)
 REQUIRED = ("date",)
 MAX_TEXT = 120
 
@@ -39,6 +51,7 @@ _PATTERNS: dict[
     str, tuple[str, ...]
 ] = {  # the name of a column, without what stands in brackets, in lower case (the export of this app is covered)
     "date": (r"^(date|datum|day|tag|fecha|start date|startdatum|date ?time|datetime|zeitpunkt|when)$", r"\b(date|datum)\b"),
+    "end_date": (r"^(end date|enddatum|end day|ankunftsdatum|bis datum|date to)$", r"\b(end|ende|ankunft)\w* ?(date|datum)\b"),
     "start_time": (
         r"^(start time|startzeit|start|begin|beginn|departure|abfahrt|abfahrtszeit|time|uhrzeit|zeit|von zeit|time from)$",
         r"\b(start|beginn|abfahrt)\w* ?(time|zeit|uhrzeit)\b",
@@ -80,6 +93,7 @@ _PATTERNS: dict[
 
 _OWN: dict[str, tuple[str, ...]] = {  # the columns of this app's own export (trips.csv_bytes) by the keys of their titles
     "date": ("f.date",),
+    "end_date": ("f.end_date",),
     "start_time": ("f.start_time",),
     "end_time": ("f.end_time",),
     "start_place": ("f.start_place",),
@@ -130,6 +144,7 @@ def guess(columns: list[str], rows: list[list[str]] | None = None) -> dict[str, 
 
     for target in (
         "date",
+        "end_date",
         "start_km",
         "end_km",
         "start_time",
@@ -257,6 +272,15 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
         except ValueError:
             problem(n, "tripimport.row_date", cell(row, "date"))
             continue
+        last = None  # the day the trip ends, when the file says it
+        if cell(row, "end_date"):
+            try:
+                last = to_date(cell(row, "end_date"), order)
+                if not day <= last <= today or (date.fromisoformat(last) - date.fromisoformat(day)).days > entities.MAX_TRIP_DAYS:
+                    raise ValueError(last)
+            except ValueError:
+                problem(n, "tripimport.row_date", cell(row, "end_date"))
+                last = None
         times: dict[str, str | None] = {}
         for target in ("start_time", "end_time"):
             text = cell(row, target)
@@ -265,6 +289,11 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
                 problem(n, "tripimport.row_time", text)
         if col["start_time"] is None:  # a date with its time of day in one column ("2024-09-16 08:05")
             times["start_time"] = clock(cell(row, "date")) if re.search(r"\d[ T]\d", cell(row, "date")) else None
+        if last is not None and last <= trips.end_day(day, times["start_time"], times["end_time"]):
+            last = None  # (what the times say anyway is not kept, nor a day before the one they reach: the times win)
+        if entities.trip_ahead(day, times["start_time"], times["end_time"], last):  # a time of today that has not come yet
+            problem(n, "tripimport.row_date", cell(row, "date"))
+            continue
         start = end = None
         for target in ("start_km", "end_km"):
             text = cell(row, target)
@@ -297,6 +326,7 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
             continue
         entry = {
             "date": day,
+            "end_date": last,
             "start_time": times["start_time"],
             "end_time": times["end_time"],
             "start_km": start,
@@ -320,12 +350,13 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
 def insert(conn: sqlite3.Connection, vehicle_id: int, rows: list[dict]) -> int:
     """Write the trips to the trip log (one statement for all of them). Returns how many."""
     conn.executemany(
-        "INSERT INTO trips(vehicle_id, date, start_time, end_time, start_km, end_km, start_place, end_place, category, purpose, source, distance_km) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,'csv',?)",
+        "INSERT INTO trips(vehicle_id, date, end_date, start_time, end_time, start_km, end_km, start_place, end_place, category, purpose, source, distance_km) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,'csv',?)",
         [
             (
                 vehicle_id,
                 r["date"],
+                r.get("end_date"),
                 r["start_time"],
                 r["end_time"],
                 r["start_km"],

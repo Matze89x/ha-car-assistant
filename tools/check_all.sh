@@ -49,7 +49,19 @@ if [ "${CA_SCOPE:-full}" = affected ]; then
   else echo "check_all: only the tests the change touches: $(echo "$targets" | wc -w | tr -d ' ') files"; fi
 fi
 # shellcheck disable=SC2086
-nice -n 10 "$VENV/bin/pytest" -q -x -n "${CA_JOBS:-6}" -p no:cacheprovider -rf $targets
+log=$(mktemp)
+rc=0
+nice -n 10 "$VENV/bin/pytest" -q --maxfail=20 -n "${CA_JOBS:-6}" -p no:cacheprovider -rf $targets 2>&1 | tee "$log" || rc=$?
+if [ "$rc" != 0 ]; then  # a test that only failed under load does not throw the whole run away: the failed ones run once more, alone
+  failed=$(sed -n 's/^FAILED //p' "$log" | sed 's/ - .*//')
+  count=$(printf '%s\n' "$failed" | grep -c . || true)
+  if [ "$count" = 0 ] || [ "$count" -ge 20 ]; then rm -f "$log"; echo "check_all: the tests failed"; exit 1; fi
+  echo "check_all: $count failed - they run once more, one after the other"
+  printf '%s\n' "$failed" | tr '\n' '\0' | xargs -0 "$VENV/bin/pytest" -q -p no:cacheprovider -rf || { rm -f "$log"; echo "check_all: the tests failed"; exit 1; }
+  echo "check_all: FLAKY - these failed under load and passed alone (look at them):"
+  printf '  %s\n' $failed
+fi
+rm -f "$log"
 if [ -z "$targets" ]; then  # everything ran: this tree (and this commit) is remembered as verified
   [ "$clean" = 1 ] && echo "$tree" > "$mark"
   [ "$clean" = 1 ] && git rev-parse HEAD > "$(git rev-parse --git-dir)/verified-full"

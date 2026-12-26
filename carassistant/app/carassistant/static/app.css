@@ -23,7 +23,7 @@ small { font-weight: 400; color: var(--muted); }
 .vehicle-card:hover { text-decoration: none; }
 .vehicle-card img { width: 100%; height: 140px; object-fit: cover; border-radius: var(--r-s); margin-bottom: 8px; }
 .vehicle-card .big { font-size: 1.4rem; font-weight: 600; margin: .2rem 0; }
-.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
 .muted, .hint { color: var(--muted); }
 .hint { font-size: .88rem; }
 .flash { padding: 10px 14px; margin: 10px 0; }
@@ -34,8 +34,7 @@ small { font-weight: 400; color: var(--muted); }
 .badge.soon { background: var(--soon-bg); color: var(--soon); }
 .badge.overdue { background: var(--overdue-bg); color: var(--overdue); }
 .chip { border-radius: 999px; }
-.tiles { display: grid; }
-.tile { display: flex; flex-direction: column; }
+
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -68,7 +67,7 @@ svg .start { fill: var(--ok); }
 svg .end { fill: var(--overdue); }
 footer { text-align: center; }
 code { font-family: "Space Mono", ui-monospace, monospace; background: var(--card2); padding: 1px 6px; border-radius: var(--r-s); }
-.mono, .chip, .tile .value { font-family: "Space Mono", ui-monospace, monospace; }
+.mono, .chip { font-family: "Space Mono", ui-monospace, monospace; }
 .switch { position: relative; width: 46px; height: 26px; flex: none; }
 .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
 .switch span { position: absolute; inset: 0; background: var(--line2); border-radius: 999px; transition: .15s; }
@@ -88,25 +87,15 @@ main { max-width: 820px; padding: calc(12px + var(--safe-top)) 16px calc(var(--t
 footer { padding: 0 0 20px; font-size: .75rem; color: var(--dim); }
 
 /* cards = glass */
-.card { position: relative; overflow: hidden; background: var(--glass); border: 1px solid var(--glass-b); border-radius: var(--r-l); padding: var(--sp-card, 18px); margin: var(--sp-win, 14px) 0; box-shadow: 0 1px 0 rgba(var(--fg-rgb),.05) inset, 0 12px 32px rgba(0,0,0,.28); }
+.card { position: relative; overflow: hidden; background: var(--glass); border: 1px solid var(--glass-b); border-radius: var(--r-l); padding: var(--sp-card, 18px); margin: var(--sp-win, 10px) 0; box-shadow: 0 1px 0 rgba(var(--fg-rgb),.05) inset, 0 12px 32px rgba(0,0,0,.28); }
 a.card.vehicle-card { transition: transform .14s ease; }
 a.card.vehicle-card:hover { text-decoration: none; }
 a.card.vehicle-card:active { transform: scale(.985); }
-.card > h2:first-child, .card > .row-between:first-child h2 { margin-top: 0; }
+.card > h2:first-child { margin-top: 0; }
 h1 { font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 6px 0 14px; display: flex; align-items: center; gap: 10px; }
 h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; margin: 0 0 12px; display: flex; align-items: center; gap: var(--ico-gap, 10px); }
 h1 .ico, h2 .ico { color: var(--accent); vertical-align: -4px; }
 h3 { font-size: 15px; font-weight: 600; }
-.row-between h1 { margin-bottom: 14px; }
-
-/* tiles = overview tiles */
-.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
-.tile { position: relative; overflow: visible; background: var(--glass); border: 1px solid var(--glass-b); border-radius: var(--r-l); padding: 14px 15px; min-height: 92px; gap: 3px; box-shadow: none; }
-.tile::before { display: none; }
-.tile .label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
-.tile .value { font-size: 20px; font-weight: 650; letter-spacing: -.015em; line-height: 1.15; margin-top: 3px; font-family: "Space Grotesk", system-ui, sans-serif; }
-.tile .value small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 3px; font-family: "Space Mono", monospace; }
-.tile .value.small { font-size: 15px; }
 
 /* ONE button system (docs/design.md), glass like the cards: a translucent fill with a fine light edge.
    Variants: (default) glass, .primary = the red glass (the ONE main action of a page), .danger / .warn = red outline.
@@ -117,12 +106,21 @@ button:active, .button:active, .ghost-btn:active { transform: scale(.97); }
 button.primary, .button.primary, .ghost-btn.primary { color: var(--accent-text); border-color: rgba(var(--accent-rgb), .85); background: linear-gradient(180deg, rgba(var(--accent-rgb), .92) 0%, rgba(var(--accent-rgb), .74) 100%); box-shadow: 0 1px 0 var(--btn-hi) inset, 0 6px 20px rgba(var(--accent-rgb), .28); text-shadow: 0 1px 0 rgba(0,0,0,.2); }
 button.primary:hover, .button.primary:hover, .ghost-btn.primary:hover { background: linear-gradient(180deg, rgba(var(--accent-rgb), 1) 0%, rgba(var(--accent-rgb), .84) 100%); border-color: var(--accent); box-shadow: 0 1px 0 var(--btn-hi) inset, 0 8px 24px rgba(var(--accent-rgb), .4); }
 button.primary:active, .button.primary:active, .ghost-btn.primary:active { box-shadow: 0 1px 0 rgba(0,0,0,.2) inset, 0 2px 8px rgba(var(--accent-rgb), .3); }
+/* the corner pencil of a trip card: coloured like a main button, without being one (every card of the list has one) */
+.trip-pen { color: var(--accent-text); border: 1px solid rgba(var(--accent-rgb), .85); background: linear-gradient(180deg, rgba(var(--accent-rgb), .92) 0%, rgba(var(--accent-rgb), .74) 100%); }
+.trip-pen:hover { color: var(--accent-text); border-color: var(--accent); background: linear-gradient(180deg, rgba(var(--accent-rgb), 1) 0%, rgba(var(--accent-rgb), .84) 100%); }
 button.danger, .button.danger, .ghost-btn.danger, .ghost-btn.warn { color: var(--overdue); border-color: rgba(var(--overdue-rgb), .5); background: rgba(var(--overdue-rgb), .06); }
 
 /* delete is always the danger red of the design (not its accent colour) */
 button.danger:hover, .button.danger:hover, .ghost-btn.danger:hover, .ghost-btn.warn:hover { background: rgba(var(--overdue-rgb), .14); border-color: var(--overdue); }
 button.big, .button.big, .ghost-btn.big { min-height: 56px; padding: 0 28px; font-size: 18px; }  /* the ONE start action of a page (Start diagnosis) */
 button.small, .button.small, .ghost-btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: var(--r-s); }
+/* the buttons of a tile are drawn like the tile: tinted in its colour (--wc), one even contour all round, the symbol in the colour - no line on top, no shadow */
+.wd .wd-b .button, .wd .wd-b form button { border-color: rgba(var(--wc), .42); background: linear-gradient(155deg, rgba(var(--wc), .26), rgba(var(--wc), .07) 75%), var(--glass); box-shadow: none; }
+.wd .wd-b .button > .ico, .wd .wd-b form button > .ico { color: rgb(var(--wc)); }
+.wd .wd-b .button:hover, .wd .wd-b form button:hover { border-color: rgba(var(--wc), .8); background: linear-gradient(155deg, rgba(var(--wc), .4), rgba(var(--wc), .14) 75%), var(--glass); }
+.wd .wd-b form button.primary { border-color: rgba(var(--wc), .95); background: linear-gradient(155deg, rgba(var(--wc), .68), rgba(var(--wc), .4)), var(--glass); color: var(--strong); }  /* the one to press now: filled with the colour */
+.wd .wd-b form button.primary > .ico { color: var(--strong); }
 /* on Settings (Car, User, System) EVERY button has that small size (owner's order: big and small ones mixed looked like two apps); a symbol button and the button that belongs to a field keep theirs */
 body[data-compact] :is(main, dialog) :is(button.ghost-btn, button.primary, button.danger, button.button, a.button, a.ghost-btn, summary.button, .form-bar > button):not(.icon-btn, .ico-only, .fld-act) { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: var(--r-s); }
 body[data-compact] :is(main, dialog) :is(button, a.button, a.ghost-btn, summary.button):not(.icon-btn, .ico-only, .fld-act):where(:has(> .ico:first-child + span:not(.sr):not(.lbl2))) { padding-inline: 11px 14px; }
@@ -212,7 +210,7 @@ fieldset { border-color: var(--glass-b); border-radius: var(--r-m); }
   .side .sb-foot .sb-ver { display: none; }
   .content { margin-left: var(--sw, 84px); }
   main { padding-bottom: 40px; }
-  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  
 }
 @media (min-width: 1280px) {
   :root { --sw: 248px; }
@@ -265,8 +263,6 @@ fieldset { border-color: var(--glass-b); border-radius: var(--r-m); }
 .bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgba(var(--ok-rgb), .72), var(--ok)); }
 .range-sub { font-size: 12px; color: var(--muted); margin-top: 8px; }
 
-.tiles .tile { display: none; }
-
 /* cards: icon heads and tint on the first KPI */
 .card h2 .ico { width: var(--ico-slot, 20px); height: var(--ico-slot, 20px); flex: 0 0 auto; }
 .badge { border: 1px solid transparent; }
@@ -286,7 +282,7 @@ fieldset { border-color: var(--glass-b); border-radius: var(--r-m); }
   .vpage.vhome { max-width: var(--page-w); display: grid; grid-template-columns: minmax(360px, .85fr) minmax(0, 1.15fr); column-gap: 14px; align-items: start; }
   .vhome .vehicle-hero { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0; padding: 24px 12px 12px; }
   .vhome main { grid-column: 2; }
-  .vhome .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  
 }
 .vpage > * { min-width: 0; }
 .vehicle-hero { padding-left: 16px; padding-right: 16px; }
@@ -336,7 +332,7 @@ html { background: var(--bg); scrollbar-gutter: stable; }  /* with classic scrol
 .mi-ic .ico { color: var(--on-dark); opacity: 1; }
 
 /* settings: navigation editor */
-.navset { display: flex; flex-direction: column; gap: 10px; }
+.navset { display: flex; flex-direction: column; gap: var(--sp-win, 10px); }
 .navrow { display: flex; align-items: center; gap: 12px; position: relative; }
 .navrow select { flex: 1; }
 .navrow.fixed { opacity: .7; }

@@ -64,3 +64,21 @@ def test_on_a_wide_screen_every_tab_names_itself(app):
     b.open(f"{car}/plugins", 900, 800, 1, settle=0.5)
     got = json.loads(b.run(MEASURE))
     assert got["named"] == got["n"] == 5, got
+
+
+@pytest.mark.parametrize("width", [320, 390, 560])
+def test_two_tabs_weigh_the_same_and_both_name_themselves(app, width):
+    b, car = app
+    b.open(f"{car}/plugins", width, 800, 1, settle=0.3)
+    # (the bar of this page has more tabs: cut it down to two, what is measured is the look of a pair)
+    got = json.loads(
+        b.run("""JSON.stringify((function () {
+      var bar = document.querySelector('.seg-tabs'); bar.className = 'seg-tabs pair';
+      Array.prototype.slice.call(bar.querySelectorAll('a'), 2).forEach(function (a) { a.remove(); });
+      var tabs = Array.prototype.slice.call(bar.querySelectorAll('a'));
+      return {w: tabs.map(function (a) { return a.getBoundingClientRect().width; }),
+              named: tabs.filter(function (a) { return a.querySelector('span').getBoundingClientRect().width > 4; }).length,
+              scrolls: bar.scrollWidth > bar.clientWidth + 1};
+    })())""")
+    )
+    assert got["named"] == 2 and not got["scrolls"] and abs(got["w"][0] - got["w"][1]) < 1, got

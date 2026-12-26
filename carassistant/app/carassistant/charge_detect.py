@@ -6,14 +6,12 @@ with the home price, the cost - nothing to type. Only for cars with a battery.""
 
 from __future__ import annotations
 
-import logging
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from . import db, refuel_detect, summary
 from .energy import electric_kind
 
-log = logging.getLogger(__name__)
 MIN_MINUTES = 3  # shorter than this is a plug contact, not a session
 MAX_MINUTES = 36 * 60  # longer than this: the "stopped" message never came - not a real session, nothing is kept
 MIN_PCT = 2.0  # less than this is not worth an entry

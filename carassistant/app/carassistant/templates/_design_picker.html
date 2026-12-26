@@ -12,10 +12,10 @@
   <form method="post" action="{{ dp.action }}" data-theme-live>
     <div class="season-pick theme-pick">
       {% if dp.system_option %}
-      <label class="sp"><input type="radio" name="theme" value="" data-name="{{ system_theme }}" data-scheme="{{ theme_meta[system_theme][0] }}" data-bg="{{ theme_meta[system_theme][1] }}" data-attr="{{ theme_attr_of[system_theme] or '' }}" data-file="{{ theme_file_of[system_theme] or '' }}" {{ 'checked' if not dp.current }}><span><i class="theme-sw sw-{{ system_theme }}"><u></u><s></s></i><b>{{ _('vf.design_system') }}</b></span></label>
+      <label class="sp"><input type="radio" name="theme" value="" data-name="{{ system_theme }}" data-scheme="{{ theme_meta[system_theme][0] }}" data-bg="{{ theme_meta[system_theme][1] }}" data-attr="{{ theme_attr_of[system_theme] or '' }}" data-file="{{ theme_file_of[system_theme] or '' }}" {{ 'checked' if not dp.current }}><span><i aria-hidden="true" class="theme-sw sw-{{ system_theme }}"><u><i></i><i></i></u><s><i></i><i></i><em></em></s></i><b>{{ _('vf.design_system') }}</b></span></label>
       {% endif %}
       {% for tn in theme_list %}
-      <label class="sp"><input type="radio" name="theme" value="{{ tn }}" data-scheme="{{ theme_meta[tn][0] }}" data-bg="{{ theme_meta[tn][1] }}" data-attr="{{ theme_attr_of[tn] or '' }}" data-file="{{ theme_file_of[tn] or '' }}" {{ 'checked' if tn == dp.current }}><span><i class="theme-sw sw-{{ tn }}"><u></u><s></s></i><b>{{ _('theme.' ~ tn) }}</b></span></label>
+      <label class="sp"><input type="radio" name="theme" value="{{ tn }}" data-scheme="{{ theme_meta[tn][0] }}" data-bg="{{ theme_meta[tn][1] }}" data-attr="{{ theme_attr_of[tn] or '' }}" data-file="{{ theme_file_of[tn] or '' }}" {{ 'checked' if tn == dp.current }}><span><i aria-hidden="true" class="theme-sw sw-{{ tn }}"><u><i></i><i></i></u><s><i></i><i></i><em></em></s></i><b>{{ _('theme.' ~ tn) }}</b></span></label>
       {% endfor %}
     </div>
   </form>

@@ -446,10 +446,11 @@ def t_list_plugins(conn, args):
 
 
 def t_list_documents(conn, args):
-    """The documents of a vehicle (title, category, file name, size) - the files themselves are not handed out."""
+    """The documents of a vehicle (title, category, file name, size, dates and note) - the files themselves are not handed out."""
     vid = _vehicle(conn, args.get("vehicle"))
     rows = conn.execute(
-        "SELECT id, category, title, filename, mime, size, created_at FROM documents WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?",
+        "SELECT id, category, title, filename, mime, size, created_at, doc_date, valid_until, notes FROM documents WHERE vehicle_id = ? "
+        "ORDER BY id DESC LIMIT ?",
         (vid, _int(args, "limit", 50, 1, MAX_ROWS)),
     ).fetchall()
     return [dict(r) for r in rows]
@@ -999,7 +1000,7 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     ),
     (
         "list_documents",
-        "The documents stored for a vehicle (title, category, file name, size) - not the files themselves.",
+        "The documents stored for a vehicle (title, category, file name, size, doc_date, valid_until, notes) - not the files themselves.",
         _schema({"vehicle": _VEHICLE, "limit": {"type": "integer", "description": "1-100, default 50"}}, ("vehicle",)),
         False,
         t_list_documents,

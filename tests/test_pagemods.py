@@ -292,6 +292,21 @@ def test_a_running_integration_with_a_reminder_gets_a_widget_a_fuel_card_and_a_d
     assert w.size == "m" and w.label == "Additive"
 
 
+def test_the_reminder_widget_holds_its_text_and_its_button_in_one_row_and_names_a_missing_odometer(client):
+    from carassistant import summary
+
+    vid, slug = _car(client)
+    _install(client, vid, ADDITIVE)
+    widget = lambda: client.get(f"/v/{slug}").text.split('data-k="x-additive-demo-additive"')[1].split("</section>")[0]  # noqa: E731
+    html = widget()
+    assert 'class="wd-act"' in html and "Odometer missing" in html and "–" not in html
+    with db.tx() as conn:
+        summary.record_odometer(conn, vid, 50000, "manual")
+    client.post(f"/v/{slug}/reminders/additive-demo/additive/done", data={"back": "home"})
+    html = widget()
+    assert 'class="wd-act"' in html and '<div class="wd-v">in 1,000 km</div>' in html and "Odometer missing" not in html
+
+
 def test_search_and_only_changed_show_where_the_page_asks_for_them(client):
     pkg = {**PKG, "id": "coding-search", "pages": [{**PKG["pages"][0], "search": True}]}
     vid, slug = _car(client)

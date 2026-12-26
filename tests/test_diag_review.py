@@ -17,7 +17,7 @@ def test_a_job_nobody_confirms_is_let_go(monkeypatch):
     assert diagsession.reserve(1, "scan", "stick")
     clock = diagsession.time.monotonic
     later = clock() + diagsession.HOLD_S + 1
-    diagsession._SESSIONS[1]["seen_plugin"] = diagsession._SESSIONS[1]["seen_page"] = later
+    diagsession._SESSIONS[1]["seen_plugin"] = later
     monkeypatch.setattr(diagsession.time, "monotonic", lambda: later)
     assert diagsession.get(1)["busy"] == ""
 

@@ -163,7 +163,7 @@ document.addEventListener("change", function (event) {
 
 // ONE way to save without a page of its own (docs/design.md, "Saving"): send the form in the background, say "Saved" or "Not saved" in the same toast everywhere.
 // A failure (or an answer that says error) shows the error and reads the page again, so the control shows what is really stored. reload = read the page again after a
-// success (the toast is shown again after the reload).
+// success (the toast is shown again after the reload). Resolves to the answer of the server when it was saved (for a caller that wants to read it), else to false.
 window.caSend = function (form, reload) {
   var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
   return fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin" }).then(function (r) {
@@ -174,7 +174,7 @@ window.caSend = function (form, reload) {
     }
     say(ok);
     if (!ok) { setTimeout(function () { location.reload(); }, 1600); }
-    return ok;
+    return ok && r;
   }, function () { say(false); setTimeout(function () { location.reload(); }, 1600); return false; });
 };
 
@@ -321,6 +321,28 @@ document.addEventListener("click", function (event) {
   if ((event.target.closest && event.target.closest("[data-close]")) || (dialog && event.target === dialog)) {
     (dialog || document.querySelector("dialog.vsw[open]")).close();
   }
+});
+
+// A window another page links to (``#vbackup-dlg`` from the page Vehicles) opens with the page; the address keeps no mark, so a reload does not open it again.
+(function () {
+  var dlg = location.hash && document.getElementById(location.hash.slice(1));
+  if (!dlg || !dlg.hasAttribute("data-from-link") || !dlg.showModal) { return; }
+  var opener = document.querySelector('[data-open="' + dlg.id + '"]');
+  if (opener) { opener.scrollIntoView({ block: "center", behavior: "instant" }); }  // under the window: the part of the page it belongs to
+  history.replaceState(null, "", location.pathname + location.search);
+  dlg.showModal();
+})();
+
+// A form whose answer is a file (the backup) leaves the page where it is: its window closes by itself and keeps no passphrase.
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  if (!form || !form.hasAttribute || !form.hasAttribute("data-close-on-submit")) { return; }
+  window.setTimeout(function () {  // after the browser has taken the values along
+    if (event.defaultPrevented) { return; }
+    var dlg = form.closest("dialog");
+    if (dlg && dlg.open) { dlg.close(); }
+    form.reset();
+  }, 0);
 });
 
 // The update window of a package (Integrations / Plugins): its changelog is read from the source of the package when the window opens - once; again the next
@@ -2042,7 +2064,7 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
       var d = c.getAttribute("stroke-dasharray");
       if (d) { c.animate([{ strokeDasharray: "0 100" }, { strokeDasharray: "100 100", offset: 0.45 }, { strokeDasharray: d }], ease); }
     });
-    pick("#wgrid .bar-fill, #wgrid .wd-bar > i, #wgrid .ds-bar > u, .range-block .bar-fill").forEach(function (f) {  // the bars of the tiles AND the range bar above them: scaled (the graphics card does that), not widened (that would lay the page out again on every frame)
+    pick("#wgrid .bar-fill, #wgrid .ds-bar > u, .range-block .bar-fill").forEach(function (f) {  // the bars of the tiles AND the range bar above them: scaled (the graphics card does that), not widened (that would lay the page out again on every frame)
       var own = f.getBoundingClientRect().width, full = f.parentNode.getBoundingClientRect().width;  // (the track may be an inline element: it has no clientWidth)
       if (own > 0 && full > 0) {
         f.style.transformOrigin = "0 50%";
@@ -2072,25 +2094,24 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(run); }
 })();
 
-/* Warning bar (warnbar.py): only icons; a click opens the field with its name and line, a second click on it follows its link. Another field closes the first, and after 10 s all close. */
+/* Warning bar (warnbar.py): only icons; a click opens the field with its name and line, a second click on it follows its link. Another field closes the first, and
+   after 10 s all close. Heard on the document, not on the bar: the live poll draws a new bar (livepoll.js). In the capture phase, so that the first click on a field
+   with a link stops it before the app changes the page (softnav.js). */
 (function () {
-  var bar = document.querySelector("[data-wbar]");
-  if (!bar) return;
   var timer = null;
   function closeAll() {
-    bar.querySelectorAll(".wchip.open").forEach(function (c) { c.classList.remove("open"); });
+    document.querySelectorAll("[data-wbar] .wchip.open").forEach(function (c) { c.classList.remove("open"); });
     clearTimeout(timer);
   }
-  bar.addEventListener("click", function (e) {
-    var chip = e.target.closest(".wchip");
-    if (!chip) return;
+  document.addEventListener("click", function (e) {
+    var chip = e.target.closest && e.target.closest("[data-wbar] .wchip");
+    if (!chip) { if (!(e.target.closest && e.target.closest("[data-wbar]"))) { closeAll(); } return; }
     if (chip.classList.contains("open")) { clearTimeout(timer); timer = setTimeout(closeAll, 10000); return; }  // second click: the link (if any) goes on
     e.preventDefault();
     closeAll();
     chip.classList.add("open");
     timer = setTimeout(closeAll, 10000);
-  });
-  document.addEventListener("click", function (e) { if (!bar.contains(e.target)) closeAll(); });
+  }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
 })();
 
@@ -2101,6 +2122,7 @@ document.addEventListener("keydown", function (e) {
   var save = el.form.querySelector(".form-bar button.primary:not([type=button])"), first = el.form.querySelector("button:not([type]), button[type=submit]");
   if (!save || !first || first === save) { return; }
   e.preventDefault();
+  if (save.disabled) { return; }  // (the form says above why it cannot be saved)
   if (el.form.requestSubmit) { el.form.requestSubmit(save); } else { save.click(); }
 });
 
@@ -2156,3 +2178,65 @@ document.addEventListener("click", function (e) {
     .catch(function () { if (window.caSaved) { window.caSaved(false); } })
     .then(function () { btn.disabled = false; });
 });
+
+// Start and end of a trip: the end date follows the start until it is typed itself. data-trip-when holds the days of a trip that lasts longer than its times
+// say (empty: the same day, or the next one when it ends "before" it starts).
+document.addEventListener("input", function (e) {
+  var form = e.target && e.target.form;
+  if (!form || !form.hasAttribute("data-trip-when")) { return; }
+  if (e.target.name === "end_date") { form.setAttribute("data-end-typed", "1"); if (form.elements.end_typed) { form.elements.end_typed.value = "1"; } return; }
+  var field = form.elements, day = field.date.value;
+  if (form.hasAttribute("data-end-typed") || !day) { return; }
+  var span = form.getAttribute("data-trip-when"), from = field.start_time.value, to = field.end_time.value;
+  var end = new Date(day + "T12:00:00Z");
+  end.setUTCDate(end.getUTCDate() + (span ? Number(span) : (from && to && to < from ? 1 : 0)));
+  var next = end.toISOString().slice(0, 10), today = (form.getAttribute("data-now") || "").slice(0, 10);
+  field.end_date.value = !span && today && next > today && day <= today ? day : next;  // (over midnight into tomorrow cannot be: then the end is before the start)
+});
+
+// What cannot be right about a trip is said while it is typed, before anything is sent (nothing typed is lost): the impossible keeps "Save" grey, the
+// unlikely is only a hint. The server checks the impossible again.
+(function () {
+  function moment(day, clock) { var t = day && clock ? Date.parse(day + "T" + clock + ":00Z") : NaN; return isNaN(t) ? null : t; }
+  function count(el) { var s = el ? el.value.replace(/[\s.,']/g, "") : ""; return /^\d+$/.test(s) ? Number(s) : null; }
+  function check(form) {
+    var f = form.elements, note = form.querySelector("[data-trip-note]");
+    if (!note || !f.date) { return; }
+    var say = function (k) { return form.getAttribute("data-m-" + k); };
+    var stamp = form.getAttribute("data-now") || "", today = stamp.slice(0, 10);
+    if (form.tripSince === undefined) { form.tripSince = performance.now(); }  // (a page swapped in without loading: the clock of the document is older than this form)
+    var now = Date.parse(stamp + ":00Z") + performance.now() - form.tripSince + 5 * 60000;  // (the time of the system when the page was made, plus how long it has been open)
+    var day = f.date.value, last = f.end_date.value, start = moment(day, f.start_time.value), end = moment(last || day, f.end_time.value), bad = [], odd = [];
+    if (!last && start !== null && end !== null && end < start) { end += 86400000; }
+    if ((day && day > today) || (last && last > today) || (start !== null && start > now) || (end !== null && end > now)) { bad.push(say("future")); }
+    if ((day && last && last < day) || (start !== null && end !== null && end < start)) { bad.push(say("order")); }
+    if (day && last && (Date.parse(last) - Date.parse(day)) / 86400000 > 30) { bad.push(say("days")); }
+    var from = count(f.start_km), to = count(f.end_km);
+    if (from !== null && to !== null && to < from) { bad.push(say("km")); }
+    if (!bad.length && start !== null && end !== null) {
+      var hours = (end - start) / 3600000, speed = from !== null && to !== null ? (to - from) / Math.max(hours, 1 / 60) : 0;
+      if (hours > 24) { odd.push(say("long")); }
+      if (speed > Number(form.getAttribute("data-speed"))) { odd.push(say("speed").replace("{n}", Math.round(speed))); }
+      var other = JSON.parse(form.getAttribute("data-others") || "[]").filter(function (o) {
+        return Date.parse(o[0] + ":00Z") < end && Date.parse(o[1] + ":00Z") > start;
+      })[0];
+      if (other) { odd.push(say("overlap").replace("{when}", other[2])); }
+    }
+    note.textContent = "";
+    bad.concat(odd).forEach(function (text, i) {
+      var line = document.createElement("p");
+      if (i < bad.length) { line.className = "bad"; }
+      var sym = form.querySelector("template[data-trip-sym]");
+      if (sym) { line.appendChild(sym.content.cloneNode(true)); }
+      line.appendChild(document.createTextNode(text));
+      note.appendChild(line);
+    });
+    note.hidden = !bad.length && !odd.length;
+    var save = form.querySelector(".form-bar button.primary");
+    if (save) { save.disabled = bad.length > 0; }
+  }
+  ["input", "change"].forEach(function (kind) {
+    document.addEventListener(kind, function (e) { var form = e.target && e.target.form; if (form && form.hasAttribute("data-trip-check")) { check(form); } });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("form[data-trip-check]"), check);
+})();

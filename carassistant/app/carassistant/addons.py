@@ -76,7 +76,7 @@ MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
 MAX_MANIFEST = 90_000
 MAX_STORED = 2_000_000  # a manifest the app cleaned and stored itself is LONGER than the file it came from (defaults written out)
-MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may NAME in ``offers``; without a list it offers all that have a name
+MAX_OFFERS = 300  # interfaces one setting of the type ``interfaces`` may NAME in ``offers``; without a list it offers all that have a name
 OUTPUT_MAX = 60_000  # the most characters a read-only text box (``textarea`` + ``readonly``) holds
 MAX_TABS = 12  # tabs of a settings page; they do not count as fields
 
@@ -1728,7 +1728,7 @@ def clean_oauth(raw, types: dict[str, str]) -> tuple[dict | None, str]:
 
 
 CONNECTOR_EVERY = (60, 86400, 300)  # seconds between two runs: least, most, default
-MAX_CONNECTOR_REQUESTS, MAX_CONNECTOR_MAPS = 5, 40
+MAX_CONNECTOR_REQUESTS, MAX_CONNECTOR_MAPS = 5, 300
 CONNECTOR_PLACEHOLDER = re.compile(r"\{(vin|setting\.[a-z][a-z0-9_]{0,30})\}")
 CONNECTOR_PATH = re.compile(r"(?:[A-Za-z0-9_-]{1,40}|\[\d{1,3}\])(?:\.[A-Za-z0-9_-]{1,40}|\[\d{1,3}\]){0,11}")
 CONNECTOR_HEADER = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,40}")
@@ -1736,14 +1736,9 @@ CONNECTOR_BLOCKED = {  # headers the app sets itself or that could smuggle somet
     "host", "content-length", "content-type", "transfer-encoding", "connection", "cookie", "authorization", "proxy-authorization", "upgrade", "te",
     "trailer", "origin", "referer", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "user-agent",
 }  # fmt: skip
-CONNECTOR_FIELDS = (
-    "odometer_km",
-    "vin",
-    "locked",
-    "ignition",
-    "position",
-    "measured_at",
-)  # besides the numbers and the yes / no fields of the Plugin API
+# a whole object or a list has no single value to map (its parts, where it has them, do)
+CONNECTOR_UNMAPPABLE = ("doors", "windows", "lights", "tyre_pressure_bar", "warnings")
+CONNECTOR_FIELDS = connectors.CLAIMABLE - set(CONNECTOR_UNMAPPABLE)  # every channel of one value, and ``position`` (``lat`` and ``lon``)
 
 
 def _connector_template(text, types: dict[str, str], where: str) -> str | None:
@@ -1828,11 +1823,10 @@ def clean_connector(raw, types: dict[str, str]) -> tuple[dict | None, str]:
         return None, "'requests' needs at least one request"
     out["requests"] = requests
     ids = {r["id"] for r in requests}
-    numbers = set(connectors.NUMBERS)
     maps: list[dict] = []
     for item in (raw.get("map") if isinstance(raw.get("map"), list) else [])[:MAX_CONNECTOR_MAPS]:
         field = item.get("field") if isinstance(item, dict) else None
-        if field not in (*CONNECTOR_FIELDS, *connectors.BOOLS, *numbers) or item.get("from") not in ids:
+        if not isinstance(field, str) or field not in CONNECTOR_FIELDS or item.get("from") not in ids:
             return None, f"a map entry needs a 'field' of the Plugin API (docs/api.md) and a 'from' that names a request: {str(item)[:60]}"
         entry: dict = {"field": field, "from": item["from"]}
         paths = ("lat", "lon") if field == "position" else ("path",)
@@ -1989,6 +1983,7 @@ def auto_offers(manifest: dict) -> list[str]:
     if manifest.get("kind", "plugin") != "plugin" or manifest.get("bridge"):
         return []
     names = [e["field"] for e in (manifest.get("connector") or {}).get("map", [])]
+    known = connectors.KNOWN | set(names)  # (a connector may map one door or tyre)
     for item in manifest.get("interfaces", []):
         if item.get("direction") == "sends":
             names += item.get("fields") or []
@@ -2001,7 +1996,11 @@ def auto_offers(manifest: dict) -> list[str]:
         for row in f.get("catalog", []) if f.get("type") == "items" else []:
             if row.get("interface"):
                 fixed |= {row["interface"], *claims.overlapping(row["interface"])}
-    return [n for n in dict.fromkeys(names) if n in connectors.KNOWN and n != "measured_at" and n not in fixed]
+    return [
+        n
+        for n in dict.fromkeys(names)
+        if n in known and n != "measured_at" and n not in fixed and connectors.channel_parts(n)[0] not in fixed
+    ]
 
 
 def with_interface_menu(manifest: dict, lang: str = "en") -> dict:

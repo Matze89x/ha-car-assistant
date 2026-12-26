@@ -597,7 +597,9 @@ def t_get_server_settings(conn, args):
         "currency": units.default_currency(),
         "update_check": appupdate.enabled(conn),
         "auto_update_plugins": autoupdate.enabled(conn),
-        "log_lines_per_plugin": connectors.log_keep(conn),
+        "log_lines_per_plugin": max(  # set per car: the largest of them (one car: its own setting)
+            (connectors.log_keep(conn, r["id"]) for r in conn.execute("SELECT id FROM vehicles")), default=connectors.log_keep(conn)
+        ),
         "external_address_set": bool(config.external_url()),
         "sources": conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0] if sources else 0,
     }

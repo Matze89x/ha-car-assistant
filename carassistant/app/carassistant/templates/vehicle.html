@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, icon with context %}{% from "_wd_labels.html" import WD_LABELS with context %}
+{% from "_macros.html" import badge, icon, switch_row with context %}{% from "_wd_labels.html" import WD_LABELS with context %}
 {% block head %}{% if place and map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
 {% block scripts %}<script src="{{ base }}/static/widgets.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if odo_scan_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% if place and map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4"></script><script src="{{ base }}/static/map.js?v={{ asset_v }}"></script>{% endif %}{% endblock %}
 {% block content %}
@@ -50,6 +50,25 @@
   <div class="vsw-head"><h2>{{ icon('pencil', 20) }} <span id="wopt-t">{{ _('wd.settings') }}</span></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="pe-body" id="wopt-body"></div>
 </dialog>
+{% if warn_limits is defined %}{# the window of ONE field of the warning bar (a tap on it while the dashboard is edited; widgets.js shows what belongs to that field) #}
+<dialog id="wbopt" class="vsw" aria-labelledby="wbopt-t">
+  <div class="vsw-head"><h2>{{ icon('pencil', 20) }} <span id="wbopt-t">{{ _('wbar.title') }}</span></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="pe-body" id="wbopt-body">
+    <p class="hint" data-wbopt-hint="nochan" hidden>{{ icon('info', 14) }} {{ _('wbar.nochan') }}</p>
+    <p class="hint" data-wbopt-hint="energy" hidden>{{ icon('info', 14) }} {{ _('wbar.energy_hint') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form&amp;open=energy">{{ _('wbar.energy_link') }}</a></p>
+    <p class="hint" data-wbopt-hint="dpf" hidden>{{ icon('info', 14) }} {{ _('wbar.limits_hint') }}</p>
+    <form method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbar-switch>
+      <input type="hidden" name="id" value=""><input type="hidden" name="on" value="0">
+      {{ switch_row('on', _('wbar.show'), true) }}
+    </form>
+    <form method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbopt-limits hidden>
+      <input type="hidden" name="id" value="">
+      {% for f in warn_limits %}<label class="tf-field" data-for="{{ f.field }}" hidden><span class="tf-l">{{ f.label }}</span><input type="text" name="lim_{{ f.key }}" value="{{ f.text }}" inputmode="{{ 'text' if f.field == 'frost' else 'decimal' }}" autocomplete="off" disabled></label>{% endfor %}
+      <div class="form-bar"><button class="small primary">{{ icon('check', 16) }}<span>{{ _('btn.save') }}</span></button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
 <dialog id="pe" class="vsw pe" aria-label="{{ _('wd.edit') }}">
   <div class="vsw-head"><h2>{{ icon('camera', 20) }} {{ _('pe.picture') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="pe-body">

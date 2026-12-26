@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import os
 import re
 import sqlite3
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote, urlparse, urlsplit
 
@@ -127,7 +128,6 @@ ALLOWED_CLIENTS = {
     "172.30.32.2"
 }  # the Supervisor ingress gateway only: a plugin service on this machine (loopback) is a stranger to the pages, it has the Plugin API
 INGRESS_PATH = re.compile(r"^/api/hassio_ingress/[A-Za-z0-9_\-]+$")
-ENTITY_ID = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 
 PHOTO_EXT = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 DOC_EXT = {
@@ -137,7 +137,6 @@ DOC_EXT = {
     ".txt": "text/plain",
     ".csv": "text/csv",
 }
-MAX_PHOTO = 5 * 1024 * 1024
 MAX_DOC = 25 * 1024 * 1024
 
 # The app uses no OpenTelemetry: FastAPI's own telemetry (spans, metrics, logs of every request) stays OFF, so that a new version of a package nobody asked for
@@ -286,6 +285,12 @@ app.add_middleware(BodyLimit)  # no request body larger than its ceiling, counte
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["asset_v"] = _asset_version()
 templates.env.globals["trip_via"] = trips.via_names  # the plugin that recorded a trip: its name, not its version
+templates.env.globals["trip_minutes"] = trips.minutes_between  # the duration of a trip, also over midnight
+templates.env.globals["trip_end_day"] = trips.end_day
+templates.env.globals["today_iso"] = lambda: date.today().isoformat()  # (the latest day a date field takes)
+templates.env.globals["trip_days_over"] = trips.days_over
+templates.env.globals["now_iso"] = lambda: datetime.now().strftime("%Y-%m-%dT%H:%M")  # (for the checks of a form while it is typed)
+templates.env.globals["trip_estimate"] = trips.suggested_start  # the suggested start of a drive whose recording began late
 templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
@@ -1064,14 +1069,10 @@ def vehicle_list(request: Request, manage: bool = True):  # Weiteres -> Vehicles
 
 def _trip_duration(trip) -> str:
     """'1 h 05 min' / '42 min' from the start and end time of a trip, or '' when they are not both known."""
-    if not trip or not trip["start_time"] or not trip["end_time"]:
+    got = dict(trip) if trip else {}
+    minutes = trips.minutes_between(got.get("start_time"), got.get("end_time"), got.get("date"), got.get("end_date"))
+    if minutes is None:
         return ""
-    try:
-        start = int(trip["start_time"][:2]) * 60 + int(trip["start_time"][3:5])
-        end = int(trip["end_time"][:2]) * 60 + int(trip["end_time"][3:5])
-    except ValueError:
-        return ""
-    minutes = (end - start) % (24 * 60)
     return f"{minutes // 60} h {minutes % 60:02d} min" if minutes >= 60 else f"{minutes} min"
 
 
@@ -1394,6 +1395,9 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
 
         beat += f"|{spot['live_age'] is not None}|{places.here_cached(conn, float(spot['lat']), float(spot['lon']))}"
     beat += f"|{soot.hot(now_live)}|{vehicle_status.connected(now_live)}"  # (a car that falls silent: the page stops glowing and showing a gear)
+    beat += (
+        f"|{vehicle_status.ignition_off_now(now_live)}"  # (the hint *ignition off* of the live connection goes when that word grows old)
+    )
     raw = (
         repr([(r["key"], r["value"]) for r in rows])
         + beat
@@ -1456,7 +1460,7 @@ def _recent_service(conn: sqlite3.Connection, vid: int) -> list[sqlite3.Row]:
 def _last_trip(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     """The Trips tile: the last trip."""
     return conn.execute(
-        "SELECT date, distance_km, start_km, end_km, start_time, end_time FROM trips WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1",
+        "SELECT date, distance_km, start_km, end_km, start_time, end_time, end_date FROM trips WHERE vehicle_id = ? ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
         (vid,),
     ).fetchone()
 
@@ -1619,6 +1623,7 @@ def vehicle_overview(request: Request, vid: int):
             "vehicle.html",
             warn_items=warn_items,
             warn_all=warnbar.all_fields(conn, vid, t, units.of(), fnum, live_rows, reminders),
+            warn_limits=warnbar.editor_limits(conn, vid, t, units.of(), config.language()),
             costs_wd=costs_wd,
             pl=pl,
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
@@ -1912,22 +1917,21 @@ async def vehicle_theme(request: Request, vid: int):
 
 @app.post("/v/{vid}/warnbar/field")
 async def vehicle_warnbar_field(request: Request, vid: int):
-    """One field of the warning bar on or off (the dashboard editor): ``id`` and ``on`` (1 / 0)."""
+    """The warning bar of ONE car, edited on its dashboard (warnbar.py): ``id`` with ``on`` (1 / 0) and / or its limits ``lim_<key>`` (as typed, in the shown units);
+    What is not sent stays as it is. Answers with the limits of that field as they are stored now."""
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-        warnbar.set_field(conn, vid, str(form.get("id", "")), form.get("on") == "1")
-    return JSONResponse({"ok": True})
-
-
-@app.post("/v/{vid}/warnbar")
-async def vehicle_warnbar(request: Request, vid: int):
-    """The warning bar of ONE car (Car tab of the settings): which fields, their limits, the preview with made-up values."""
-    form = await form_dict(request)
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        warnbar.save(conn, vid, form)
-    return go(request, _car_tab(vehicle, "warnbar"))
+        limits = warnbar.change(
+            conn,
+            vid,
+            units.of(),
+            form.get("id", ""),
+            on=form["on"] == "1" if "on" in form else None,
+            limits={k.removeprefix("lim_"): v for k, v in form.items() if k.startswith("lim_")},
+            lang=config.language(),
+        )
+    return JSONResponse({"ok": True, "limits": limits})
 
 
 @app.post("/v/{vid}/legacy-ha/ack")
@@ -1983,6 +1987,7 @@ def remove_vehicle(vid: int) -> None:
             "DELETE FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,)
         )  # the car disappears from everybody's notification matrix
         conn.execute("DELETE FROM notify_energy WHERE vehicle_id = ?", (vid,))
+        notify.forget_car(conn, vid)  # what was already told about it: the next car of this number is told anew
         # nobody starts with the next car of this number
         conn.execute("DELETE FROM user_prefs WHERE key = 'start_car' AND value = ?", (str(vid),))
         vehiclebackup.forget_settings(
@@ -2001,7 +2006,7 @@ def remove_vehicle(vid: int) -> None:
         pluginsvc.forget(addon)
     for copy in vehiclebackup.copies_of(slug or vid):  # the copies made before a restore hold everything of this car
         copy.unlink(missing_ok=True)
-    publisher.remove_vehicle(vid)
+    publisher.vehicle_deleted(vid)
 
 
 @app.post("/v/{vid}/delete")
@@ -2441,6 +2446,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 counter_entity=ENTITIES["counters"],
                 counter_kinds=entities.COUNTER_KINDS,
                 trip_categories=entities.TRIP_CATEGORIES,
+                windows=entities.trip_windows(conn, vid, None, date.today().isoformat()),
             )
             if tab == "trips":
                 start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
@@ -2452,15 +2458,21 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                         vehicle_status.rows(conn, vid), say
                     ),  # (only whether there is a position: no name is asked for)
                 )  # a drive that is recorded right now
-                got = paged_list(conn, vid, request, "trips", ("start_place", "end_place", "purpose", "date"), "date DESC, id DESC")
+                got = paged_list(
+                    conn,
+                    vid,
+                    request,
+                    "trips",
+                    ("start_place", "end_place", "start_street", "end_street", "purpose", "date"),
+                    "date DESC, start_time DESC, id DESC",
+                    also=_trip_search(conn, vid),
+                )
                 ctx["pager"] = got["pager"]
                 recent = trips.trips_in_range(conn, vid, (date.today() - timedelta(days=29)).isoformat(), date.today().isoformat())
                 kpis = {"n": len(recent), "km": sum(trips.trip_distance(r) or 0 for r in recent), "minutes": 0}
                 for r in recent:
-                    a, b = (r["start_time"] or ""), (r["end_time"] or "")
-                    if ":" in a and ":" in b:
-                        gap = int(b[:2]) * 60 + int(b[3:5]) - (int(a[:2]) * 60 + int(a[3:5]))
-                        kpis["minutes"] += gap if gap > 0 else 0
+                    took = trips.minutes_between(r["start_time"], r["end_time"], r["date"], r["end_date"]) or 0
+                    kpis["minutes"] += took if took <= trips.DRIVE_MAX_MIN else 0
                 ctx["extras"] = {r["id"]: {"distance": trips.trip_distance(r)} for r in got["rows"]}
                 extra.update(
                     kpis=kpis,
@@ -2628,6 +2640,22 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         return render(request, "entity.html", status=status, form=form or {}, error=error, edit_id=edit_id, **ctx, **extra)
 
 
+def _trip_search(conn: sqlite3.Connection, vid: int):
+    """What the search of the trips finds beside the text of its columns: the own names of places (kept beside the trips, by position) and the date the way
+    the card writes it."""
+
+    def also(text: str) -> tuple[str, list]:
+        days = []
+        if any(c.isdigit() for c in text):
+            days = [d for (d,) in conn.execute("SELECT DISTINCT date FROM trips WHERE vehicle_id = ?", (vid,)) if text in fdate(d)]
+        return "id IN (SELECT value FROM json_each(?)) OR date IN (SELECT value FROM json_each(?))", [
+            json.dumps(aliases.trips_named(conn, vid, text)),
+            json.dumps(days),
+        ]
+
+    return also
+
+
 def paged_list(
     conn: sqlite3.Connection,
     vid: int,
@@ -2636,6 +2664,7 @@ def paged_list(
     search: tuple[str, ...],
     order: str,
     only: tuple[str, list] | None = None,
+    also=None,
 ) -> dict:
     """One batch of records of a car (the batch size is the person's choice): rows, a heading wherever the period changes, the searched text and the
     pager. ``table``, ``search``, ``order`` and ``only`` (one more condition with its values, e.g. the energy of a fill-up) are fixed text of the callers,
@@ -2646,8 +2675,13 @@ def paged_list(
         where += f" AND {only[0]}"
         args += list(only[1])
     if q:
-        where += " AND (" + " OR ".join(f"COALESCE({c}, '') LIKE ?" for c in search) + ")"
+        found = [f"COALESCE({c}, '') LIKE ?" for c in search]
         args += [f"%{q}%"] * len(search)
+        if also:  # (what is shown but stands in no column of the table)
+            sql, values = also(q)
+            found.append(sql)
+            args += values
+        where += " AND (" + " OR ".join(found) + ")"
     total = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {where}", args).fetchone()[0]
     size = lists.size()
     pages = max(1, -(-total // size))
@@ -2836,6 +2870,8 @@ def entity_list(request: Request, vid: int, key: str):
 
         places.kick()
     asked = request.query_params.get("edit", "")
+    if key == "trips" and asked.isdigit():  # a trip is changed on its own page
+        return RedirectResponse(f"{request.state.base}/v/{vid}/trips/{int(asked)}#trip-when", status_code=303)
     return entity_page(
         request, vid, key, edit_id=int(asked) if asked.isdigit() and key != "tires" else None
     )  # ?edit=<id>: that entry is open
@@ -3043,12 +3079,18 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
                     note_paid(conn, row_id, paid)
                 elif not (was and now and abs(now - was) <= was * 0.1):  # a small change is the bank's own rate: what was paid stays
                     conn.execute("UPDATE fuel SET paid_total = NULL, paid_cur = NULL WHERE id = ? AND vehicle_id = ?", (row_id, vid))
+            if key == "trips":
+                entities.drop_untouched_times(form, values)
             entities.update(conn, entity, vid, row_id, values)
             if key == "fuel":  # the person has seen and saved it: a noticed refuel needs no reminder any more
                 conn.execute("UPDATE fuel SET auto_open = 0 WHERE id = ? AND vehicle_id = ?", (row_id, vid))
     except FormError as exc:
+        if key == "trips":  # a trip is changed on its own page, so that page says what is wrong (whatever page the form was sent from)
+            return _trip_page(request, vid, row_id, exc.args, status=400, typed=form)
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, edit_id=row_id, status=400)
     events.changed()
+    if key == "trips" and form.get("back") == "trip":
+        return go(request, f"/v/{vid}/trips/{row_id}", "saved")
     return go(request, f"/v/{vid}/{entry_back(key, values)}", "saved")
 
 
@@ -3231,6 +3273,11 @@ def fuel_report(request: Request, vid: int):
 
 @app.get("/v/{vid}/trips/{trip_id}")
 def trip_detail(request: Request, vid: int, trip_id: int):
+    return _trip_page(request, vid, trip_id)
+
+
+def _trip_page(request: Request, vid: int, trip_id: int, error=None, status: int = 200, typed: dict | None = None):
+    """The page of one trip: its facts, the form to change it, the names of its places, its way. ``typed``: what a form that could not be saved held."""
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         trip = conn.execute("SELECT * FROM trips WHERE id = ? AND vehicle_id = ?", (trip_id, vid)).fetchone()
@@ -3240,12 +3287,18 @@ def trip_detail(request: Request, vid: int, trip_id: int):
         return render(
             request,
             "trip.html",
+            status=status,
+            error=error,
             **vehicle_ctx(conn, vehicle, "trips"),
+            trip_categories=entities.TRIP_CATEGORIES,
+            form=typed or {},
+            windows=entities.trip_windows(conn, vid, trip_id, trip["date"]),
             trip=trip,
             spots=_trip_spots(conn, vid, trip_id),
             radii=aliases.RADII,
             unit=unit_for(vehicle["fuel_type"]),  # (the consumption of the trip computer is in the unit of the car's first energy)
             distance=trips.trip_distance(trip),
+            computer=trips.computer_fits(trip["avg_kmh"], trip["bc_minutes"], trips.trip_distance(trip)),
             route=charts.route_svg([(p["lat"], p["lon"]) for p in points]),
             point_count=len(points),
         )
@@ -3270,6 +3323,22 @@ async def trip_place_name(request: Request, vid: int, trip_id: int):
         if point and name:
             aliases.save(conn, vid, *point, name, int(radius) if radius.isdigit() else aliases.DEFAULT_RADIUS)
     return go(request, f"/v/{vid}/trips/{trip_id}", "saved")
+
+
+@app.post("/v/{vid}/trips/{trip_id}/start-estimate")
+async def trip_start_estimate(request: Request, vid: int, trip_id: int):
+    """Take (``use=1``) or dismiss (``use=0``) the suggested start of a drive whose recording began late."""
+    form = await form_dict(request)
+    use = form.get("use")
+    if use not in ("0", "1"):
+        raise HTTPException(400)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        if not trips.answer_estimate(conn, vid, trip_id, use == "1"):
+            raise HTTPException(404)
+    events.changed()
+    back = f"/v/{vid}/trips/{trip_id}" if form.get("back") == "trip" else f"/v/{vid}/trips?open={trip_id}"
+    return go(request, back, "saved")
 
 
 @app.post("/v/{vid}/trips/{trip_id}/place/{alias_id}/delete")
@@ -3339,7 +3408,7 @@ def _trip_labels() -> dict[str, str]:
     t = i18n.translator(config.language())
     keys = {
         "title": "trips.logbook", "period": "exp.period", "total": "exp.total",
-        "date": "f.date", "start": "f.start_time", "end": "f.end_time", "from": "f.start_place", "to": "f.end_place",
+        "date": "f.date", "start": "f.start_time", "end": "f.end_time", "end_date": "f.end_date", "from": "f.start_place", "to": "f.end_place",
         "start_km": "f.start_km", "end_km": "f.end_km", "distance": "f.distance", "category": "f.category", "purpose": "f.purpose",
     }  # fmt: skip
     labels = {k: t(v) for k, v in keys.items()}
@@ -3664,9 +3733,6 @@ def _settings_section(request: Request, section: str):
         notify_prefs = notify.prefs(conn, me["id"]) if me else {"service": "", "events": [], "enabled": True}
         notify_matrix = notify.matrix(conn, me["id"]) if me and section == "user" else None
         car_ctx = _car_context(conn, car) if section == "car" and car is not None else {}
-        warn_cfg = (
-            warnbar.load(conn, car["id"]) if section == "car" and car is not None else None
-        )  # the warning bar of the car (read while the connection is open)
         legacy_ha = (
             ha_legacy.pending(conn, car["id"]) if section == "car" and car is not None else []
         )  # entities of the removed card, not yet read
@@ -3689,7 +3755,7 @@ def _settings_section(request: Request, section: str):
     if section == "car" and car:
         with db.tx() as conn:
             car_interval = connectors.interval_s(conn, car["id"])
-            log_limits = (connectors.log_keep(conn), connectors.log_days(conn))
+            log_limits = (connectors.log_keep(conn, car["id"]), connectors.log_days(conn, car["id"]))
     return render(
         request,
         "settings_section.html",
@@ -3758,10 +3824,6 @@ def _settings_section(request: Request, section: str):
         switch_to="/settings/car?car=" if section == "car" else "",
         car=car,
         legacy_ha=legacy_ha,
-        warnbar_cfg=warn_cfg,
-        warnbar_fields=warnbar.FIELDS,
-        warnbar_limits=warnbar.LIMITS,
-        warnbar_limit_labels=warnbar.LIMIT_LABELS,
         intervals=connectors.INTERVALS,
         interval=car_interval,
         log_keep=log_limits[0],

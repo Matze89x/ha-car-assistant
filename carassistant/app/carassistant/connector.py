@@ -25,6 +25,7 @@ LIMIT = 256 * 1024
 TIMEOUT = 15
 MAX_BACKOFF = 3600
 TRUE_WORDS, FALSE_WORDS = {"true", "yes", "on", "1", "y"}, {"false", "no", "off", "0", "n"}
+PARTS = connectors.CLOSURE_CHANNELS | connectors.TYRE_CHANNELS  # one door, window, light or tyre
 
 
 class ConnectorError(Exception):
@@ -82,7 +83,18 @@ def build(spec: dict, answers: dict[str, object]) -> tuple[dict, list[str]]:
                 data[field] = {"lat": _number(walk(source, entry["lat"]), {}), "lon": _number(walk(source, entry["lon"]), {})}
             else:
                 raw = walk(source, entry["path"])
-                if field in connectors.BOOLS or field in ("locked", "ignition"):
+                if field in PARTS:  # the parts of one object go into it together, as the Plugin API takes them
+                    group, part = connectors.channel_parts(field)
+                    value = _number(raw, entry) if field in connectors.TYRE_CHANNELS else _flag(raw, entry)
+                    data.setdefault(group, {})[part] = value
+                elif field in connectors.TEXTS:  # the word as it is, or what ``values`` says for it; the intake checks it like any other
+                    word = (entry.get("values") or {}).get(str(raw))
+                    if isinstance(word, str):
+                        raw = word
+                    if not isinstance(raw, str):
+                        raise ValueError("not text")
+                    data[field] = raw
+                elif field in connectors.BOOLS or field in ("locked", "ignition"):
                     data[field] = _flag(raw, entry)
                 elif field in ("vin", "measured_at"):
                     if isinstance(raw, bool) or not isinstance(raw, str | int | float):

@@ -117,6 +117,10 @@ class Units:
     def t(self, celsius):
         return None if celsius is None else (celsius * 9 / 5 + 32 if self.system == "us" else celsius)
 
+    def from_t(self, shown):
+        """A temperature typed in the shown unit -> °C."""
+        return None if shown is None else ((shown - 32) * 5 / 9 if self.system == "us" else shown)
+
     @property
     def press_unit(self) -> str:
         return "psi" if self.imperial else "bar"

@@ -42,6 +42,8 @@ Good to know:
 **2. Into a value of your own.** Send it as a free signal: `POST /api/v1/vehicles/<id>/signals` with `{"signals": {"boost_pressure": 1580}}`. An own row with the same id (and a `value` field `last`, see below) shows input and output in the settings, and your plugin reads the converted result with `GET /api/v1/vehicles/<id>/rows`. A signal itself is never passed on to Home Assistant; only channels are. One kind of name is different: a signal named exactly like a channel of one value (for example `oil_temp_c`; not `odometer_km` or `vin`) is that channel's value too ([api.md](api.md)) - unless it is the raw value of a row of yours that is not connected to that channel. So give a value of your own a name that is no channel.
 
 ## Let the person choose: own rows
+The whole building block, with a starter package and the API calls, is the [Channel Builder](channel-builder.md) - the recommended start.
+
 With one setting of the type `items` the person adds rows, names them, picks a channel (or none) and writes the conversion:
 
 ```json

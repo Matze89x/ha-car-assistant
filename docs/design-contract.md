@@ -26,7 +26,7 @@ Every design - and every page a package shows (`kind: "frame"`, [plugins](plugin
 | Status | `--ok` `--soon` `--overdue` `--ok-rgb` `--soon-rgb` `--overdue-rgb` `--ok-bg` `--soon-bg` `--overdue-bg` |
 | Glass and buttons | `--fg-rgb` `--glass` `--glass2` `--glass-b` `--btn-edge` `--btn-hi` |
 | Shape | `--r-s` `--r-m` `--r-l` (8 / 12 / 16 px) |
-| Spacing | `--sp-win` `--sp-edge` `--sp-col` `--sp-block` (all 14 px: ONE distance, the older names are the same value) |
+| Spacing | `--sp-win` `--sp-col` `--sp-block` (10 px: ONE distance between windows and tiles, the older names are the same value), `--sp-pad` `--sp-edge` (14 px: the air inside and to the screen edge) |
 
 Use `rgba(var(--fg-rgb), .07)` for a light layer instead of white or black - light designs flip `--fg-rgb`. Never write a colour as a hex value inside a rule; it comes from a variable.
 
@@ -44,7 +44,7 @@ Available: *Classic red* (dark, the default) and *Light*, *Dark* and *Auto* (fol
 |---|---|---|
 | Button | `button`, `.button`, `.ghost-btn` | glass, 44 px; `.small` 36 px; `.primary` (red glass) is the one main action of a page, docked right; `.danger` is a red outline |
 | Icon button | `.icon-btn`, `.ib`, `.eq-i` | round or square, always with an outline; the text stays for screen readers (`.sr`), no hover tooltips |
-| Card | `.card` | glass, 18 px inside, `--r-l`, 14 px between cards |
+| Card | `.card` | glass, 18 px inside, `--r-l`, `--sp-win` (10 px) between cards |
 | Record card | `.rec` in `.rec-grid` | date, title, facts, a thin divider and a small *Edit* button docked right; two columns on a wide screen, one on a phone |
 | List | `.rec-grid` + `.rec-month` | a batch of 10 / 25 / 50 / 100 cards (the person's choice), the next batch loads while scrolling, a heading per period (Today, Yesterday, This week, Last week, then the month) |
 | Page header | `page_head()` | back, icon, title, car name, actions on the right; the same height on every page |

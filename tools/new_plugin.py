@@ -2,7 +2,10 @@
 """Starts a package: a folder with everything a beginner needs, ready to run.
 
     python tools/new_plugin.py <id> [--kind plugin|integration] [--no-service] [--connector] [--login none|password|oauth] [--name "My plugin"] [--out <folder of your source>]
+    python tools/new_plugin.py <id> --channels [--name "My plugin"] [--out <folder of your source>]
 
+* ``--channels``: the Channel Builder, the recommended start for a clean connection (docs/channel-builder.md): the person adds rows (name, source, channel,
+  conversion), your program only delivers the raw values. A copy of docs/examples/channel-builder under your id and name.
 * ``--kind integration`` (no code): a page with entries and a reminder - only a ``plugin.json``.
 * ``--kind plugin`` (the default): a plugin WITH a service - a small program that logs in somewhere (``--login password``, the default; ``--login oauth`` for a provider that logs people in with OAuth 2.0), fetches what the car
   knows and sends it to Car Assistant, with the helper library ``carassistant_sdk.py`` next to it. ``--no-service`` makes a plugin without a program (settings
@@ -29,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = ROOT / "docs" / "examples" / "sdk" / "carassistant_sdk.py"
+CHANNELS = ROOT / "docs" / "examples" / "channel-builder"  # the skeleton of --channels: the example itself, so the two cannot drift apart
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 
 SERVICE = '''"""{name} - the service of the plugin: a small program that runs inside Car Assistant.
@@ -237,6 +241,15 @@ def plugin_json(args, name: str) -> dict:
     return base
 
 
+def channels_json(plugin_id: str, name: str) -> dict:
+    """The ``plugin.json`` of the Channel Builder example under the id and the name of the new plugin."""
+    base = json.loads((CHANNELS / "plugin.json").read_text(encoding="utf-8"))
+    base["id"], base["name"] = plugin_id, name
+    for texts in base["l10n"].values():
+        texts["name"] = name
+    return base
+
+
 def add_to_index(out: Path, folder: str, manifest: dict) -> str:
     """The list of the source (``<folder>/index.json``) gets a line for the package, so that the app finds it. A line that is there stays as it is.
     Returns a sentence when the list could not be written to."""
@@ -260,13 +273,18 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--kind", choices=("plugin", "integration"), default="plugin")
     parser.add_argument("--no-service", dest="service", action="store_false")
     parser.add_argument("--connector", action="store_true")
-    parser.add_argument("--login", choices=("none", "password", "oauth"), default="password")
+    parser.add_argument("--channels", action="store_true")
+    parser.add_argument("--login", choices=("none", "password", "oauth"))  # (without it: password)
     parser.add_argument("--name", default="")
     parser.add_argument("--out", default=".")
     args = parser.parse_args(argv)
     if not ID.match(args.id):
         print("the id: lower-case letters, digits, - and _ (2 to 41 characters)")
         return 2
+    if args.channels and (args.kind != "plugin" or args.connector or not args.service or args.login):
+        print("--channels is a plugin with a service that only delivers raw values: leave out --kind, --no-service, --connector and --login")
+        return 2
+    args.login = args.login or "password"
     if args.connector:
         args.service = False  # a connector is read by the app: there is no program
     name = args.name or args.id.replace("-", " ").replace("_", " ").capitalize()
@@ -275,8 +293,13 @@ def main(argv: list[str]) -> int:
         print(f"{folder} exists already - nothing was changed")
         return 1
     (folder).mkdir(parents=True)
-    (folder / "plugin.json").write_text(json.dumps(plugin_json(args, name), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    if args.kind == "plugin" and args.service:
+    manifest = channels_json(args.id, name) if args.channels else plugin_json(args, name)
+    (folder / "plugin.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.channels:
+        (folder / "service").mkdir()
+        shutil.copyfile(CHANNELS / "service" / "main.py", folder / "service" / "main.py")
+        shutil.copyfile(SDK, folder / "service" / "carassistant_sdk.py")
+    elif args.kind == "plugin" and args.service:
         (folder / "service").mkdir()
         login_block = LOGIN_BLOCK.format(route=args.id) if args.login == "password" else ""
         (folder / "service" / "main.py").write_text(

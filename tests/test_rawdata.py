@@ -20,3 +20,19 @@ def test_a_delivery_is_noted_field_by_field_and_a_refused_one_names_its_culprit(
     assert got["charging"]["state"] == "refused" and got["speed_kmh"]["state"] == "dropped" and got["speed_kmh"]["why"] == "charging"
     rawdata.record(conn, None, {"speed_kmh": 1}, {})  # not a plugin: nothing
     assert rawdata.read(conn, 2) == {}
+
+
+def test_every_field_of_the_catalog_is_kept_and_unknown_names_cannot_push_one_out():
+    from carassistant import connectors
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE plugin_raw (addon_pk INTEGER PRIMARY KEY, data TEXT NOT NULL)")
+    fields = sorted(connectors.KNOWN - {"measured_at"})
+    assert len(connectors.KNOWN) <= rawdata.MAX_FIELDS  # the guard: the catalog never outgrows the store
+    rawdata.record(conn, 1, {f: 1 for f in fields}, {f: "stored" for f in fields})
+    assert set(rawdata.read(conn, 1)) == set(fields)
+    rawdata.record(conn, 1, {f"junk_{i}": 1 for i in range(500)}, None, "Unknown field(s).")
+    got = rawdata.read(conn, 1)
+    assert set(fields) <= set(got) and len(got) == len(fields) + rawdata.MAX_UNKNOWN <= rawdata.MAX_FIELDS
+    assert "junk_499" in got and "junk_0" not in got  # the newest unknown ones stay

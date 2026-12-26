@@ -86,7 +86,7 @@ def entities(allowed="on", limit="16", mode="Solar") -> dict[str, dict]:
 class Server:
     """What the browser talks to: the page as the app rendered it last, and the number that tells that something changed."""
 
-    def __init__(self):
+    def __init__(self, at: str = "/v/car/fuel"):  # (at: the address the page is served under)
         self.page, self.version, self.missing = "", 0, []  # (missing: what the page asked for and the server did not have)
         owner = self
 
@@ -95,7 +95,7 @@ class Server:
                 path = self.path.split("?")[0]
                 if path == "/v/car/live-state":
                     body, kind = json.dumps({"v": owner.version}).encode(), "application/json"
-                elif path == "/v/car/fuel":
+                elif path == at:
                     body, kind = owner.page.encode(), "text/html; charset=utf-8"
                 elif path.startswith("/static/") and ".." not in path and (STATIC / path[len("/static/") :]).is_file():
                     file = STATIC / path[len("/static/") :]
@@ -156,6 +156,21 @@ def settled(b, server, seconds: float = 6.0) -> dict:
         seen = b.run(SAME.replace("MS", "200"))
         if seen["ok"] or time.time() > end:
             return seen
+
+
+def settled_bar(b, server, read: str, done, seconds: float = 8.0) -> list:
+    """What ``read`` (a script that gives JSON) says once ``done`` holds - the number that says "something changed" is raised while it waits (see ``settled``)."""
+    end = time.time() + seconds
+    while True:
+        server.version += 1
+        time.sleep(0.2)
+        seen = json.loads(b.run(read))
+        try:
+            if done(seen):
+                return seen
+        except IndexError:
+            pass
+        assert time.time() < end, seen
 
 
 @pytest.fixture()

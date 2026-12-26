@@ -3,6 +3,8 @@ button is not on the page asks for no connection either."""
 
 import json
 import re
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 from tests.test_connectors import hdr
 from tests.test_faultcodes import _install, _later, _put, _scan
@@ -193,3 +195,93 @@ def test_the_reason_shows_while_it_waits_and_only_the_full_search_is_sent_again(
     quiet = {"phase": "waiting", "stage": "sent", "reason": "", "elapsed": 90, "quiet": True}
     assert scans.stage_words(quiet, None, t, "now")["again"] is True
     assert scans.stage_words(quiet, None, t, "now", kind="quick")["again"] is False
+
+
+def _connect_form(client, vid) -> tuple[str, str]:
+    """``(the whole page, the form of the button Connect)``."""
+    page = client.get(f"/v/{slug(vid)}/diagnosis").text
+    return page, re.search(r'<form[^>]*button/connect"[^>]*>.*?</form>', page, re.S).group(0)
+
+
+def _ready(client, vid, token, body):
+    return client.post(f"/api/v1/vehicles/{vid}/diag-ready", headers=hdr(token), content=json.dumps(body))
+
+
+OFF, NOTHING_THERE = "The ignition is off – please switch it on.", "No OBD device connected – reading is not possible."
+
+
+def test_connect_is_grey_and_says_why_while_the_plugin_says_it_cannot(client, monkeypatch):
+    vid, pk, sent = _plug(client, monkeypatch)
+    diagsession._READY.clear()
+    token = _token(client, vid, pk)
+    page, form = _connect_form(client, vid)  # a plugin that never says anything: as before
+    assert "disabled" not in form and 'class="primary"' in form and 'class="dg-hint dg-need"' not in page
+    mark = client.get(f"/v/{slug(vid)}/security/diag").json()["v"]
+    assert _ready(client, vid, token, {"reachable": False, "ignition": "off"}).json() == {"ok": True}
+    assert client.get(f"/v/{slug(vid)}/security/diag").json()["v"] != mark  # the open page is drawn again
+    page, form = _connect_form(client, vid)
+    assert "disabled" in form and 'class="primary"' not in form
+    assert page.count('class="dg-hint dg-need"') == 2 and page.index(OFF) < page.index(NOTHING_THERE)  # one line each
+    assert (
+        "Not ready yet" in page and "Ready to connect" not in page and "Plug in the plug" not in page
+    )  # the tile does not say the opposite
+    assert _press(client, vid, pk, "connect", inline="1").json() == {"ok": False, "message": OFF, "level": "error"}
+    assert not sent and diagsession.get(vid) is None
+    client.post("/settings/language", data={"language": "de"})
+    page = _connect_form(client, vid)[0]
+    assert "Zündung ist aus – bitte einschalten." in page and "Kein OBD-Gerät verbunden – Auslesen nicht möglich." in page
+    client.post("/settings/language", data={"language": "en"})
+    _ready(client, vid, token, {"reachable": False, "ignition": "on"})
+    page, form = _connect_form(client, vid)
+    assert "disabled" in form and NOTHING_THERE in page and OFF not in page
+    for fine in ({"reachable": True, "ignition": "on"}, {}, {"ignition": "unknown"}):
+        _ready(client, vid, token, fine)  # each word replaces the one before
+        page, form = _connect_form(client, vid)
+        assert "disabled" not in form and 'class="dg-hint dg-need"' not in page, fine
+        assert "Ready to connect" in page and "Not ready yet" not in page, fine
+    _press(client, vid, pk, "connect")
+    assert sent[-1][1]["command"] == "connect"
+
+
+def test_a_word_about_connecting_that_is_old_or_not_the_plugins_blocks_nothing(client, monkeypatch):
+    vid, pk, _sent = _plug(client, monkeypatch)
+    diagsession._READY.clear()
+    token = _token(client, vid, pk)
+    stale = (datetime.now(UTC) - timedelta(minutes=10)).isoformat(timespec="seconds")
+    assert _ready(client, vid, token, {"reachable": False, "ts": stale, "ttl_s": 60}).status_code == 200
+    assert "disabled" not in _connect_form(client, vid)[1]
+    at = [diagsession.time.monotonic()]
+    monkeypatch.setattr(diagsession, "time", SimpleNamespace(monotonic=lambda: at[0]))
+    _ready(client, vid, token, {"reachable": False})
+    assert "disabled" in _connect_form(client, vid)[1]
+    mark = diagsession.revision(vid)
+    at[0] += diagsession.READY_S + 1
+    assert "disabled" not in _connect_form(client, vid)[1] and diagsession.revision(vid) != mark  # it ran out: the page is drawn again
+    _ready(client, vid, token, {"reachable": False, "ttl_s": 1_000_000})
+    at[0] += diagsession.READY_MAX_S + 1
+    assert "disabled" not in _connect_form(client, vid)[1]  # nothing holds longer than that
+    other = client.post("/integrations/api/tokens", data={"name": "other", "vehicle_id": str(vid)}).text
+    other = re.search(r"ca_[A-Za-z0-9_-]{20,}", other).group(0)  # a token that belongs to no plugin
+    assert _ready(client, vid, other, {"reachable": False}).status_code == 200
+    assert "disabled" not in _connect_form(client, vid)[1]
+    for bad in ([1], {"reachable": "no"}, {"ignition": "maybe"}, {"ttl_s": -1}, {"ttl_s": True}, {"ts": "yesterday"}, {"ts": 5}):
+        assert _ready(client, vid, token, bad).status_code == 422, bad
+
+
+def test_the_ignition_line_only_stands_while_the_word_of_the_car_is_fresh(client, monkeypatch):
+    vid, pk, _sent = _plug(client, monkeypatch)
+    diagsession._READY.clear()
+    token = _token(client, vid, pk)
+    hint, said = 'class="dg-hint dg-need"', "The ignition is off – please switch it on."  # the same red line as the plugin's word
+
+    def car_says(minutes_ago):
+        at = (datetime.now(UTC) - timedelta(minutes=minutes_ago)).isoformat(timespec="seconds")
+        with db.tx() as conn:
+            conn.execute("INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?, 'ignition', 'off', ?)", (vid, at))
+        return _connect_form(client, vid)[0]
+
+    assert said in car_says(1)
+    old = car_says(6)
+    assert said not in old and hint not in old
+    _ready(client, vid, token, {"ignition": "on"})  # the plugin knows better: the old hint is not shown beside it
+    assert said not in car_says(1)

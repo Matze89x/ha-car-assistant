@@ -54,7 +54,7 @@ def test_a_file_goes_through_all_the_pages_and_the_trips_are_written(client):
     columns = client.get(f"/v/{vid}/trips-csv/{token}")
     assert columns.status_code == 200 and "3 rows in the file" in columns.text
     assert _mapping(columns.text) == {
-        "date": "Datum", "start_time": "Startzeit", "end_time": "Endzeit", "start_km": "Start-km", "end_km": "End-km", "distance_km": "Strecke",
+        "date": "Datum", "end_date": "", "start_time": "Startzeit", "end_time": "Endzeit", "start_km": "Start-km", "end_km": "End-km", "distance_km": "Strecke",
         "start_place": "Von", "end_place": "Nach", "category": "Kategorie", "purpose": "Zweck",
     }  # fmt: skip
     posted = client.post(f"/v/{vid}/trips-csv/{token}", data=_form(columns.text))

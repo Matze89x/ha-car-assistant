@@ -122,6 +122,9 @@ UNITS: dict[str, dict[str, tuple]] = {
     | {"km/l": ("inv", 100), "km/kwh": ("inv", 100), "mi/kwh": ("inv", 62.137119)}
     | {"mpg": ("inv", 235.214583), "mpg(us)": ("inv", 235.214583), "mpg(uk)": ("inv", 282.480936), "mpg(imp)": ("inv", 282.480936)},
 }
+UNITS["kWh/100km"] = UNITS["l/100km"]  # the electric consumption: the same ways to write it
+# what ONE slot understands beyond its unit: natural gas is counted in kg, in the same field as the litres (docs/channels.md)
+SLOT_UNITS: dict[str, dict[str, tuple]] = {"fuel_amount": {"kg": (1, 0)}}
 # the units the options of a slot offer (the rest of the table is understood when an entity brings it)
 UNIT_CHOICES: dict[str, tuple[str, ...]] = {
     "km": ("km", "mi", "m"),
@@ -142,20 +145,30 @@ UNIT_CHOICES: dict[str, tuple[str, ...]] = {
     "hPa": ("hPa", "mbar", "kPa", "bar", "psi"),
     "h": ("h", "min", "d"),
     "l/100km": ("l/100km", "kWh/100km", "Wh/km", "km/l", "mpg", "mi/kWh"),
+    "kWh/100km": ("kWh/100km", "l/100km", "Wh/km", "km/l", "mpg", "mi/kWh"),  # ("l/100km": an option saved before stays valid)
 }
-MAX_UNIT_TEXT = 16
 
 
 def _norm(unit: str) -> str:
     return re.sub(r"\s+", "", str(unit or "")).lower()
 
 
-def convert(slot_unit: str, from_unit: str, value: float) -> float | None:
+def units_of(slot: cat.Slot) -> dict[str, tuple]:
+    """The units a slot understands (see ``UNITS``)."""
+    return UNITS.get(slot.unit, {}) | SLOT_UNITS.get(slot.key, {})
+
+
+def choices_of(slot: cat.Slot) -> tuple[str, ...]:
+    """The units the options of a slot offer."""
+    return (*UNIT_CHOICES.get(slot.unit, ()), *SLOT_UNITS.get(slot.key, {}))
+
+
+def convert(slot_unit: str, from_unit: str, value: float, key: str = "") -> float | None:
     """``value`` given in ``from_unit`` as a number of ``slot_unit`` - or None when that unit cannot be turned into it. No unit = already that unit."""
     unit = _norm(from_unit)
     if unit in ("", _norm(slot_unit)):
         return value
-    rule = UNITS.get(slot_unit, {}).get(unit)
+    rule = SLOT_UNITS.get(key, {}).get(unit) or UNITS.get(slot_unit, {}).get(unit)
     if rule is None:
         return None
     if rule[0] == "inv":
@@ -283,7 +296,7 @@ def read_number(slot: cat.Slot, state: dict, opts: dict) -> Reading:
             converted = False
         else:
             from_unit = entity_unit if chosen == "auto" else chosen
-            turned = convert(slot.unit, from_unit, number)
+            turned = convert(slot.unit, from_unit, number, slot.key)
             if turned is None:
                 raise _Problem("unit", from_unit)
             converted = _norm(from_unit) not in ("", _norm(slot.unit))
@@ -1592,7 +1605,7 @@ def parse_options(form: dict, prefix: str, slot: cat.Slot) -> tuple[dict, str]:
         opts["attribute"] = attribute
     if slot.kind in ("number", "tyre", "coord"):
         unit = str(form.get(prefix + "unit") or "auto").strip()
-        if unit not in ("auto", "raw", *UNIT_CHOICES.get(slot.unit, ())):
+        if unit not in ("auto", "raw", *choices_of(slot)):
             return {}, "hab.err_unit"
         if unit != "auto":
             opts["unit"] = unit
@@ -1640,7 +1653,7 @@ def parse_options(form: dict, prefix: str, slot: cat.Slot) -> tuple[dict, str]:
     return opts, ""
 
 
-MAX_BOUND = 80  # rows an install may bind in all
+MAX_BOUND = 300  # rows an install may bind in all
 
 
 def _switched(form: dict) -> bool:
@@ -1830,7 +1843,7 @@ def suggest(
         score = 0
         score += 2 if str(attrs.get("device_class") or "") in slot.classes else 0
         unit = str(attrs.get("unit_of_measurement") or "")
-        score += 2 if unit and _norm(unit) in UNITS.get(slot.unit, {}) and slot.unit not in ("%", "°") else 0
+        score += 2 if unit and _norm(unit) in units_of(slot) and slot.unit not in ("%", "°") else 0
         score += 3 if slot.kind == "position" and "latitude" in attrs and "longitude" in attrs else 0
         score += 1 if domain in slot.domains else 0
         score += sum(1 for part in slot.key.split("_") if len(part) > 2 and part in haystack)
@@ -1927,89 +1940,6 @@ def _group_key(group_id: str, car) -> str:
     return f"hab.group.{group_id}"
 
 
-def page_model(
-    conn, addon: dict, states: dict[str, dict] | None, t, typed: dict[str, dict] | None = None, err_slots: frozenset[str] = frozenset()
-) -> dict:
-    """Everything the settings page of a package with ``bridge`` draws: the groups with their slots, what is bound, what each entity says right now,
-    which interfaces another plugin holds. ``typed`` = rows as typed after a refused save (shown instead of the saved ones, without a reading)."""
-    held = claims.owners(conn, addon["vehicle_id"])
-    bound = typed if typed is not None else bindings(conn, addon["id"])
-    shown = offered(addon["m"])
-    car = conn.execute("SELECT fuel_type, fuel2_type, energy_locked FROM vehicles WHERE id = ?", (addon["vehicle_id"],)).fetchone()
-    groups = []
-    for group in cat.groups({s.group for s in shown}):
-        slots = []
-        for slot in group["slots"]:
-            if slot not in shown or not relevant(slot, car, bound):
-                continue
-            owner = held.get(slot.field)
-            entry = {
-                "key": slot.key,
-                "kind": slot.kind,
-                "unit": slot.unit,
-                "label": t(f"hab.slot.{slot.key}"),
-                "help": t(f"hab.help.{slot.key}") if t.has(f"hab.help.{slot.key}") else "",
-                "units": UNIT_CHOICES.get(slot.unit, ()),
-                "taken": owner["name"] if owner and owner["pk"] != addon["id"] else "",
-                "flag": slot.kind in ("bool", "closure", "warning"),
-                "command": slot.kind == "command",
-                "state": slot.kind == "state",
-                "states": connectors.CHARGE_STATES if slot.kind == "state" else (),
-                "fault": slot.kind == "fault",
-                "number": slot.kind in ("number", "tyre", "coord"),
-                "list": slot.kind in cat.LIST_KINDS,
-                "names": cat.CLOSURE_NAMES.get(slot.key, ()),
-                "count": 0,
-            }
-            if slot.kind in cat.LIST_KINDS:
-                rows = []
-                for key, binding in bound.items():
-                    found, name = split(key)
-                    if found is slot:
-                        rows.append(_row(slot, name if typed is None else binding.get("name", ""), binding, states, t, typed is None))
-                entry["rows"] = rows
-                entry["spare"] = min(2, cat.MAX_ROWS - len(rows))
-                entry["count"] = sum(1 for r in rows if r["entity"])
-                entry["on"] = bool(rows)
-            else:
-                binding = bound.get(slot.key)
-                entry["row"] = _row(slot, "", binding, states, t, typed is None) if binding else _empty_row()
-                if slot.key == "position" and binding and typed is None:
-                    entry["row"]["trip"] = trip_status(conn, addon, bound, states, t)
-                entry["count"] = 1 if binding and binding["entity"] else 0
-                entry["on"] = (
-                    binding is not None
-                )  # (an entity is there = switched on; the rule that was always true, now shown as a switch)
-            slots.append(entry)
-        if not slots:  # a group the energy of the car has no use for (the wallbox of a diesel): not drawn at all
-            continue
-        count = sum(s["count"] for s in slots)
-        groups.append(
-            {
-                "id": group["id"],
-                "icon": group["icon"],
-                "name": t(_group_key(group["id"], car)),
-                "slots": slots,
-                "bound": count,
-                "total": len(slots),
-                "err": any(s["key"] in err_slots for s in slots),
-            }
-        )
-    anything = any(g["bound"] for g in groups)
-    for n, g in enumerate(groups):
-        g["open"] = bool(g["bound"] or g["err"] or (n == 0 and not anything))
-    every = next((f for f in addon["m"].get("settings", []) if f["key"] == "every"), None)
-    return {
-        "groups": groups,
-        "ha": states is not None,
-        "every": every,
-        "every_now": str((addon.get("vals") or {}).get("every") or (every or {}).get("default") or ""),
-        "bound": sum(g["bound"] for g in groups),
-        "live": live(),
-        "seconds": interval(addon),
-    }
-
-
 def trip_status(conn, addon: dict, bound: dict, states: dict[str, dict] | None, t) -> dict | None:
     """The line under the tracker row: are the drives of this car being recorded, and if not, what is in the way (the questions people ask: the option is off - it is by
     default -, the page of the trips is off, the ignition entity says off while the car moves, the tracker reports too rarely). None without a tracker."""
@@ -2044,33 +1974,4 @@ def trip_status(conn, addon: dict, bound: dict, states: dict[str, dict] | None, 
     return {
         "level": "ok",
         "text": t("hab.trip.ok", ago=linkmap_ui.ago(seen["at"].isoformat(timespec="seconds"), t), points=points, trips=made),
-    }
-
-
-def _empty_row() -> dict:
-    return {
-        "entity": "",
-        "name": "",
-        "opts": {},
-        "words": {},
-        "yes": "",
-        "friendly": "",
-        "status": {"level": "idle", "text": "", "from": ""},
-    }
-
-
-def _row(slot: cat.Slot, name: str, binding: dict | None, states: dict[str, dict] | None, t, live: bool = True) -> dict:
-    opts = binding["options"] if binding else {}
-    entity = binding["entity"] if binding else ""
-    state = (states or {}).get(entity) or {}
-    yes = opts.get("yes", "")
-    words = opts.get("words") if isinstance(opts.get("words"), dict) else {}
-    return {
-        "entity": entity,
-        "name": name,
-        "opts": opts,
-        "words": {n: (", ".join(w) if isinstance(w, list) else str(w)) for n, w in words.items()},
-        "yes": ", ".join(yes) if isinstance(yes, list) else str(yes),
-        "friendly": str((state.get("attributes") or {}).get("friendly_name") or ""),
-        "status": describe(slot, read(slot, entity, opts, states, name), t) if entity and live else _empty_row()["status"],
     }

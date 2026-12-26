@@ -108,6 +108,9 @@ def test_a_data_point_without_a_value_is_not_kept(client):
         assert cleanup.empty_points(conn) == 1  # what an older version left
 
 
+SCRIPT = (db.SCHEMA_DIR / "migrations_113.sql").read_text(encoding="utf-8")
+
+
 def test_the_log_page_counts_the_lines_and_sets_how_many_are_kept(client):
     vid = create_vehicle(client)
     with db.tx() as conn:
@@ -117,7 +120,7 @@ def test_the_log_page_counts_the_lines_and_sets_how_many_are_kept(client):
     assert 'name="lines"' in client.get("/settings/car").text  # chosen under Settings, Car
     assert client.post(f"/v/{vid}/log/limits", data={"lines": "200", "days": "30"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
-        assert (connectors.log_keep(conn), connectors.log_days(conn)) == (200, 30)
+        assert (connectors.log_keep(conn, vid), connectors.log_days(conn, vid)) == (200, 30)
 
 
 def test_the_raw_signals_of_the_car_are_downloaded_and_cleared_alone(client):
@@ -131,3 +134,33 @@ def test_the_raw_signals_of_the_car_are_downloaded_and_cleared_alone(client):
     assert client.post(f"/v/{vid}/log/signals/clear", follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert connectors.read_signals(conn, vid) == {} and conn.execute("SELECT COUNT(*) FROM vehicle_logs").fetchone()[0] == 1
+
+
+def test_the_limits_of_the_log_are_per_car(client):
+    one, two = create_vehicle(client, "One Car"), create_vehicle(client, "Two Car")
+    with db.tx() as conn:
+        for vid in (one, two):
+            for n in range(250):
+                connectors.write_logs(conn, vid, "plugin-a", [("2026-11-24T10:00:00+00:00", "info", "a", f"line {n}")])
+    assert client.post(f"/v/{one}/log/limits", data={"lines": "200", "days": "1"}, follow_redirects=False).status_code == 303
+    with db.tx() as conn:
+        assert (connectors.log_keep(conn, one), connectors.log_days(conn, one)) == (200, 1)
+        assert (connectors.log_keep(conn, two), connectors.log_days(conn, two)) == (1000, 7)
+        count = "SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ?"
+        assert [conn.execute(count, (v,)).fetchone()[0] for v in (one, two)] == [200, 250]  # only the car that asked was cut down
+
+
+def test_every_car_that_is_there_takes_over_what_was_set_for_all_cars(client, monkeypatch):
+    one, two = create_vehicle(client, "One Car"), create_vehicle(client, "Two Car")
+    with db.tx() as conn:
+        db.set_setting(conn, "logs.max_lines", "500")  # as an older version left it
+        db.set_setting(conn, "logs.days", "30")
+        db.set_setting(conn, f"loglines.{two}", "2000")  # (a car that has its own already keeps it)
+        conn.execute(f"PRAGMA user_version = {db.MIGRATIONS.index(SCRIPT)}")
+    monkeypatch.setattr(
+        db, "MIGRATIONS", db.MIGRATIONS[: db.MIGRATIONS.index(SCRIPT) + 1]
+    )  # this script alone: a later one that adds a column cannot run twice
+    db.migrate()
+    with db.tx() as conn:
+        assert [(connectors.log_keep(conn, v), connectors.log_days(conn, v)) for v in (one, two)] == [(500, 30), (2000, 30)]
+        assert conn.execute("SELECT COUNT(*) FROM settings WHERE key IN ('logs.max_lines', 'logs.days')").fetchone()[0] == 0

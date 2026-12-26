@@ -461,3 +461,28 @@ def test_moved_rows_of_two_lists_drawn_as_one_and_the_marks_of_positions_come_ba
         marks = [r["trip_id"] for r in conn.execute("SELECT trip_id FROM vehicle_track WHERE vehicle_id = ? ORDER BY ts", (new,))]
     assert json.loads(back) == stored
     assert marks == [None, 0, -1, number]
+
+
+def test_the_log_limits_of_a_car_come_back_with_it(client):
+    vid = _car(client, "Log Limits")["id"]
+    assert client.post(f"/v/{vid}/log/limits", data={"lines": "2000", "days": "30"}, follow_redirects=False).status_code == 303
+    with db.tx() as conn:
+        data = vehiclebackup.export(conn, vid)
+    assert _restore(client, data).status_code == 303
+    with db.tx() as conn:
+        copy = conn.execute("SELECT id FROM vehicles WHERE id != ?", (vid,)).fetchone()["id"]
+        assert (connectors.log_keep(conn, copy), connectors.log_days(conn, copy)) == (2000, 30)
+
+
+def test_the_end_day_of_a_trip_comes_back_from_a_backup(client):
+    car = _car(client)
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO trips(vehicle_id, date, start_time, end_time, end_date, start_place, end_place) VALUES(?, '2026-03-01', '10:00', '18:00', '2026-03-03', 'A', 'B')",
+            (car["id"],),
+        )
+        data = vehiclebackup.export(conn, car["id"])
+    assert _restore(client, data).status_code == 303
+    with db.tx() as conn:
+        rows = conn.execute("SELECT end_date FROM trips WHERE vehicle_id != ?", (car["id"],)).fetchall()
+    assert [r["end_date"] for r in rows] == ["2026-03-03"]

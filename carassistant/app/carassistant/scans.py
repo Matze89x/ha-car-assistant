@@ -281,27 +281,41 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
 
 def _remember(conn: sqlite3.Connection, vehicle_id: int, ts: str, units: list[dict]) -> None:
     """A fault the scan before had and this one no longer has is WRITTEN DOWN (``past``), so the history of a control unit stays when the old scans are gone
-    (only the last ``KEEP`` are kept) and when the fault comes back. A unit that did not answer says nothing; a late report changes nothing."""
+    (only the last ``KEEP`` are kept) and when the fault comes back. A unit that did not answer says nothing; a late report changes nothing. The first reading
+    of a unit after a clearing was sent to it (``note_clearing``): what is gone from its memory - also what it only kept there - was resolved by it
+    (``cleared``)."""
     kept = read(conn, vehicle_id, KEEP)
     if kept and kept[0]["ts"] >= ts:
         return
+    pending = cleared(conn, vehicle_id)
+    open_notes = len(pending)
     for newer in units:
+        resolved = not newer.get("kept") and pending.pop(newer["id"], None) is not None  # (read again: the note has done its work)
         before = next(((s["ts"], u) for s in kept for u in s["units"] if u["id"] == newer["id"]), None)
         if before is None:
             continue
         was, unit = before
-        there = {c["code"] for c in newer["codes"] if is_current(c)}
-        nums = {c["num"] for c in newer["codes"] if is_current(c) and c.get("num")}  # (the list of the car may rename a number)
+        was = (
+            unit.get("read_ts") or was
+        )  # (a unit a partial report did not read carries an older reading: that is the one that had the fault)
+        counts = (lambda c: True) if resolved else is_current  # (after a clearing "still in memory" is still there)
+        there = {c["code"] for c in newer["codes"] if counts(c)}
+        nums = {c["num"] for c in newer["codes"] if counts(c) and c.get("num")}  # (the list of the car may rename a number)
         for c in unit["codes"]:
-            if not is_current(c) or c["code"] in there or c.get("num") in nums:
+            if not counts(c) or c["code"] in there or c.get("num") in nums:
                 continue
             key = (vehicle_id, unit["id"], c["code"], was)
-            if conn.execute("SELECT 1 FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts = ?", key).fetchone():
+            if conn.execute("SELECT 1 FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts >= ?", key).fetchone():
                 continue  # (marked done or deleted already)
+            _one_of_each(
+                conn, vehicle_id, unit["id"], c["code"], was, ("past", "cleared", "gone")
+            )  # (what a person marked stays: it covers its scan)
             conn.execute(
-                "INSERT INTO done_codes(vehicle_id, unit_id, code, unit_name, text, scan_ts, done_at, kind) VALUES(?,?,?,?,?,?,?,'past')",
-                (*key[:3], unit.get("name") or "", c.get("text") or "", was, ts),
+                "INSERT INTO done_codes(vehicle_id, unit_id, code, unit_name, text, scan_ts, done_at, kind) VALUES(?,?,?,?,?,?,?,?)",
+                (*key[:3], unit.get("name") or "", c.get("text") or "", was, ts, "cleared" if resolved else "past"),
             )
+    if len(pending) != open_notes:
+        _keep_cleared(conn, vehicle_id, pending)
 
 
 def _carry_over(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) -> list[dict]:
@@ -448,10 +462,17 @@ def mark_done(conn: sqlite3.Connection, vehicle_id: int, unit_id: str, code: str
     if got is None:
         return False
     scan, unit, c = got
-    if Aside(conn, vehicle_id).done.get((unit_id, code)) != scan["ts"]:  # (pressed twice: one entry)
+    # (pressed on an earlier scan when the fault has gone since: the entry is about the LAST time it was there, so it is the one the archive shows)
+    gone_at = conn.execute(
+        "SELECT MAX(scan_ts) FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND kind IN ('past', 'cleared')",
+        (vehicle_id, unit_id, code),
+    ).fetchone()[0]
+    about = max(scan["ts"], gone_at or "")
+    if Aside(conn, vehicle_id).done.get((unit_id, code)) != about:  # (pressed twice: one entry)
+        _one_of_each(conn, vehicle_id, unit_id, code, about, ("done", "hushed", "past", "cleared", "gone"))
         conn.execute(
             "INSERT INTO done_codes(vehicle_id, unit_id, code, unit_name, text, scan_ts, done_at) VALUES(?,?,?,?,?,?,?)",
-            (vehicle_id, unit_id, code, unit.get("name") or "", c.get("text") or "", scan["ts"], _now()),
+            (vehicle_id, unit_id, code, unit.get("name") or "", c.get("text") or "", about, _now()),
         )
     return True
 
@@ -461,12 +482,17 @@ def undo_done(conn: sqlite3.Connection, vehicle_id: int, entry_id: int) -> None:
 
 
 def delete_entry(conn: sqlite3.Connection, vehicle_id: int, what: str, unit_id: str, code: str, entry_id: int = 0, ts: str = "") -> None:
-    """Delete ONE row of the list *Done / Hidden*. ``done``: the entry goes, the code stays dealt with. ``gone`` / ``stored``: a row the app made from the scans
-    does not come back. ``hidden``: the code is no longer hidden - it counts again."""
+    """Delete ONE row of the list *Done / Hidden*. ``done``: the entry goes, the code stays dealt with. ``gone`` / ``cleared`` / ``stored``: a row the app made
+    from the scans does not come back. ``hidden``: the code is no longer hidden - it counts again."""
     if what == "hidden":
         unhide(conn, vehicle_id, unit_id, code)
     elif what == "done":
         conn.execute("UPDATE done_codes SET kind = 'hushed' WHERE vehicle_id = ? AND id = ? AND kind = 'done'", (vehicle_id, entry_id))
+    elif what == "cleared":
+        conn.execute(
+            "UPDATE done_codes SET kind = 'gone' WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts = ? AND kind = 'cleared'",
+            (vehicle_id, unit_id, code, ts[:32]),
+        )
     elif what in ("gone", "stored") and UNIT_ID.fullmatch(unit_id) and CODE.fullmatch(code):
         if (
             what == "gone"
@@ -482,35 +508,35 @@ def delete_entry(conn: sqlite3.Connection, vehicle_id: int, what: str, unit_id: 
         )
 
 
-def aside_rows(scans: list[dict], shown: int, aside: Aside) -> dict[str, list[dict]]:
-    """The list *Done / Hidden* of every control unit, one row per thing and nothing merged: what a person marked done (``done``, newest first), what a later
-    scan no longer had (``gone``, one row each time), what is hidden for good (``hidden``, every code once) and what the unit of the shown scan only keeps in
-    its memory (``stored``). ``scans``: all kept ones, newest first; ``shown``: the index of the one on the page."""
-    out: dict[str, list[dict]] = {}
-
-    def add(kind: str, unit_id: str, code: str, unit_name: str, text: str, ts: str, entry: int = 0) -> None:
-        out.setdefault(unit_id, []).append(
-            {"kind": kind, "unit_id": unit_id, "unit_name": unit_name, "code": code, "text": text, "ts": ts, "id": entry}
-        )
-
-    open_ts = {
-        (u["id"], c["code"]): u.get("read_ts") or scans[shown]["ts"]
-        for u in (scans[shown]["units"] if scans else [])
-        for c in u["codes"]
-        if is_current(c)
+def aside_rows(
+    scans: list[dict], shown: int, aside: Aside, listed: set[tuple[str, str]]
+) -> tuple[dict[str, list[dict]], set[tuple[str, str]]]:
+    """The ARCHIVE (*Done / Hidden*) of every control unit, and which listed faults came back out of it. ONE row for each fault that is not listed, saying what
+    happened to it LAST: marked done by the person (``done``), deleted from the car (``cleared``), no longer read (``gone``) or hidden for good (``hidden``).
+    It is no history: a fault that is read again stands in the list and nowhere else - also one the person had marked done - and is named in the second answer
+    (``back``). ``scans``: all kept ones, newest first; ``shown``: the index of the one on the page; ``listed``: ``(unit, code)`` of what the page lists in the
+    units. (What a unit only keeps in its memory stands with its faults, not here: ``view``.)"""
+    read_at = {
+        (u["id"], c["code"]): u.get("read_ts") or scans[shown]["ts"] for u in (scans[shown]["units"] if scans else []) for c in u["codes"]
     }
+    # (unit, code) -> ((the reading it is about, how much it says, when it was noted), the row - None: the person removed it from the archive)
+    last: dict[tuple[str, str], tuple[tuple[str, int, str], dict | None]] = {}
+
+    def offer(order: tuple[str, int, str], kind: str | None, unit_id: str, code: str, unit_name="", text="", ts="", entry=0) -> None:
+        key = (unit_id, code)
+        if key not in last or order > last[key][0]:
+            row = {"kind": kind, "unit_id": unit_id, "unit_name": unit_name, "code": code, "text": text, "ts": ts, "id": entry}
+            last[key] = (order, row if kind else None)
+
     for r in aside.entries:
-        if r["kind"] == "done":  # (history stays, also when the code is hidden or back again)
-            add("done", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
-            key = (r["unit_id"], r["code"])
-            out[key[0]][-1]["undo"] = (
-                key in open_ts and key not in aside.hidden and aside.done.get(key) == r["scan_ts"] and open_ts[key] <= r["scan_ts"]
-            )
-        elif r["kind"] == "past":  # (no longer there, written down when the newer scan came)
-            add("gone", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
-            out[r["unit_id"]][-1]["from_ts"] = r["scan_ts"]
-    marked = {(r["unit_id"], r["code"], r["scan_ts"]) for r in aside.entries if r["kind"] != "stored"}
-    ends = {(r["unit_id"], r["code"], r["done_at"]) for r in aside.entries if r["kind"] in ("past", "gone")}
+        unit_id, code, about = r["unit_id"], r["code"], r["scan_ts"]
+        if r["kind"] in ("gone", "hushed"):
+            offer((about, 3, r["done_at"]), None, unit_id, code)
+        elif r["kind"] == "done":
+            offer((about, 2, r["done_at"]), "done", unit_id, code, r["unit_name"], r["text"], r["done_at"], r["id"])
+        elif r["kind"] in ("past", "cleared"):  # (gone, written down when the newer scan came)
+            kind = "gone" if r["kind"] == "past" else "cleared"
+            offer((about, 1, r["done_at"]), kind, unit_id, code, r["unit_name"], r["text"], r["done_at"], r["id"])
     later: dict[
         str, dict
     ] = {}  # unit id -> the next newer scan in which it answered (a unit that did not answer says nothing: its codes are not gone)
@@ -522,36 +548,80 @@ def aside_rows(scans: list[dict], shown: int, aside: Aside) -> dict[str, list[di
                 continue
             there = _keys(newer)
             for c in unit["codes"]:
-                key = (unit["id"], c["code"])
-                if not is_current(c) or key in there or key in aside.hidden or (*key, older["ts"]) in marked or (*key, newer["ts"]) in ends:
-                    continue
-                add("gone", *key, unit.get("name") or "", c.get("text") or "", newer["ts"])
-                out[unit["id"]][-1]["from_ts"] = older["ts"]
+                if is_current(c) and (unit["id"], c["code"]) not in there:
+                    offer(
+                        (unit.get("read_ts") or older["ts"], 0, newer["ts"]),
+                        "gone",
+                        unit["id"],
+                        c["code"],
+                        unit.get("name") or "",
+                        c.get("text") or "",
+                        newer["ts"],
+                    )
+
+    seen: dict[tuple[str, str], str] = {}  # (unit, code) -> the newest reading that had it as a fault
+    for scan in scans:
+        for unit in scan["units"]:
+            for c in unit["codes"]:
+                if is_current(c):
+                    key = (unit["id"], c["code"])
+                    seen[key] = max(seen.get(key, ""), unit.get("read_ts") or scan["ts"])
+    out: dict[str, list[dict]] = {}
+    back: set[tuple[str, str]] = set()
+    for key, ((about, _rank, _noted), row) in last.items():
+        if row is None or key in aside.hidden:
+            continue
+        if key in listed:
+            if about < read_at.get(key, ""):
+                back.add(key)
+            continue
+        if about < seen.get(key, ""):
+            continue  # (read again after that and its unit not heard of since: the row would not say what happened last)
+        if row["kind"] in ("gone", "cleared"):
+            row["from_ts"] = about
+        elif row["kind"] == "done":
+            row["undo"] = key in read_at and aside.done.get(key) == about and read_at[key] <= about
+        out.setdefault(key[0], []).append(row)
     for rows in out.values():
         rows.sort(key=lambda r: r["ts"], reverse=True)
-        del rows[DONE_MAX:]  # (only the history is cut: a hidden code always keeps its row, else it could not be shown again)
+        del rows[DONE_MAX:]  # (a hidden code always keeps its row, else it could not be shown again)
     for (unit_id, code), r in aside.hidden.items():
-        add("hidden", unit_id, code, r["unit_name"], r["text"], r["hidden_at"])
-    active: dict[
-        tuple[str, str], str
-    ] = {}  # the newest scan that had the code as a fault: a deletion of its memory row older than that is over
+        out.setdefault(unit_id, []).append(
+            {
+                "kind": "hidden",
+                "unit_id": unit_id,
+                "unit_name": r["unit_name"],
+                "code": code,
+                "text": r["text"],
+                "ts": r["hidden_at"],
+                "id": 0,
+            }
+        )
+    return out, back
+
+
+def _one_of_each(conn: sqlite3.Connection, vehicle_id: int, unit_id: str, code: str, about: str, kinds: tuple[str, ...]) -> None:
+    """The archive keeps what happened LAST to a fault: a new row takes the place of the older ones (of ``kinds``) of the same code - no history is collected."""
+    conn.execute(
+        f"DELETE FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts < ? AND kind IN ({','.join('?' * len(kinds))})",
+        (vehicle_id, unit_id, code, about, *kinds),
+    )
+
+
+def _deleted_memory(scans: list[dict], aside: Aside) -> set[tuple[str, str]]:
+    """``(unit, code)`` of the entries a unit only keeps in its memory whose row a person has removed (``stored`` in ``done_codes``): they stay away until the
+    code was a fault again."""
+    active: dict[tuple[str, str], str] = {}  # the newest scan that had the code as a fault: a removal older than that is over
     for scan in scans:
         for unit in scan["units"]:
             for c in unit["codes"]:
                 if is_current(c):
                     active.setdefault((unit["id"], c["code"]), scan["ts"])
-    deleted = {
+    return {
         (r["unit_id"], r["code"])
         for r in aside.entries
         if r["kind"] == "stored" and active.get((r["unit_id"], r["code"]), "") <= r["scan_ts"]
     }
-    for unit in scans[shown]["units"] if scans else ():
-        for c in unit["codes"]:
-            key = (unit["id"], c["code"])
-            if not is_current(c) and key not in aside.hidden and key not in deleted:
-                add("stored", *key, unit.get("name") or "", c.get("text") or "", scans[shown]["ts"])
-                out[unit["id"]][-1]["from_ts"] = scans[shown]["ts"]
-    return out
 
 
 FRESH_HOURS = 48  # a scan older than this is no news any more (a person who switches the message on later, an app that was off)
@@ -608,8 +678,9 @@ def family(code: str) -> str | None:
 
 
 def is_current(code: dict) -> bool:
-    """Is the fault there now? Every code is, except one the control unit only keeps in its memory (status ``stored``): that one belongs to the archive of its
-    unit, so that the list of a unit shows what is wrong NOW. A code without a status counts as there - nothing says it is not."""
+    """Is the fault there now? Every code is, except one the control unit only keeps in its memory (status ``stored``): the page lists that one below the faults
+    of its unit, marked, and it counts nowhere as a fault (no alarm, no dot on the tab, not in ``n_open``). A code without a status counts as there - nothing
+    says it is not."""
     return code.get("status") != "stored"
 
 
@@ -766,6 +837,40 @@ def unanswered(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
     return None if answered(conn, vehicle_id, note) else note
 
 
+CLEARED = (
+    "scan.cleared"  # per car (settings): ``{unit: time the clearing was sent}`` - until that control unit is read again (``note_clearing``)
+)
+CLEARED_DAYS = 7  # a unit not read again after this long: the note is dropped
+
+
+def cleared(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict[str, str]:
+    """The control units a clearing was sent to that have not been read since: ``{unit id: when it was sent}``."""
+    try:
+        got = json.loads(db.get_setting(conn, f"{CLEARED}.{vehicle_id}", "") or "{}")
+        limit = (now or datetime.now(UTC)) - timedelta(days=CLEARED_DAYS)
+        return {unit: at for unit, at in got.items() if _when(at) > limit}
+    except (ValueError, TypeError, AttributeError):
+        return {}
+
+
+def _keep_cleared(conn: sqlite3.Connection, vehicle_id: int, notes: dict[str, str]) -> None:
+    db.set_setting(conn, f"{CLEARED}.{vehicle_id}", json.dumps(notes, separators=(",", ":")) if notes else None)
+
+
+def note_clearing(conn: sqlite3.Connection, vehicle_id: int, units: list[str], now: datetime) -> dict[str, str]:
+    """A clearing is about to be sent to these control units. Until one is read again the page says so (its old state is not shown as news), and what that
+    reading no longer has is filed as resolved by the clearing (``_remember``). Returns the notes as they were, for ``forget_clearing``."""
+    before = cleared(conn, vehicle_id, now)
+    _keep_cleared(conn, vehicle_id, {**before, **dict.fromkeys(units, now.isoformat(timespec="seconds"))})
+    return before
+
+
+def forget_clearing(conn: sqlite3.Connection, vehicle_id: int, units: list[str], before: dict[str, str]) -> None:
+    """The plugin did not take the clearing on: these units are as before."""
+    notes = {unit: at for unit, at in cleared(conn, vehicle_id).items() if unit not in units}
+    _keep_cleared(conn, vehicle_id, {**notes, **{unit: before[unit] for unit in units if unit in before}})
+
+
 WITHDRAWN = "scan.withdrawn"  # per car (settings): ``{"for": <the time of the request>, "reason"}`` - the plugin gave the open request back (``withdraw``)
 CLEAR_WAIT_HOURS = 6  # a clearing nothing came back for after this long is "not confirmed - read again" (the plugin may be gone, the car off, the order lost)
 WITHDRAW_WORDS = {
@@ -787,6 +892,8 @@ def withdraw(conn: sqlite3.Connection, vehicle_id: int, what: object, reason: ob
     if answered(conn, vehicle_id, note):
         return False  # (a scan came after the request: that is the result)
     why = _text(reason, 120) if isinstance(reason, str) else ""
+    if note["kind"] == "clear":  # (nothing was cleared: the units of this request are as before)
+        _keep_cleared(conn, vehicle_id, {unit: at for unit, at in cleared(conn, vehicle_id, now).items() if at != note["ts"]})
     db.set_setting(
         conn, f"{WITHDRAWN}.{vehicle_id}", json.dumps({"for": note["ts"], "reason": why}, ensure_ascii=False, separators=(",", ":"))
     )
@@ -1118,8 +1225,9 @@ def tab_phase(
 
 def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None) -> dict | None:
     """What the Security page shows: the chosen scan (the newest when none is chosen) with the faults that are there now, every one marked *new* or *still there*
-    against the scan before, the ones that are *gone* since then, per control unit its *archive* (what it keeps in memory without the fault being there, and
-    what it reported before and does not now) and the list of the scans. ``None`` while no scan was ever delivered."""
+    against the scan before, the ones that are *gone* since then, per control unit what it only keeps in memory without the fault being there (``stored``,
+    listed below its faults, counted nowhere as a fault) and its *archive* (one row for each fault that is not there now, ``aside_rows``), and
+    the list of the scans. ``None`` while no scan was ever delivered."""
     aside = Aside(conn, vehicle_id)
     raw = read(conn, vehicle_id, KEEP)
     scans = [aside.strip(s) for s in raw]
@@ -1129,27 +1237,52 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
     scan, before = scans[i], (scans[i + 1] if i + 1 < len(scans) else None)
     old = _keys(before) if before else set()
     counted = {u["id"]: len(u["codes"]) for u in raw[i]["units"]}  # (all of them: clearing a unit clears the hidden ones too)
-    aside_of = aside_rows(raw, i, aside)
+    pending = cleared(
+        conn, vehicle_id
+    )  # (the units a clearing was sent to and that were not read again: only the newest scan says something about them)
     units: list[dict] = []
     listed = faultcatalog.lookup(
         conn, vehicle_id, {(u["id"], c["num"]) for u in scan["units"] for c in u["codes"] if c.get("num")}
     )  # (the fault texts the plugin of the car delivered: they come first)
     info = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vehicle_id,)).fetchone() if listed else None
+    removed = _deleted_memory(raw, aside)
+
+    def row(unit_id: str, c: dict, change: str | None) -> dict:
+        status = c.get("status") or ""
+        return {
+            **c,
+            "status": status,
+            "tone": TONE.get(status, ""),
+            "family": family(c["code"]),
+            **({"listed": listed[(unit_id, c["num"])]} if (unit_id, c.get("num")) in listed else {}),
+            "change": change,
+        }
+
     for unit in scan["units"]:
-        codes = []
-        for c in sorted((c for c in unit["codes"] if is_current(c)), key=lambda c: (ORDER.get(c.get("status") or "", 9), c["code"])):
-            status = c.get("status") or ""
-            codes.append(
-                {
-                    **c,
-                    "status": status,
-                    "tone": TONE.get(status, ""),
-                    "family": family(c["code"]),
-                    **({"listed": listed[(unit["id"], c["num"])]} if (unit["id"], c.get("num")) in listed else {}),
-                    "change": None if before is None else ("same" if (unit["id"], c["code"]) in old else "new"),
-                }
-            )
-        units.append({**unit, "codes": codes, "n_all": counted.get(unit["id"], 0), "aside": aside_of.get(unit["id"], [])})
+        codes = [
+            row(unit["id"], c, None if before is None else ("same" if (unit["id"], c["code"]) in old else "new"))
+            for c in sorted((c for c in unit["codes"] if is_current(c)), key=lambda c: (ORDER.get(c.get("status") or "", 9), c["code"]))
+        ]
+        read_at = unit.get("read_ts") or scan["ts"]
+        stored = [
+            {**row(unit["id"], c, None), "archived": True}
+            for c in sorted(unit["codes"], key=lambda c: c["code"])
+            if not is_current(c) and not aside.covers(unit["id"], c["code"], read_at) and (unit["id"], c["code"]) not in removed
+        ]
+        units.append(
+            {
+                **unit,
+                "codes": codes,
+                "stored": stored,
+                "n_all": counted.get(unit["id"], 0),
+                "cleared_at": pending.get(unit["id"]) if i == 0 else None,
+            }
+        )
+    aside_of, back = aside_rows(raw, i, aside, {(u["id"], c["code"]) for u in units for c in (*u["codes"], *u["stored"])})
+    for u in units:
+        u["aside"] = aside_of.get(u["id"], [])
+        for c in u["codes"]:
+            c["back"] = (u["id"], c["code"]) in back  # (it was done, deleted or gone and is read again)
     now = _keys(scan)
     names = {u["id"]: u.get("name") or "" for u in before["units"]} if before else {}
     gone = (
@@ -1167,12 +1300,13 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
         "tone": tone(n_now, _worst(scan["units"])),
         "before": {"id": before["id"], "ts": before["ts"]} if before else None,
         "new": sum(1 for u in units for c in u["codes"] if c["change"] == "new"),
+        "cleared": i == 0 and any(u["cleared_at"] for u in units),
         "same": sum(1 for u in units for c in u["codes"] if c["change"] == "same"),
         "gone": gone,
         "others": [
             r for unit_id, rows in aside_of.items() if unit_id not in {u["id"] for u in units} for r in rows
         ],  # (units that did not answer)
-        "all": [r for rows in aside_of.values() for r in rows],  # (the whole history, for a page without control units)
+        "all": [r for rows in aside_of.values() for r in rows],  # (the whole archive, for a page without control units)
         "list": [
             {
                 "id": s["id"],
@@ -1348,7 +1482,7 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
         for row in unit.get("aside") or ():
             _aside_word(row, t, lang)
         unit["facts"] = _unit_facts(unit.get("info") or {}, t)
-        for c in unit["codes"]:
+        for c in (*unit["codes"], *unit["stored"]):
             c["unit_id"] = unit["id"]
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
@@ -1371,6 +1505,8 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["origin_badge"] = t(f"fc.src.{origin}") if origin == "plugin" else ""
             c["more"] = explain(known, t, fnum) if known else None
             c["badge"] = t(f"vm.st.{c['status']}") if c["status"] else ""  # (a code without a status says nothing about itself: no badge)
+            if not is_current(c):
+                c["badge"] = t("scan.k_stored")  # (it stands among the faults: the row says at once that it is none now)
             c["new"] = c["change"] == "new"  # (a chip *New* beside the state)
             facts = []
             if c["change"]:
@@ -1386,6 +1522,6 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
         (_label(k, t), _shown(k, val, u, fnum)) for k, val in (v["scan"].get("values") or {}).items() if KNOWN_VALUES.get(k) != "speed"
     ]  # (a car is scanned standing still: its speed says nothing)
     v["explained"] = any(
-        c["more"] for unit in v["scan"]["units"] for c in unit["codes"]
+        c["more"] for unit in v["scan"]["units"] for c in (*unit["codes"], *unit["stored"])
     )  # the page adds ONE hint (not a repair manual) when it explained a code
     return v

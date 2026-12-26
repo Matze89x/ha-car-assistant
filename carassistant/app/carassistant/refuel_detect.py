@@ -11,7 +11,6 @@ trips have been driven since (or three days have passed) - the entry stays and c
 
 from __future__ import annotations
 
-import logging
 import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -19,7 +18,6 @@ from datetime import UTC, datetime, timedelta
 from . import summary
 from .energy import tank_kind
 
-log = logging.getLogger(__name__)
 STEP_MINUTES = 10  # a tank that fills in several small steps counts as one refuel when the steps follow each other within this time
 _floor: dict[int, tuple[float, datetime]] = {}  # per vehicle: the lowest level of the current rise and when it last changed
 JUMP_PCT = 15.0  # percentage points of the tank between two readings that count as a refuel

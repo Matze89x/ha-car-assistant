@@ -172,7 +172,7 @@ def test_the_arrow_opens_and_closes_a_row_and_another_channel_and_back_loses_not
     )
     # the one window distance between the last row and the button below it
     gap = "document.querySelector('[data-hb-add]').getBoundingClientRect().top - document.querySelector('[data-hb-rows]').getBoundingClientRect().bottom"
-    assert round(b.run(gap)) == 14
+    assert round(b.run(gap)) == 10
     arrow = "[data-hb-row=odometer_km] .it-more"
     click(b, arrow)
     b.wait_for("document.querySelector('[data-hb-row=odometer_km].is-open')", seconds=5)

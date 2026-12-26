@@ -13,18 +13,24 @@
   {% if place %}<button type="button" class="icon-btn" data-map-act="car" aria-label="{{ _('loc.pin') }}" title="{{ _('loc.pin') }}">{{ icon('car', 18) }}<span class="lbl">{{ _('loc.pin') }}</span></button>{% endif %}
   <button type="button" class="icon-btn" data-map-act="theme" aria-label="{{ _('map.dark') }}" title="{{ _('map.dark') }}"><span class="mt-moon">{{ icon('weather-night', 18) }}</span><span class="mt-sun">{{ icon('white-balance-sunny', 18) }}</span><span class="lbl">{{ _('map.dark') }}</span></button>
 {% endcall %}
-<div class="map-stage" id="mapstage" data-tiles="{{ base }}/tiles" data-car="{{ base }}/v/{{ v.slug or v.id }}/map/car.json" data-search="{{ base }}/v/{{ v.slug or v.id }}/map/search" data-send="{{ base }}/v/{{ v.slug or v.id }}/map/send"
+<div class="map-stage" id="mapstage" data-tiles="{{ base }}/tiles" data-car="{{ base }}/v/{{ v.slug or v.id }}/map/car.json" data-search="{{ base }}/v/{{ v.slug or v.id }}/map/search" data-send="{{ base }}/v/{{ v.slug or v.id }}/map/send" data-places="{{ base }}/v/{{ v.slug or v.id }}/map/places.json" data-suggest="{{ base }}/v/{{ v.slug or v.id }}/map/suggest"
   {% if place %}data-lat="{{ place.lat }}" data-lon="{{ place.lon }}" data-car-title="{{ place.title }}"{% endif %}
   data-first="{{ provider_first }}" data-providers='{{ providers|tojson }}'
   data-light="{{ _('map.light') }}" data-dark="{{ _('map.dark') }}"
   data-t-hint="{{ _('map.hint') }}" data-t-pin="{{ _('map.pin') }}" data-t-car="{{ _('loc.pin') }}" data-t-searching="{{ _('map.searching') }}" data-t-none="{{ _('map.no_result') }}" data-t-err="{{ _('map.search_err') }}"
-  data-t-search-at="{{ _('map.search_at') }}" data-t-sent="{{ _('map.sent') }}" data-t-send-err="{{ _('map.send_err') }}" data-t-nogeo="{{ _('map.nogeo') }}" data-t-denied="{{ _('map.geo_denied') }}">
+  data-t-search-at="{{ _('map.search_at') }}" data-t-sent="{{ _('map.sent') }}" data-t-send-err="{{ _('map.send_err') }}" data-t-nogeo="{{ _('map.nogeo') }}" data-t-denied="{{ _('map.geo_denied') }}"
+  data-t-sug-own="{{ _('map.sug_own') }}" data-t-sug-visited="{{ _('map.sug_visited') }}" data-t-sug-town="{{ _('map.sug_town') }}" data-t-sug-count="{{ _('map.sug_count') }}">
   <div id="fullmap" class="map-canvas"></div>
   <div class="map-top">
-    <form class="map-search" role="search" autocomplete="off"><input type="search" name="q" maxlength="120" placeholder="{{ _('map.search') }}" aria-label="{{ _('map.search') }}" enterkeyhint="search"><button class="icon-btn" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}">{{ icon('magnify', 20) }}</button></form>
+    <form class="map-search" role="search" autocomplete="off"><input type="search" name="q" maxlength="120" placeholder="{{ _('map.search') }}" aria-label="{{ _('map.search') }}" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="map-sug-list"><button class="icon-btn" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}">{{ icon('magnify', 20) }}</button></form>
   </div>
   <div class="map-note" role="status" hidden></div>
   <ul class="map-results" hidden></ul>
+  <div class="map-sug" hidden>
+    <ul id="map-sug-list" role="listbox" aria-label="{{ _('map.sug_label') }}"></ul>
+    <div class="map-sug-foot"><p class="hint">{{ icon('info', 14) }} {{ _('map.sug_hint') }}</p></div>
+  </div>
+  <span class="sr map-sug-n" role="status"></span>
   <section class="map-sheet" hidden>
     <div class="ms-t"></div>
     <div class="ms-a"></div>

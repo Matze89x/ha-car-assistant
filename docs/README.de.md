@@ -44,6 +44,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 |---|---|
 | [Architektur](architecture.de.md) | wie alles zusammenhängt, als Diagramme |
 | [Hier anfangen](start-here.de.md) | deine erste Integration oder dein erstes Plugin, in zehn Minuten am Laufen |
+| [Kanalbaukasten](channel-builder.de.md) | der empfohlene Einstieg für eine saubere Anbindung: die Person legt in deinem Plugin Kanäle an, dein Programm sendet Rohwerte |
 | [Plugin-Anleitung](plugin-guide.de.md) | der ganze Weg auf einer Seite, zum Nachschlagen |
 | [Plugin mit KI-Assistent](plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
 | [Plugin-Werkstatt](plugin-workshop.de.md) | eine plugin.json schreiben und ihre Einstellungsseite live sehen, mit Beispielen |

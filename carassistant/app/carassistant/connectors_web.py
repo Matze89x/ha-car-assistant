@@ -35,7 +35,8 @@ from . import (
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
-MAX_ROWS_BODY = 500_000  # ``POST rows``: up to 200 rows of 2000 characters
+MAX_DATA_BODY = 100_000  # ``POST data``: one call with all channels, own ones included (300 and more)
+MAX_ROWS_BODY = 750_000  # ``POST rows``: up to 300 rows of 2000 characters
 MAX_SETTINGS_BODY = 200_000  # ``PUT plugin-settings``: an output box holds up to 60,000 characters
 MAX_LOG_BODY = 60_000
 MAX_BIG_BODY = 400_000  # tracks, signals, page entries (after unpacking)
@@ -87,8 +88,8 @@ log = logging.getLogger(__name__)
 def _note_call(request: Request, response, refusal, started: float) -> None:
     """What the app remembers of one call of a plugin (its log, the data points, the map). One after the other, as they ran before."""
     path = request.url.path
-    if path.endswith("/diag-session") and refusal is None:
-        return  # (lines of a live connection, about one call a second: nothing of them is noted or stored)
+    if path.endswith(("/diag-session", "/diag-ready")) and refusal is None:
+        return  # (lines of a live connection, about one call a second, and whether one can be made: nothing of them is noted or stored)
     with _NOTE_LOCK:
         vehicle_id = int(path.split("/")[4])
         token = getattr(request.state, "api_token", None)
@@ -324,6 +325,7 @@ def api_root(request: Request):
             "light-channels",  # ``lights.low_beam`` and the other single lights: channels a plugin may take and offer, like one door
             "rows-raw",  # ``POST rows``: the raw values of the plugin's own rows, kept by the app without a free signal
             "diag-channels",  # the official channels ``car.diag.state`` / ``adapter`` / ``address`` / ``firmware`` / ``protocol`` / ``error``
+            "diag-ready",  # ``POST .../diag-ready``: can *Connect* work now (``reachable``, ``ignition``, ``ttl_s``) - the button is grey and says why when not
         ],  # what a plugin can check before it uses it
     }
 
@@ -575,6 +577,16 @@ def _ingest_data(conn, request: Request, vehicle_id: int, data) -> dict:
     return connectors.ingest(conn, vehicle_id, data, request.state.api_token["name"], caller=_caller(conn, request, vehicle_id))
 
 
+_SAID = {"on": True, "off": False, "locked": True, "unlocked": False}
+
+
+def _said(name: str, value, converted):
+    """The words of the car for ``ignition`` and ``locked`` as yes / no - a conversion of the person reads the word itself."""
+    if name in ("ignition", "locked") and isinstance(value, str) and name not in converted:
+        return _SAID.get(value.strip().lower(), value)
+    return value
+
+
 def _attach_channels(
     conn, request: Request, vehicle_id: int, signals: dict, sender: dict | None, stamp: str | None, given: frozenset[str]
 ) -> set[str]:
@@ -599,10 +611,7 @@ def _attach_channels(
     for name, value in sorted(
         named.items(), key=lambda item: order.index(item[0])
     ):  # as POST data stores them (the charge level before "charging" ends), not as the plugin happened to list them
-        if (
-            name in ("ignition", "locked") and isinstance(value, str) and name not in converted
-        ):  # the words of the car ("on", "off", "locked", "unlocked") are yes / no - a conversion of the person reads the word itself
-            value = {"on": True, "off": False, "locked": True, "unlocked": False}.get(value.strip().lower(), value)
+        value = _said(name, value, converted)
         try:
             result = connectors.ingest(conn, vehicle_id, {name: value, **measured}, token["name"], caller=caller, close_drives=False)
         except connectors.ApiError as exc:
@@ -672,7 +681,7 @@ def _ingest_signals(conn, request: Request, vehicle_id: int, data, stamp: str | 
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/data")
-@_intake(MAX_BODY, allowed=True)
+@_intake(MAX_DATA_BODY, allowed=True)
 def api_data(request: Request, vehicle_id: int, data):
     with db.tx() as conn:
         if conn.execute("SELECT 1 FROM vehicles WHERE id = ? AND archived = 0", (vehicle_id,)).fetchone() is None:
@@ -891,6 +900,22 @@ def api_diag_session(request: Request, vehicle_id: int, data):
     return {"ok": True, **result}
 
 
+@app.post("/api/v1/vehicles/{vehicle_id}/diag-ready")
+@_intake(MAX_BODY)
+def api_diag_ready(request: Request, vehicle_id: int, data):
+    """Whether the live connection can be made now (feature ``diag-ready``): ``reachable`` (the plug), ``ignition`` (``on`` / ``off`` / ``unknown``), ``ts``, ``ttl_s`` - all
+    optional. Kept in memory only, for the plugin of the token; *Connect* is greyed out and says why only while a word that still holds says ``off`` or ``false``."""
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        addon_id = connectors.addon_for_token(conn, request.state.api_token["id"])
+    try:
+        diagsession.report_ready(vehicle_id, addon_id, data)
+    except connectors.ApiError as exc:
+        return _err(exc.code, exc.message, exc.status)
+    return _answer(request, {"ok": True})
+
+
 @app.get("/api/v1/vehicles/{vehicle_id}/scans")
 def api_scans_read(request: Request, vehicle_id: int, since: str | None = None, limit: int = 20):
     with db.tx() as conn:
@@ -1028,7 +1053,7 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
     (``clamped``). A name of ``POST data`` is a field (field claims and the person's rules apply as ever), any other a signal. An entry that is refused
     (``rejected``) blocks no other - except a VIN that does not fit, which keeps out everything of its moment. ``entries`` are the ones that were handed on
     (a value that is older than the one stored is not an error, it just does not win). Returns ``(calls for the connection map, counts)``."""
-    from . import addons, claims, rowsio, trips
+    from . import addons, claims, rowsio, transform, trips
 
     if not isinstance(value, list) or len(value) > connectors.MAX_HISTORY:
         raise connectors.ApiError(
@@ -1057,14 +1082,15 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
     sender = addons.of_token(conn, vehicle_id, token["id"])
     parked = rowsio.parked(sender) if sender else set()  # (their raw value stays in the row, as with POST signals)
     fields = connectors.KNOWN - {"measured_at"} - parked
+    converted = transform.read(conn, caller) if caller else {}
     index = 0
     while index < len(entries):
         at, name, val = entries[index]
         if name in fields:  # the fields of the car: all of this moment together, through the same door as ``POST data``
-            package = {name: val}
+            package = {name: _said(name, val, converted)}
             index += 1
             while index < len(entries) and entries[index][0] == at and entries[index][1] in fields and entries[index][1] not in package:
-                package[entries[index][1]] = entries[index][2]
+                package[entries[index][1]] = _said(entries[index][1], entries[index][2], converted)
                 index += 1
             package["measured_at"] = at
             try:

@@ -5,6 +5,7 @@
 The rules that matter most. The pages linked below have the details; where this file and a page differ, the page is right.
 
 - Send only the fields the Plugin API lists, in base units (kilometres, litres, bar, degrees Celsius, money as a plain number). Times are ISO 8601; send `measured_at` - the moment the car measured the value - not the time of the request.
+- When the person should decide which value of a device goes into which channel, start with the Channel Builder (page below): send the raw values and leave the conversion to the person.
 - Drives: send positions with `POST /track`, each point once, in order, at most 500 points per request. A gap of more than 10 minutes ends a drive. A drive of less than 0.3 km or with a single point is dropped. Reports that keep coming from within 250 m for 15 minutes are a stop between two drives. Send an offline drive in one request. Positions in `POST /data` alone make no trips.
 - Ignition: send `ignition` with `POST /data` only when it changes. `false` after the last point ends the drive at once. Send the real ignition (the key), never the engine speed, a start-stop engine or a connection that drops, and report `false` only after it has stayed off for a minute or two.
 - A program that is updated apart from its package says who it is with the header `X-Plugin-Version`.
@@ -14,6 +15,7 @@ The rules that matter most. The pages linked below have the details; where this 
 
 ## Start here
 
+- [Channel Builder](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/channel-builder.md): the recommended start for a clean connection - the person adds channels in your plugin (source, channel, conversion), your program sends raw values (tools/new_plugin.py <id> --channels)
 - [Write a plugin with an AI assistant](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-ai.md): the brief to copy, the rules for drives and ignition, how to check the result
 - [Plugin design](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-design.md): how a plugin's settings page looks native - the rules, the fields for the look, a complete example
 - [Plugin gallery](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-gallery.md): pictures of every kind of setting and page, each with the plugin.json that makes it
@@ -35,6 +37,8 @@ The rules that matter most. The pages linked below have the details; where this 
 
 ## Examples
 
+- [channel-builder/plugin.json](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/channel-builder/plugin.json): the starter package of the Channel Builder
+- [channel-builder/service/main.py](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/channel-builder/service/main.py): its service, which only sends raw values
 - [push_data.py](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/push_data.py): a complete sender in one file
 - [carassistant_sdk.py](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/sdk/carassistant_sdk.py): the helper library for a service
 - [source-ci.yml](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/source-ci.yml): a workflow that checks a source every week

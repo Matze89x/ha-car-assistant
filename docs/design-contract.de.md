@@ -26,7 +26,7 @@ Jedes Design – und jede Seite, die ein Paket zeigt (`kind: "frame"`, [Plugins]
 | Status | `--ok` `--soon` `--overdue` `--ok-rgb` `--soon-rgb` `--overdue-rgb` `--ok-bg` `--soon-bg` `--overdue-bg` |
 | Glas und Buttons | `--fg-rgb` `--glass` `--glass2` `--glass-b` `--btn-edge` `--btn-hi` |
 | Form | `--r-s` `--r-m` `--r-l` (8 / 12 / 16 px) |
-| Abstände | `--sp-win` `--sp-edge` `--sp-col` `--sp-block` (all 14 px: ONE distance, the older names are the same value) |
+| Abstände | `--sp-win` `--sp-col` `--sp-block` (10 px: EIN Abstand zwischen Fenstern und Kacheln, die älteren Namen sind derselbe Wert), `--sp-pad` `--sp-edge` (14 px: die Luft innen und zum Bildschirmrand) |
 
 Für eine helle Ebene `rgba(var(--fg-rgb), .07)` statt Weiß oder Schwarz – helle Designs drehen `--fg-rgb` um. Eine Farbe nie als Hex-Wert in eine Regel schreiben; sie kommt aus einer Variablen.
 
@@ -44,7 +44,7 @@ Vorhanden: *Klassisch rot* (dunkel, der Standard) sowie *Hell*, *Dunkel* und *Au
 |---|---|---|
 | Button | `button`, `.button`, `.ghost-btn` | Glas, 44 px; `.small` 36 px; `.primary` (rotes Glas) ist die eine Haupt-Aktion einer Seite, rechts angedockt; `.danger` ist ein roter Rand |
 | Icon-Button | `.icon-btn`, `.ib`, `.eq-i` | rund oder quadratisch, immer mit Kontur; der Text bleibt für Screenreader (`.sr`), keine Hover-Tooltips |
-| Karte | `.card` | Glas, 18 px innen, `--r-l`, 14 px zwischen Karten |
+| Karte | `.card` | Glas, 18 px innen, `--r-l`, `--sp-win` (10 px) zwischen Karten |
 | Eintragskarte | `.rec` in `.rec-grid` | Datum, Titel, Angaben, eine dünne Trennlinie und ein kleiner *Bearbeiten*-Button rechts; zwei Spalten auf breitem Bildschirm, eine auf dem Handy |
 | Liste | `.rec-grid` + `.rec-month` | ein Stapel von 10 / 25 / 50 / 100 Karten (Wahl der Person), der nächste lädt beim Scrollen, eine Überschrift je Zeitraum (Heute, Gestern, Diese Woche, Letzte Woche, dann der Monat) |
 | Seitenkopf | `page_head()` | Zurück, Icon, Titel, Autoname, Aktionen rechts; auf jeder Seite gleich hoch |

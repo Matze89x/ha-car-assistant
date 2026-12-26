@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -92,3 +93,79 @@ def test_the_command_line_leaves_upper_and_lower_case_to_the_person():
     page = (Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/templates/_diag_session.html").read_text(encoding="utf-8")
     assert 'name="line"' in page and 'autocapitalize="none"' in page and 'autocapitalize="characters"' not in page
     assert ds.read_only("atrv") == ds.read_only("AT RV") == "ATRV"
+
+
+@pytest.fixture()
+def clock(monkeypatch):
+    """The clock of the sessions, turned by hand."""
+    at = [1000.0]
+    monkeypatch.setattr(ds, "time", SimpleNamespace(monotonic=lambda: at[0]))
+    return at
+
+
+@pytest.fixture()
+def timed(clock):
+    ds._SESSIONS.pop(VID, None)
+    sid = ds.open_session(VID, ADDON)
+    say(sid, state="connected")
+
+    def wait(seconds: float):
+        """So long goes by, the plugin saying every few seconds that it is there."""
+        while seconds > 0:
+            step = min(seconds, 20)
+            clock[0] += step
+            seconds -= step
+            say(sid)
+
+    yield sid, wait
+    ds._SESSIONS.pop(VID, None)
+
+
+def test_a_connection_the_person_does_nothing_with_is_let_go_after_five_minutes(timed):
+    sid, wait = timed
+    wait(200)
+    ds.get(VID)  # (the page stays open and asks all the time: that is nothing the person does)
+    wait(99)
+    assert ds.get(VID)["state"] == "connected"
+    wait(2)
+    assert ds.get(VID)["state"] == "closed" and say(sid) == {"open": False}
+
+
+def test_a_press_or_a_typed_line_and_a_job_that_ends_begin_the_five_minutes_again(timed):
+    sid, wait = timed
+    wait(200)
+    ds.acted(VID, "other")  # (another plugin's button says nothing about this connection)
+    ds.acted(VID, ADDON)
+    wait(299)
+    assert ds.get(VID)["state"] == "connected"
+    say(sid, busy="scan")
+    wait(1000)  # never while something runs
+    assert ds.get(VID)["state"] == "connected"
+    say(sid, busy="")  # the job came to its end
+    wait(299)
+    assert ds.get(VID)["state"] == "connected"
+    wait(2)
+    assert ds.get(VID)["state"] == "closed"
+    ds.acted(VID, ADDON)
+    assert ds.get(VID)["state"] == "closed"  # what is over stays over
+
+
+@pytest.mark.parametrize("how", ["failed", "disconnect", "lost"])
+def test_five_minutes_after_a_connection_ended_its_messages_are_gone(timed, clock, how):
+    sid, _wait = timed
+    say(sid, lines=[{"d": "rx", "t": "OK"}])
+    if how == "failed":
+        say(sid, state="failed", reason="no_car")
+    elif how == "disconnect":
+        ds.close(VID)
+    else:
+        clock[0] += ds.LOST_S + 1  # the plugin is silent from now on
+    before = ds.revision(VID)
+    clock[0] += 250
+    assert ds.get(VID)["lines"] and ds.get(VID)["state"] in ("failed", "closed")
+    clock[0] += 60
+    assert ds.get(VID) is None and ds.revision(VID) == "-" != before
+    assert ds.ended(VID) is not None and ds.ended(VID) is None  # what was asked inside it still ends with it, once
+    assert say(sid) == {"open": False}
+    again = ds.open_session(VID, ADDON)
+    assert again != sid and ds.get(VID)["state"] == "connecting"

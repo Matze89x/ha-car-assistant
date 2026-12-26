@@ -27,7 +27,7 @@ def _number(slot, state: dict, opts: dict, src: str) -> str:
     unit = "" if chosen == "raw" else (chosen if chosen != "auto" else "")
     expr = f"{src} | float"
     if unit:
-        zero, one, two = (habridge.convert(slot.unit, unit, x) for x in (1.0, 2.0, 3.0))
+        zero, one, two = (habridge.convert(slot.unit, unit, x, slot.key) for x in (1.0, 2.0, 3.0))
         if None in (zero, one, two) or abs((two - one) - (one - zero)) > 1e-9:
             raise ValueError("unit")  # (not a straight line: miles per gallon)
         factor, shift = one - zero, zero - (one - zero)

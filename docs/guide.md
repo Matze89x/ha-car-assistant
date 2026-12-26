@@ -66,10 +66,10 @@ The dashboard is the start page of your car. It shows your widgets.
 
 - The fields show only their icon: green on the left (something is on or running, or a step is offered, such as noting a refuel), yellow in the middle (due soon), red frame on the right (due now).
 - Tap an icon to open it (name and one line), tap it again to open its page. Another field closes the first one, and after 10 seconds it closes by itself.
-- On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...). The limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures.
-- Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car.
+- When the car's alarm has gone off, the field *Alarm system* glows red and a ring runs out of it. No other field blinks. If your device asks for less motion, the field glows red without moving.
+- You set the bar up on the dashboard itself, under *Customise dashboard*: it then shows ALL fields with example values. Tap a field to open its window. There you switch it on or off for this car and, where it has one, change its limit (days before the inspection, AdBlue range, battery voltage, ...) and press *Save*. Distances and temperatures are in your units; an empty limit means the default again.
+- The limits of the fuel or charge level are those of the energy of the car (the window of that field leads there), and a value the car reports itself (for example the limits of the soot filter) wins over the figures of the bar.
 - Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging, the alarm system) appear only when the car reports it.
-- *Preview* shows every field with made-up values, only to see what the bar can show. It saves nothing in the data of the car.
 
 **A look ahead.** From the pace of the last six months (that needs readings at least two weeks apart) some tiles say what is coming: the fuel tile *Next refuel in about n days* (when the car reports its range, no older than three days; not for an electric car; only up to 90 days ahead) and the odometer tile *about X km a year*. The Workshop tile says how far the AdBlue still lasts when that is the next job and the car reports it.
 
@@ -286,7 +286,7 @@ Tap a picture to choose it; the choice is saved at once. The cross on a picture 
 
 ### Back up and manage a car
 
-Back up this car, archive it or delete it. See [Backups](backup.md) and [Archive and delete](#archive-and-delete).
+Back up this car, archive it or delete it. *Back up* opens a window where you choose what comes along and download the file. See [Backups](backup.md) and [Archive and delete](#archive-and-delete).
 
 ## Pages of a car
 
@@ -302,19 +302,24 @@ Each part below explains one page, and only that page. If you switched a page of
 - A drive is over when the ignition goes off, or after about ten minutes without a new position. Then it appears in the list.
 - Positions that arrive later are added to the drive they belong to, for example after a dead zone - not after the ignition was off and not after a restart of the app.
 - A hop of less than 0.3 km is left out.
+- **A recording that began late** (the car left an underground car park without reception, say): when the car was last seen clearly elsewhere (0.5 to 20 km away), the trip is marked *Earlier start?* and names an estimated start time. *Use time* takes over that time and nothing else (place and distance stay), *Dismiss* removes the suggestion. Nothing changes before you tap.
 
 **The tab Trips**
 
 - The trips are listed by month.
 - At the top one slim bar shows the last 30 days: *30 days · 14 trips · 300 km · 10:30 h*.
-- The **magnifier** at the top right opens the search. While a search is on, the box stays and the magnifier lights up.
+- The **magnifier** at the top right opens the search. While a search is on, the box stays and the magnifier lights up. It looks at the addresses, your own names of places, the streets, the purpose and the date as it is shown.
 - Tap a trip to open its card:
     - distance, duration, average speed and top speed
     - consumption (an estimate from the average of the car; a car with two energies shows both, in litres and in kWh per 100 km)
     - the route on a map in full width, coloured by speed: blue = slow, green and yellow in between, red from 130 km/h. Start and end are marked.
     - your driving style (it needs recorded positions)
 - A trip you typed by hand shows duration and average speed from the times you gave.
-- *Source* says who made the trip: *Entered by hand*, *Recorded by <plugin name> from the position of the car*, *GPX import* or *CSV import*.
+- You can set the start and end time when you add or edit a trip, also for a recorded one. A time or date you set yourself stays, even when positions arrive later.
+- Start and end each have a **date and a time**. The end date fills itself and moves with the start date, until you type it yourself; an end before the start counts as the next day. A drive can last up to 30 days. Neither start nor end can lie in the future (5 minutes of grace for clocks that differ).
+- Every trip in the list has one **pencil** in the top right corner: it opens the page of the trip. There the card *Edit trip* holds everything - dates and times, category, places, odometer readings, purpose - with *Delete* and *Save*; the place names are right below. The list is ordered by date and start time.
+- **What cannot be right is said while you type**, and *Save* stays grey until it is put right: a start or end in the future, an end before the start, more than 30 days, an end odometer below the start. What is only unlikely gets a hint and can be saved: longer than a day, an average above 250 km/h, another trip at the same time.
+- *Source* says who made the trip: *Manual*, *Recorded by <plugin name> from the position of the car*, *GPX import* or *CSV import*.
 
 **Bring trips in and take them out**
 
@@ -323,7 +328,7 @@ Each part below explains one page, and only that page. If you switched a page of
 - *Import GPX* reads a GPX file. One file is one trip.
 - *Import CSV* brings in the trips of a logbook app, a spreadsheet or an export of this app. It takes three steps:
     1. **File:** choose the file. Nothing is written yet.
-    2. **Columns:** Car Assistant guesses which column is the date, the times, the places, the odometer readings, the distance, the category and the purpose. Change what is wrong. A date and a distance are needed - or the odometer at the start and at the end.
+    2. **Columns:** Car Assistant guesses which column is the date, the end date (if the file has one), the times, the places, the odometer readings, the distance, the category and the purpose. Change what is wrong. A date and a distance are needed - or the odometer at the start and at the end.
     3. **Import:** the page shows what is ready, what is skipped (it is in the trip log already) and which rows could not be read. Nothing is written before you press *Import*.
 - The same file twice adds nothing.
 
@@ -352,20 +357,20 @@ Each part below explains one page, and only that page. If you switched a page of
 
 **Security** shows what your car says about itself right now. It only shows what your car reported. Nothing is guessed.
 
-When the car reports something **and** a plug-in has scanned it (or can), the page has three tabs: **Overview** (the two big tiles: the car with its doors and windows, and the diagnostic scan - side by side on a tablet or a computer, one under the other on a phone, each with a *Details* link to its tab), **Security** (everything the car reports itself) and **Diagnosis** (the scan of its control units). A car that has only one of the two shows the page without tabs. The tile *Security* on Home counts the fault codes of the newest scan (younger than 30 days) too, and the dot on the tab *Security* lights for them. The tab *Diagnosis* is the scan of the control units of your car; the card *Diagnosis* in *Settings → System* is something else, a report about the app itself ([Diagnosis](diagnosis.md)).
+When the car reports something **and** a plug-in has scanned it (or can), the page has two tabs: **Overview** (the car with everything it reports around it, and the diagnostic scan - side by side on a wide screen, else one under the other; a tap on the scan leads to its tab) and **Diagnosis** (the scan of its control units). A car that has only one of the two shows the page without tabs. The tile *Security* on Home counts the fault codes of the newest scan (younger than 30 days) too, and the dot on the tab *Security* lights for them. The tab *Diagnosis* is the scan of the control units of your car; the card *Diagnosis* in *Settings → System* is something else, a report about the app itself ([Diagnosis](diagnosis.md)).
 
-**A live connection to the plug.** When a plug-in of the car can talk to the diagnostic plug while you watch, *Diagnosis* is a page of its own. **Connect** first; then **Quick** (only what the gateway reports) or **Full** (every control unit) reads, **Clear all** clears after a question, and each control unit has its own *Read* and *Clear*. The **ELM Terminal** shows what goes back and forth; type `help` for the commands you can enter there. Nothing that writes can be typed, and nothing of a connection is stored. While a search waits, the tile says why, when the plug-in names a reason. A search that ends without a result shows here too. *Send again* appears for a full search that nothing came back for.
+**A live connection to the plug.** When a plug-in of the car can talk to the diagnostic plug while you watch, *Diagnosis* is a page of its own. **Connect** first - with a plug-in that reports it, the button is grey while the OBD device is not reachable or the ignition is off, and says which; then **Quick** (only what the gateway reports) or **Full** (every control unit) reads, **Clear all** clears after a question, and each control unit has its own *Read* and *Clear*. The **ELM Terminal** is there while you are connected and shows what goes back and forth; type `help` for the commands you can enter there. On a phone a tap into it, or the button at its top, lets it fill the screen; the button, or a tap elsewhere, closes it again. Nothing that writes can be typed, and nothing of a connection is stored. Do nothing for 5 minutes and the connection is closed (never while something runs); 5 minutes after it ended, its messages and lines are gone. While a search waits, the tile says why, when the plug-in names a reason. A search that ends without a result shows here too. *Send again* appears for a full search that nothing came back for.
 
-- **The car from above.**
+- **The car from above.** Around it stands one small field for each thing the car reports: locking, alarm system, doors, windows, ignition, parking brake and messages. What it does not report has no field.
     - An open door or window is red and swung out. The rest stays quiet.
     - The headline says what is open (*Window front left open*, or *3 open* with a chip for each part) or *All closed*.
     - *Central locking* says *Locked* or *Unlocked*.
     - *Updated 5 minutes ago* is the time the **car** reported it, not the time you opened the page. A parked car that sleeps keeps its last state. The age tells you how fresh that is.
     - This tile is there as soon as the car has reported a door, a window or the lock. The car from above stands on the page even before that, grey.
     - **Ignition**, when the car reports it: the headlights of the drawing shine while it is on.
-    - **Alarm system** (channel `alarm_state`): a shield around the car - green while armed, red and pulsing once it has gone off; the headline then says *Alarm*. The words under the headline are *Secured* (armed), *Unsecured* (disarmed) or *Alarm off*.
+    - **Alarm system** (channel `alarm_state`): a soft glow around the car, in its shape - green and breathing very slowly while armed, red and flashing once it has gone off (nothing moves if your device asks for less motion); the headline then says *Alarm*, also on a page that is already open. The words under the headline are *Secured* (armed), *Unsecured* (disarmed) or *Alarm off*. Below *Alarm* it says since when: *Since today, 14:32* (also in the *Security* tile on the Dashboard and in the message). It is the time the alarm was reported.
     - **Handbrake**: the rear wheels are green while it is applied and red when it is not and the ignition is off.
-- **Vehicle messages.** What the car itself says needs attention.
+- **Vehicle messages.** What the car itself says needs attention. They stand under the car.
     - A fault code such as *P0420* is shown as a card.
     - The card shows the status that a diagnostic tool gives: *Permanent* (there now and never gone), *Sporadic* (it comes and goes) or *Pending*.
     - It also shows since when the message is there, how often it came and at which odometer reading. The app writes this history itself.
@@ -377,12 +382,12 @@ When the car reports something **and** a plug-in has scanned it (or can), the pa
     - You press it - the same button, whether it says *Start diagnosis* or *Run diagnosis again* - and the tab shows a ring that turns until the car has answered (ten minutes at most - if nothing comes, it says so and offers the button again). A plug-in that reports its progress adds to it: first a **clock** in the ring, *Waiting for the car* - the command reaches the car with its next contact, and the clock counts down to it -, then *Diagnosis running* with what the plug-in does (*Reading fault codes · 3/11*) and, under the tile, the control units it has found so far, as they appear. When the plug-in says that the diagnosis will bring nothing (no contact, refused, interrupted, cancelled), the tab stops waiting at once and says why. The steps are gone while it runs, and they stay gone once the result is there: you know the way by now.
     - The result: a tile says *2 fault codes* or *Nothing found*, with a chip for what is *new* since the scan before, and the button *Run diagnosis again*. In the tile, as chips, the **values of that moment** (battery voltage, engine speed ...) when the plug-in sent them.
     - Then ONE card, *Control units*: every control unit that answered has a window of its own, the ones with fault codes first; the box with the exclamation mark in its head shows only those with faults. The band names the unit and its ID; where the plug-in read its part number or software, they stand right under the band. A tap on the band folds the whole unit. Every code is a window of its own - its code, its title and its state at a glance; a tap opens the values at the moment of the fault and, in words, what it means. A unit without a fault says so with a green check.
+    - What a unit only **keeps in its memory** (not a fault right now) stands in its list below the active faults, quieter and marked *Only stored*, so the number of codes and what you see add up. It raises no alarm: no message, no dot on the tab.
     - The app explains the common codes itself, in English or German, without any network: a title on the window of the code and, when you open it, what it means, what to know (does it light the warning lamp, does it matter for the emissions test), possible causes (most likely first), symptoms and how hard a repair is. A code of the manufacturer shows its code and the area only and says that it has no description - nothing is guessed. Whatever the plug-in says in words is kept as *Detail*. The explanations are a hint, not a repair manual: a fault code describes a symptom, not a sure fault.
-    - Every code has two icons in its top right corner. **Done**: this occurrence is dealt with and moves to the list *Done / Hidden* of its unit with its date; if a later scan has it again, it shows up as new, and the old entry stays. A code a later scan no longer has moves there by itself. **Hide for good**: this code of this unit never counts again; it is listed there once, where **Show again** brings it back. Nothing is cleared in the car, and the Plugin API still returns every code.
-    - The band **Done / Hidden** at the foot of a control unit (closed) lists, one row each: what you marked done, what a later scan no longer had (with the date, every time), what you hid for good, and what the unit only keeps in its memory. **Every row can be deleted on its own.** Deleting a hidden row lets the code count again; deleting a done row keeps that occurrence dealt with.
-    - *Done / Hidden* at the foot of each control unit is its history: what you marked done, what is no longer there, what you hid - each with date and time, in a dashed frame. An entry stays when the same fault comes back. There is no list of whole scans.
+    - Every code has two icons in its top right corner. **Done**: you have dealt with it - it leaves the list and waits in the archive (*Done / Hidden*) of its unit. **Hide for good**: this code of this unit never counts again; it is listed in the archive, where **Show again** brings it back. Nothing is cleared in the car, and the Plugin API still returns every code.
+    - The band **Done / Hidden** at the foot of a control unit (closed) is its archive, **one row for each fault** that is not there now - what happened to it last: you marked it done, it was cleared in the car, a later search no longer had it, or you hid it. It is no history: **when a search reads such a fault again, it comes back into the list of its unit by itself**, marked *Back again*, and leaves the archive (a hidden one stays hidden). Every row can be deleted; deleting a hidden row lets the code count again, deleting a done row keeps it dealt with until it is read again.
     - A code that is **new** since the scan before is announced once with a message, if you switched on *Messages from the car* in your notifications.
-    - If the plug-in can clear a fault memory, every control unit with fault codes in the result has the row *2 fault codes in memory* with the button *Clear fault memory*. A warning window asks first: the unit, its codes and what happens (the codes and their freeze frames are erased, a fault that is still there comes back, the readiness tests of the emissions inspection start over, it cannot be undone) - and its *Yes, clear it* button works only after three seconds. It only works with the ignition on and leaves a line in the log of the plug-in. Clear only while the car is standing: the question says so, the app itself does not check it. Then the tab waits for the next scan to show what is left.
+    - If the plug-in can clear a fault memory, every control unit with fault codes in the result has the row *2 fault codes in memory* with the button *Clear fault memory* - also one that holds nothing but *Only stored* entries, which is still no alarm. A warning window asks first: the unit, its codes and what happens (the codes and their freeze frames are erased, a fault that is still there comes back, the readiness tests of the emissions inspection start over, it cannot be undone) - and its *Yes, clear it* button works only after three seconds. It only works with the ignition on and leaves a line in the log of the plug-in. Clear only while the car is standing: the question says so, the app itself does not check it. Then the tab waits for the next scan to show what is left. Until the unit is read again it says *Cleared, not read again*, and the tile does too; what the next reading no longer finds is filed as *Resolved - cleared*.
 - A list with nothing in it is a calm tile with a green ring.
 
 **Nothing there?** The page only shows what your car reports. If nothing reports the doors, the windows, the lock or messages, that part is missing. This is no fault of the car. [Connect your car](connect.md) explains how the data arrives.
@@ -422,7 +427,7 @@ The **Map** is one big map. It shows your car and, if you allow it, your own pos
 
 - **The car** is drawn at its last position. It moves while the page is open.
 - **Your position** is drawn only after you press the button and allow it in the browser. It stays in your browser and is never sent to the server. (It needs https.)
-- **Search:** type a place or an address and press search. A long press on the map drops a point.
+- **Search:** while you type, your own place names, places of your trips and towns are suggested (no internet needed, what you type goes nowhere else). For anything else press search. A long press on the map drops a point.
 - **Start route** sends a destination to your car (if the car's plugin offers navigation) or opens your navigation app.
 - **Nothing is loaded by default.** The map shows OpenStreetMap through this app only after you allowed it (*Load maps and fuel prices from the internet*, asked once, or in the online services of the system settings).
 
@@ -1091,8 +1096,14 @@ The boxes above the buttons name the newest version known, when it was looked an
 
 1. Switch on *Create the sensors in Home Assistant*.
 2. Leave *Use the MQTT of Home Assistant* on: the broker is found by itself and the line says *Using the broker of Home Assistant*. When it says that none was found, install the *Mosquitto broker* app in Home Assistant - or switch the choice off and enter your **own broker**: the address alone is enough (`192.168.1.5`, or `mqtt://192.168.1.5:1883`); port 8883 or `mqtts://` is encrypted; without a login leave user and password empty.
-3. *What is sent* (fold-out) chooses the groups: values from the car, maintenance and appointments, consumption and fuel cost, more statistics, the position on the map of Home Assistant. Only what the app really knows is sent; a group you switch off leaves Home Assistant again.
+3. *What is sent* (fold-out) chooses the groups: values from the car, maintenance and appointments, consumption and fuel cost, more statistics, the location (map, place, street). Only what the app really knows is sent; a group you switch off leaves Home Assistant again, and its values are taken off the broker (the messages there are retained, so they are replaced by empty ones).
 4. *Notifications as a sensor* adds the sensor *Last notification* to every car - see [Notifications](#without-a-push-through-home-assistant).
+
+**Where the car is:** with *Location* switched off nothing that says where the car is goes out: not the car on the map, not *Place* and *Street*, not the start and end place of the last trip, not the place in *Trip finished* of the sensor *Last notification*, and no own value of a plugin that is named like a place or that contains the town or street the car is in. Speed stays with the values from the car. The VIN is never sent. *Diagnostic plug address* (`car.diag.address`, the address of the plug in your network) is sent like every other value of the car; it belongs to the values from the car, and everybody who can read your broker can read it.
+
+**When values leave the broker:** switching off a group, *Last notification*, a car (archived or deleted) or the sensors as a whole empties the retained messages. That needs a connection at that moment: a car deleted, or the sensors switched off, while the broker cannot be reached leaves its old messages there; delete them on the broker.
+
+The names of the sensors follow the language of the app (English, German, Polish, French). Entity IDs that Home Assistant has already given stay as they are.
 
 **A car with two energies:** the sensors of the second energy are named by what it is (*Average consumption electricity*, *Fuel cost total electricity*; the gas of a bi-fuel car keeps *... gas*). With the statistics group switched on there are also *Last consumption gas*, *Cost per 100 km gas* and *Fuel cost total gas*. *Electric range* and *Electric consumption* come when the car reports them. The sensors *Last fill-up* and *Last fill-up amount* always mean the first fuel.
 

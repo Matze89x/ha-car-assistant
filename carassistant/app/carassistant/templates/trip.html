@@ -1,26 +1,38 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon,page_head with context %}
+{% from "_macros.html" import fig_label, icon,page_head,start_estimate,help_link with context %}
+{% from "_tripform.html" import tripform with context %}
 {% block content %}
-{% set trip_title = fdate(trip.date) ~ ' ' ~ ftime(trip.start_time) ~ ((' – ' ~ ftime(trip.end_time)) if trip.end_time else '') %}
+{% set over = trip_days_over(trip.date, trip.start_time, trip.end_time, trip.end_date) %}
+{% set trip_title %}{{ fdate(trip.date) }} {{ ftime(trip.start_time) }}{% if trip.end_time %} – {{ ftime(trip.end_time) }}{% if over %} <small class="trip-over">{{ _('trips.over_one') if over == 1 else _('trips.over_n', n=over) }}</small>{% endif %}{% endif %}{% endset %}
 {% call page_head('route', trip_title, help='trips') %}
     {% if point_count %}<a class="button" href="{{ base }}/v/{{ v.slug }}/trips/{{ trip.id }}/track.gpx" aria-label="GPX" title="GPX">{{ icon('download', 18) }}<span class="lbl">GPX</span></a>{% endif %}
 {% endcall %}
+{% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
+{% if trip.start_est %}<section class="card">{{ start_estimate(trip, 'trip') }}</section>{% endif %}
 <section class="card">
+  <div class="trip-kpis tr-kpis trip-nums">
+    <div class="tg">{{ fig_label('map-marker-distance', 'c1', _('f.distance')) }}<b>{{ fnum(units.d(distance), 1) if distance is not none else '–' }} <small>{{ units.dist_unit }}</small></b></div>
+    {% set mins = trip_minutes(trip.start_time, trip.end_time, trip.date, trip.end_date) %}  {# duration and speed as on the card of the list: from the trip's own times #}
+    {% if mins %}<div class="tg">{{ fig_label('timer-outline', 'c3', _('tp.duration')) }}<b>{{ mins // 60 }}:{{ '%02d'|format(mins % 60) }} <small>h</small></b></div>{% elif computer and trip.bc_minutes %}<div class="tg">{{ fig_label('timer-outline', 'c3', _('tp.duration')) }}<b>{{ trip.bc_minutes }} <small>min</small></b></div>{% endif %}
+    {% if mins and mins <= 1440 and distance %}<div class="tg">{{ fig_label('speedometer', 'c2', _('tp.avg')) }}<b>{{ fnum(units.d(distance) / (mins / 60), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% elif computer and trip.avg_kmh %}<div class="tg">{{ fig_label('speedometer', 'c2', _('tp.avg')) }}<b>{{ fnum(units.d(trip.avg_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
+    {% if computer and trip.consumption_l100 is not none %}<div class="tg">{{ fig_label('fuel', 'c6', _('trips.consumption')) }}<b>{{ fnum(units.c(trip.consumption_l100, unit), 1) }} <small>{{ units.consumption_unit(unit) }}</small></b></div>{% endif %}
+    {% if computer and trip.consumption_kwh100 is not none %}<div class="tg">{{ fig_label('lightning-bolt', 'c4', _('trips.consumption_electric')) }}<b>{{ fnum(units.c(trip.consumption_kwh100, 'kWh'), 1) }} <small>{{ units.consumption_unit('kWh') }}</small></b></div>{% endif %}
+  </div>
   <dl class="facts">
     {% for side, label, address, street in (('start', 'f.start_place', trip.start_place, trip.start_street), ('end', 'f.end_place', trip.end_place, trip.end_street)) %}
     <dt>{{ _(label) }}</dt><dd>{% if spots.get(side) %}<b>{{ spots[side].name }}</b>{% if street or address %} · {% endif %}{% endif %}{% if street %}{{ street }}{% if address %}, {% endif %}{% endif %}{{ address or ('' if street or spots.get(side) else '–') }}</dd>
     {% endfor %}
-    <dt>{{ _('f.distance') }}</dt><dd>{{ fnum(units.d(distance), 1) if distance is not none else '–' }} {{ units.dist_unit }}</dd>
-    {% if trip.consumption_l100 is not none %}<dt>{{ _('trips.consumption') }}</dt><dd>{{ fnum(units.c(trip.consumption_l100, unit), 1) }} {{ units.consumption_unit(unit) }}</dd>{% endif %}
-    {% if trip.consumption_kwh100 is not none %}<dt>{{ _('trips.consumption_electric') }}</dt><dd>{{ fnum(units.c(trip.consumption_kwh100, 'kWh'), 1) }} {{ units.consumption_unit('kWh') }}</dd>{% endif %}
-    {% if trip.avg_kmh is not none %}<dt>{{ _('trips.avg_speed') }}</dt><dd>{{ fnum(units.d(trip.avg_kmh), 0) }} {{ units.speed_unit }}</dd>{% endif %}
-    {% if trip.bc_minutes is not none %}<dt>{{ _('trips.duration') }}</dt><dd>{{ trip.bc_minutes }} min</dd>{% endif %}
     <dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ trip.category) }}</dd>
     {% if trip.purpose %}<dt>{{ _('f.purpose') }}</dt><dd>{{ trip.purpose }}</dd>{% endif %}
-    <dt>{{ _('trips.source') }}</dt><dd>{{ trip.source }}</dd>
+    <dt>{{ _('trips.source') }}</dt><dd>{{ (trip_via(trip.via) if trip.via else _('trips.src_track')) if trip.source == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(trip.source, _('trips.src_manual')) }}</dd>
   </dl>
 </section>
-{% if spots %}<section class="card">
+<section class="card" id="trip-when">
+  <h2>{{ icon('pencil', 16) }} {{ _('trips.edit_trip') }}{{ help_link('trips') }}</h2>
+  {% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
+  {{ tripform(trip, tu ~ '/' ~ trip.id) }}
+</section>
+{% if spots %}<section class="card" id="trip-names">
   <h2>{{ icon('map-marker-radius', 16) }} {{ _('trips.names_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('trips.names_hint') }}</p>
   {% for side, label, address, street in (('start', 'f.start_place', trip.start_place, trip.start_street), ('end', 'f.end_place', trip.end_place, trip.end_street)) if side in spots %}

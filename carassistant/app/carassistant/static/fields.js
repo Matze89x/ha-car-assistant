@@ -505,8 +505,6 @@ document.addEventListener("click", function (event) {
     dlg.scrollTop = 0;
     var now = dlg.querySelector("[data-jin-now]");
     if (now) { now.textContent = dlg.__input.value || "\u2013"; }
-    var find = dlg.querySelector("[data-find]");
-    if (find) { find.value = ""; found(dlg); find.focus(); return; }
     var dec = dlg.querySelector("[data-dec]");
     if (dec) { dec.value = dlg.querySelector("[data-hex]").value = ""; converted(dlg); dec.focus(); } else { dlg.querySelector("[data-jin-close]").focus(); }
     return;
@@ -514,7 +512,7 @@ document.addEventListener("click", function (event) {
   var box = event.target.closest(".jin-dlg");
   if (!box) { return; }
   if (event.target === box || event.target.closest("[data-jin-close]")) { box.close(); return; }
-  var pick = event.target.closest("[data-add], [data-ins], [data-set], [data-put]"), input = box.__input;
+  var pick = event.target.closest("[data-add], [data-put]"), input = box.__input;
   if (!pick) { return; }
   if (pick.hasAttribute("data-add")) {  // an example is put BEHIND what stands there; the window stays open
     var made = appended(input.value, pick.getAttribute("data-add"));
@@ -524,8 +522,9 @@ document.addEventListener("click", function (event) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
-  if (pick.hasAttribute("data-ins") || pick.hasAttribute("data-set")) { input.value = pick.getAttribute("data-ins") || pick.getAttribute("data-set"); }
-  else { var hex = box.querySelector("[data-hex]").value; if (!hex) { return; } input.value = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined); }
+  var hex = box.querySelector("[data-hex]").value;  // data-put: the converted value is put behind what stands there
+  if (!hex) { return; }
+  input.value = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined);
   box.close();
   input.dispatchEvent(new Event("input", { bubbles: true })); input.focus();
 });
@@ -540,18 +539,4 @@ document.addEventListener("input", function (event) {
   var number = parseInt(from.value, dec ? 10 : 16), text = number.toString(dec ? 16 : 10).toUpperCase();
   other.value = dec && text.length % 2 ? "0" + text : text;
   converted(box);
-}, true);
-// The search of a field: every word typed has to stand in the entry (name, value, hint).
-function found(box) {
-  var words = box.querySelector("[data-find]").value.toLowerCase().split(/\s+/), any = false;
-  box.querySelectorAll("[data-set]").forEach(function (row) {
-    var text = row.textContent.toLowerCase();
-    row.hidden = !words.every(function (word) { return text.indexOf(word) >= 0; });
-    any = any || !row.hidden;
-  });
-  box.querySelector("[data-none]").hidden = any;
-}
-document.addEventListener("input", function (event) {
-  if (!event.target.matches || !event.target.matches(".jin-search [data-find]")) { return; }
-  event.stopPropagation(); found(event.target.closest(".jin-search"));
 }, true);

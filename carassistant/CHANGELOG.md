@@ -4,10 +4,22 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.13 Beta
+- **Important bug fixes:** restoring an older backup keeps the DOT and rear axle name of tyre sets and no longer brings back the charges of deleted fill-ups; a new car or user that gets the number of a deleted one is told about everything again; the costs page shows its averages again. No security fixes in this version.
+- **Trips:** start and end have a date and a time, also over midnight; a recording that began late suggests an estimated start; one page per trip edits everything and says what cannot be right; the list shows the way, the duration and a pencil. A trip over several days counts its distance, not its days, as driving time.
+- **Trips:** the search finds your own place names, streets and dates; the analysis and the driving style are redrawn; trip computer values that cannot be this trip's are not shown; the odometer reading at a trip's end counts on the day it ended.
+- **Security:** the overview is a cockpit with the car in the middle and the diagnosis beside it; a triggered alarm pulses under the car and says since when.
+- **Diagnosis:** one row per fault in the archive, cleared faults filed as resolved; *Connect* says why when it cannot work; a live connection closes after 5 minutes without anything you do.
+- **Design:** new date, time and address fields, the same 10 px between windows everywhere, symbols at the figures, the design choice shows each design as a small page.
+- **Changed:** the warning bar is set up on the dashboard only; log data settings are chosen per car; backing up a car is one button.
+- **New:** the map search suggests while you type, also without internet; sensor names in Home Assistant and on the connection map are in Polish and French too; both translations are corrected.
+- **Home Assistant:** the MQTT switch *Location* now covers places and streets too; an old speed is no longer shown as current; a car deleted while the broker was away is removed later; the plugin shows electric consumption in kWh/100 km.
+- **For plug-in authors:** Channel Builder, `diag-ready`, limits of 300 channels and rows, texts and single doors in the field map, history accepts on/off and locked/unlocked; MCP `list_documents` returns date, validity and note.
+
 ## 0.9.12 Beta
 - **Log data:** new page under *More* with all logs of a car, one tab per plugin and integration, with download and clear; lines and days to keep are set under *Settings, Car*.
-**Tidier plugin pages:** the pages *Info*, *Interfaces* and *Raw data* are gone; raw data is a folding window on the plugin settings page, and a plugin can switch it off ("raw_data": false).
-**Fixed:** a refused save no longer answers *Saved*; a conversion on some rows without a channel was in effect but invisible. No security fixes in this version.
+- **Tidier plugin pages:** the pages *Info*, *Interfaces* and *Raw data* are gone; raw data is a folding window on the plugin settings page, and a plugin can switch it off ("raw_data": false).
+- **Fixed:** a refused save no longer answers *Saved*; a conversion on some rows without a channel was in effect but invisible. No security fixes in this version.
 
 ## 0.9.11 Beta
 - **New:** The Home Assistant plugin page is a list of rows: name, entity, raw value, Jinja correction, output, channel. What was bound before is there as rows and reads the same.

@@ -12,9 +12,9 @@ import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 
-from . import docfiles, lists, regional, repeat
+from . import docfiles, lists, regional, repeat, trips
 
 
 class FormError(ValueError):
@@ -313,12 +313,82 @@ def _trip_prepare(values: dict) -> dict:
         values["distance_km"] = float(end - start)
     else:
         values.pop("distance_km", None)  # (a recorded trip keeps its distance; one derived from an odometer pair is cleared in update())
+    _check_trip_when(values)
+    return values
+
+
+MAX_TRIP_DAYS = 30  # a trip that ends later than this after its start is a typo (a wrong month or year)
+FUTURE_GRACE = timedelta(minutes=5)  # the clock of a phone and of the server need not agree to the minute
+
+
+def trip_ahead(day: str | None, start: str | None, end: str | None, end_date: str | None = None) -> str | None:
+    """The time of a trip that has not come yet (``"start_time"`` / ``"end_time"``, local time), None when both have."""
+    latest = datetime.now() + FUTURE_GRACE
+    for name, on, clock in (("start_time", day, start), ("end_time", trips.end_day(day, start, end, end_date), end)):
+        try:
+            if on and clock and datetime.fromisoformat(f"{on}T{clock}") > latest:
+                return name
+        except ValueError:
+            continue
+    return None
+
+
+def trip_windows(conn: sqlite3.Connection, vehicle_id: int, but: int | None, day: str) -> list[list[str]]:
+    """[start, end] of the other trips around a day (a month each way): the form says while it is typed that two would overlap."""
+    rows = conn.execute(
+        "SELECT id, date, start_time, end_time, end_date FROM trips WHERE vehicle_id = ? AND date BETWEEN date(?, '-31 days') AND date(?, '+31 days') "
+        "AND start_time <> '' AND end_time <> '' ORDER BY date DESC, start_time DESC LIMIT 200",
+        (vehicle_id, day, day),
+    ).fetchall()
+    return [
+        [f"{r['date']}T{r['start_time']}", f"{trips.end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])}T{r['end_time']}"]
+        for r in rows
+        if r["id"] != but
+    ]
+
+
+def _check_trip_when(values: dict) -> None:
+    """Start and end of a trip; an end date that only says what the times say anyway is not kept (trips.end_day)."""
     day = values.get("date")
-    if day and str(day) > date.today().isoformat():
+    today = date.today().isoformat()
+    if day and str(day) > today:
         raise FormError("err.trip_future", "f.date")  # a trip that has not happened yet
-    a, z = values.get("start_time"), values.get("end_time")
-    if a and z and z < a and day and str(day) == date.today().isoformat():
+    a, z, last = values.get("start_time"), values.get("end_time"), values.get("end_date")
+    if a and z and z < a and day and str(day) == today and not last:
         raise FormError("err.time_order", "f.end_time")
+    if last and day:
+        if str(last) < str(day):
+            raise FormError("err.date_order", "f.end_date")
+        if str(last) == str(day) and a and z and z < a:
+            raise FormError("err.time_order", "f.end_time")
+        if str(last) > today:
+            raise FormError("err.trip_future", "f.end_date")
+        if (date.fromisoformat(str(last)) - date.fromisoformat(str(day))).days > MAX_TRIP_DAYS:
+            raise FormError("err.trip_days", "f.end_date")
+    if day and (name := trip_ahead(str(day), a, z, str(last) if last else None)):
+        raise FormError("err.trip_future", f"f.{name}")
+    if last and day and str(last) == trips.end_day(str(day), a, z):
+        values["end_date"] = None
+
+
+def drop_untouched_times(form: dict, values: dict) -> None:
+    """A date or time field of the trip page that still says what it showed when the page was drawn (``was_<name>``) was not edited: it is not written."""
+    for name in ("date", "start_time", "end_time", "end_date"):
+        if f"was_{name}" in form and str(form.get(name, "")) == str(form[f"was_{name}"]):
+            values.pop(name, None)
+
+
+def _trip_hand_times(conn: sqlite3.Connection, vehicle_id: int, row_id: int, values: dict) -> dict:
+    """A date or time a person changes is theirs from then on: late positions of the drive never write over it (trips.py), and a suggested start is done with.
+    The marks are no fields of the form (a form would reset them); they come with the values of the save."""
+    old = conn.execute(
+        "SELECT date, start_time, end_time, end_date FROM trips WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)
+    ).fetchone()
+    changed = {k for k in ("date", "start_time", "end_time", "end_date") if old is not None and k in values and values[k] != old[k]}
+    if changed & {"date", "start_time"}:  # (the date of a trip is that of its start)
+        values = {**values, "start_manual": 1, "start_est": None}
+    if changed & {"end_time", "end_date"}:
+        values = {**values, "end_manual": 1}
     return values
 
 
@@ -505,6 +575,7 @@ TRIPS = Entity(
         Field("date", "date", "f.date", required=True),
         Field("start_time", "time", "f.start_time", show=False),
         Field("end_time", "time", "f.end_time", show=False),
+        Field("end_date", "date", "f.end_date", show=False),
         Field("start_km", "int", "f.start_km", dim="dist", step="1"),
         Field("end_km", "int", "f.end_km", dim="dist", step="1"),
         Field("start_place", "text", "f.start_place"),
@@ -513,6 +584,7 @@ TRIPS = Entity(
         Field("purpose", "text", "f.purpose"),
     ),
     prepare=_trip_prepare,
+    order="date DESC, start_time DESC, id DESC",  # (a corrected time moves the trip to where it belongs)
     list_extra=("distance_km",),
     empty_hint="trips.empty",
 )
@@ -710,6 +782,8 @@ def update(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: in
     if entity.after:  # what the row was before this save: the hook acts on a CHANGE (done just now), not on a row that was saved again
         before = conn.execute(f"SELECT done FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)).fetchone()
         was_done = bool(before["done"]) if before else None
+    if entity.table == "trips":
+        values = _trip_hand_times(conn, vehicle_id, row_id, values)
     if entity.table == "trips" and "distance_km" not in values:
         conn.execute(
             "UPDATE trips SET distance_km = NULL WHERE id = ? AND vehicle_id = ? AND start_km IS NOT NULL AND end_km IS NOT NULL",

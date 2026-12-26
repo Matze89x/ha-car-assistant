@@ -7,7 +7,7 @@
 [![CI](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml) [![Lizenz: GPL v3](https://img.shields.io/badge/Lizenz-GPLv3-blue.svg)](LICENSE)
 
 <!-- release:start -->
-[![Release](https://img.shields.io/badge/release-0.9.12%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
+[![Release](https://img.shields.io/badge/release-0.9.13%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
 <!-- release:end -->
 
 📷 **[Screenshots](docs/screenshots.de.md)** · 📖 **[Doku-Webseite](https://matze89x.github.io/ha-car-assistant/de/)** · 🧭 **[Architektur](docs/architecture.de.md)** · [🇬🇧 English](README.md) · 🇩🇪 Deutsch
@@ -97,6 +97,7 @@ Alles gibt es auf Englisch und auf Deutsch, (Polnisch und Französisch sind Spra
 |---|---|
 | [Architektur](docs/architecture.de.md) | wie alles zusammenhängt, als Diagramme |
 | [Hier anfangen](docs/start-here.de.md) | deine erste Integration oder dein erstes Plugin, in zehn Minuten am Laufen |
+| [Kanalbaukasten](docs/channel-builder.de.md) | der empfohlene Einstieg für eine saubere Anbindung: die Person legt in deinem Plugin Kanäle an, dein Programm sendet Rohwerte |
 | [Plugin-Anleitung](docs/plugin-guide.de.md) | der ganze Weg auf einer Seite, zum Nachschlagen |
 | [Plugin mit KI-Assistent](docs/plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
 | [Plugin-Werkstatt](docs/plugin-workshop.de.md) | eine plugin.json schreiben und ihre Einstellungsseite live sehen, mit Beispielen |

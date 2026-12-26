@@ -16,6 +16,8 @@ You do not have to know how Car Assistant works inside. This page takes you from
 
 Not sure? Start with the first row: an integration cannot do any harm, because nothing of it runs.
 
+**Should the person decide which value goes into which channel?** Then start your plugin with the [Channel Builder](channel-builder.md), the recommended start for a clean connection: `python tools/new_plugin.py my-sensors --channels --out my-source`. Your program only sends what it reads.
+
 ## 2. How the pieces fit
 
 ```

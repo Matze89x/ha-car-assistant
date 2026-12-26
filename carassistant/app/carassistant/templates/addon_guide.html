@@ -16,7 +16,7 @@
 
 {% if step == 1 %}
 <section class="card guide-step">
-  <h2>{{ _('guide.check') }}</h2>
+  <h2>{{ icon('clipboard-check-outline', 20) }} {{ _('guide.check') }}</h2>
   {% if texts.check %}<div class="guide-text">{{ texts.check|safe }}</div>{% endif %}
   <ul class="guide-checks">
     {% for c in checks %}
@@ -78,7 +78,7 @@
 
 {% elif step == 3 %}
 <section class="card guide-step">
-  <h2>{{ _('guide.files_title') }}</h2>
+  <h2>{{ icon('download', 20) }} {{ _('guide.files_title') }}</h2>
   {% include "_guide_files.html" %}
   <div class="guide-nav"><a class="button" href="{{ base_url }}/guide?step=2">{{ _('btn.back') }}</a>{% if extra_steps %}<a class="button primary" href="{{ base_url }}/guide?step=4">{{ _('guide.next') }}</a>{% else %}<a class="button primary" href="{{ base }}{{ back_to }}">{{ _('guide.finish') }}</a>{% endif %}</div>
 </section>

@@ -14,11 +14,11 @@
   {% if adblue_wd %}{# the car itself says how much AdBlue it has: better than the plan's estimate #}
   <div class="wd-v">AdBlue{% if adblue_wd.pct is not none %} {{ adblue_wd.pct }} %{% endif %}</div>
   {% if adblue_wd.km is not none %}<div class="wd-s">{{ _('wd.adblue_left', km=fnum(units.d(adblue_wd.km), 0) ~ ' ' ~ units.dist_unit) }}</div>{% endif %}
-  {% if adblue_wd.pct is not none %}<div class="wd-bar {{ adblue_wd.tone }}" role="img" aria-label="AdBlue {{ adblue_wd.pct }} %"><i style="width: {{ adblue_wd.pct }}%"></i></div>{% endif %}
+  {% if adblue_wd.pct is not none %}<div class="ds-bar thin" role="img" aria-label="AdBlue {{ adblue_wd.pct }} %"><u class="{{ 'overdue' if adblue_wd.tone == 'over' else adblue_wd.tone }}" style="width: {{ adblue_wd.pct }}%"></u></div>{% endif %}
   {% else %}
   <div class="wd-v">{{ short_job(first.title) }}</div>
   <div class="wd-s">{{ due_when(first) }}</div>
-  {% if first.pct is not none %}<div class="wd-bar {{ 'over' if first.status == 'overdue' else ('soon' if first.status == 'soon' else '') }}" role="img" aria-label="{{ first.title }}"><i style="width: {{ first.pct }}%"></i></div>{% endif %}
+  {% if first.pct is not none %}<div class="ds-bar thin" role="img" aria-label="{{ first.title }}"><u class="{{ first.status }}" style="width: {{ first.pct }}%"></u></div>{% endif %}
   {% endif %}
   {% for it in work.deep[1:] %}
   <div class="wd-next {{ 'wd-lv2' if it.id in std else 'wd-lv3' }}"><span>{{ short_job(it.title) }}</span><b class="{{ it.status }}">{{ due_lead(it) }}{% if work.more and it.id == work.shown[-1].id %}<i class="wd-lvn">+{{ work.more }}</i>{% endif %}{% if work.deep_more and loop.last %}<i class="wd-lv3">+{{ work.deep_more }}</i>{% endif %}</b></div>

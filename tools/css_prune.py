@@ -48,7 +48,9 @@ def prune_sel(sel):
     parts.append(cur.strip())
     keep = []
     for p in parts:
-        if re.search(r":(is|where|not|has)\(", p):  # a group of alternatives inside: one dead name in it does not make the rule dead - such a rule is looked at by hand
+        if re.search(
+            r":(is|where|not|has)\(", p
+        ):  # a group of alternatives inside: one dead name in it does not make the rule dead - such a rule is looked at by hand
             keep.append(p)
             continue
         cls = re.findall(r"\.([a-zA-Z_][\w-]*)", re.sub(r"\[[^\]]*\]", "", p))
@@ -132,9 +134,14 @@ def process(css, lo, hi):
     return edits
 
 
+def blank_comments(css):
+    """the same text with every comment as blank space (lines kept): an apostrophe or a brace inside a comment must not look like a string or a block"""
+    return re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), css, flags=re.S)
+
+
 def main(path, write):
     css = Path(path).read_text()
-    edits = process(css, 0, len(css))
+    edits = process(blank_comments(css), 0, len(css))  # the positions are the same in both texts
     # drop edits nested inside a removed span
     edits.sort()
     out = []

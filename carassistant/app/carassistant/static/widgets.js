@@ -172,7 +172,36 @@
     slots().forEach(function (s) { if (!s.querySelector(".wd-ctl")) { s.appendChild(tpl.content.cloneNode(true)); } });
     setLabel(true);
   }
-  var wbChanged = false;
+  // The warning bar in the editor (warnbar.py): a tap on a field opens the window of that field - on / off and, where there is one, its limit. The switches apply
+  // at once, a limit with Save - all through window.caSend, the one way to save without a page of its own. The page is drawn again
+  // when the editing ends, after the last answer of the server has come.
+  var wbChanged = false, wbSaved = Promise.resolve(), wbChip = null;
+  function wbSend(form) {
+    wbChanged = true;
+    var sent = window.caSend(form, false);
+    wbSaved = Promise.all([wbSaved, sent]);
+    return sent;
+  }
+  function wbOpen(chip) {
+    var dlg = document.getElementById("wbopt");
+    if (!dlg || !dlg.showModal) { return; }
+    var id = chip.getAttribute("data-field"), limits = dlg.querySelector("[data-wbopt-limits]"), any = false;
+    wbChip = chip;
+    document.getElementById("wbopt-t").textContent = chip.getAttribute("data-label");
+    Array.prototype.forEach.call(dlg.querySelectorAll("input[name=id]"), function (i) { i.value = id; });
+    dlg.querySelector("input[type=checkbox][name=on]").checked = chip.getAttribute("aria-pressed") === "true";
+    Array.prototype.forEach.call(limits.querySelectorAll("[data-for]"), function (field) {
+      var mine = field.getAttribute("data-for") === id, input = field.querySelector("input");
+      field.hidden = !mine;
+      input.disabled = !mine;  // only the limits of this field are sent
+      input.value = input.defaultValue;  // what is stored: what was typed and not saved is gone
+      any = any || mine;
+    });
+    limits.hidden = !any;
+    var hint = chip.classList.contains("nochan") ? "nochan" : chip.hasAttribute("data-energy") ? "energy" : id;  // one hint per window at most (the soot filter has its own)
+    Array.prototype.forEach.call(dlg.querySelectorAll("[data-wbopt-hint]"), function (p) { p.hidden = p.getAttribute("data-wbopt-hint") !== hint; });
+    dlg.showModal();
+  }
   document.addEventListener("click", function (e) {  // the group "missing channels": open / close the list of the fields the car has no channel for
     var more = e.target.closest && e.target.closest("[data-wbe-more]");
     if (!more) { return; }
@@ -181,21 +210,39 @@
     if (open) { box.removeAttribute("hidden"); } else { box.setAttribute("hidden", ""); }
     more.setAttribute("aria-expanded", open ? "true" : "false");
   });
-  document.addEventListener("click", function (e) {  // the warning bar in the editor: tap a field = on / off for this car (warnbar.py)
+  document.addEventListener("click", function (e) {  // a tap on a field: its window
     var chip = e.target.closest && e.target.closest("[data-wbar-edit] .wchip");
-    if (!chip || chip.hasAttribute("data-wbe-more")) { return; }
-    var off = !chip.classList.contains("off");
-    chip.classList.toggle("off", off);
-    chip.setAttribute("aria-pressed", off ? "false" : "true");
-    wbChanged = true;
-    var csrf = document.querySelector('meta[name="csrf-token"]');
-    fetch(chip.closest("[data-wbar-edit]").getAttribute("data-post"), {
-      method: "POST", credentials: "same-origin",
-      headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, csrf ? { "X-CSRF-Token": csrf.content } : {}),
-      body: "id=" + encodeURIComponent(chip.getAttribute("data-field")) + "&on=" + (off ? "0" : "1")
+    if (chip && !chip.hasAttribute("data-wbe-more")) { wbOpen(chip); }
+  });
+  document.addEventListener("change", function (e) {  // a switch: the field on / off
+    var box = e.target, form = box.closest && box.closest("form[data-wbar-switch]");
+    if (!form) { return; }
+    if (box.name === "on" && wbChip) {
+      wbChip.classList.toggle("off", !box.checked);
+      wbChip.setAttribute("aria-pressed", box.checked ? "true" : "false");
+    }
+    wbSend(form);
+  });
+  document.addEventListener("submit", function (e) {  // the limits of one field: Save closes the window; the fields then show what the server stored
+    var form = e.target;
+    if (!form.hasAttribute || !form.hasAttribute("data-wbopt-limits")) { return; }
+    e.preventDefault();
+    var inputs = Array.prototype.slice.call(form.querySelectorAll("input[name^=lim_]:not(:disabled)"));
+    wbSend(form).then(function (answer) {
+      if (!answer) { return; }  // not saved: the toast says so and the page is read again
+      form.closest("dialog").close();
+      return answer.json().then(function (d) {
+        inputs.forEach(function (i) { var v = d.limits[i.name.slice(4)]; if (v !== undefined) { i.defaultValue = v; i.value = v; } });
+      });
     });
   });
-  function leave() { send(); grid.classList.remove("editing"); if (wbChanged) { location.reload(); } document.body.classList.remove("page-editing"); setLabel(false); }
+  function leave() {
+    send();
+    grid.classList.remove("editing");
+    if (wbChanged) { wbSaved.then(function () { location.reload(); }); }
+    document.body.classList.remove("page-editing");
+    setLabel(false);
+  }
 
   // Leaving the page ends the editing: the app swaps pages without a reload and keeps the <body>, whose mark would otherwise stay - with "Done" on the page that
   // comes back and nothing behind it.
@@ -212,7 +259,7 @@
   // A tap beside the widgets ends the editing (and saves): on the page behind, in a gap of the grid - not on a widget with its controls, a button,
   // a link, a field or a window. Pointer events, not "click": a phone does not send a click for an empty area. A drag (moving, resizing, scrolling) is no tap.
   var tapStart = null, lastDrag = 0;
-  var KEEP = ".wd-slot, a.wd-addtile, #wd-toggle, dialog, a, button, input, select, textarea, label, summary, [role=button]";
+  var KEEP = ".wd-slot, a.wd-addtile, #wd-toggle, .wbar-edit, dialog, a, button, input, select, textarea, label, summary, [role=button]";
   document.addEventListener("pointerdown", function (e) {
     var t = e.target;
     tapStart = grid.classList.contains("editing") && !drag && e.isPrimary && t && t.closest && !t.closest(KEEP)

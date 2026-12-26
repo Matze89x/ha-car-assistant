@@ -15,7 +15,7 @@ Car Assistant keeps **two logs**. They say different things, and each one is whe
 
 The page reads itself again every few seconds; the **Live** switch at the top right stops that (kept on this device). The button *Logs* on a plugin leads to its tab (`/v/<car>/log/<plugin>`).
 
-*More → Log data* (one page per car) holds the logs: *Everything* together, or one tab per plugin and integration with its debug switch, lines, data points and traffic. *Everything* also shows the raw signals of the car (with *Download* and *Clear*) and, at the foot, *Clear all logs*. Each list says how many lines there are of how many are kept; how many lines per plugin and for how many days is chosen under *Settings → Car → Log data settings* (for all cars). The raw data of a plugin stands on its settings page. How often the plugins report is chosen once per car (*Settings → Car*); a plugin can be given an own one on its settings page.
+*More → Log data* (one page per car) holds the logs: *Everything* together, or one tab per plugin and integration with its debug switch, lines, data points and traffic. *Everything* also shows the raw signals of the car (with *Download* and *Clear*) and, at the foot, *Clear all logs*. Each list says how many lines there are of how many are kept; how many lines per plugin and for how many days is chosen under *Settings → Car → Log data settings* (for each car on its own). The raw data of a plugin stands on its settings page. How often the plugins report is chosen once per car (*Settings → Car*); a plugin can be given an own one on its settings page.
 
 ## The levels of the add-on log
 

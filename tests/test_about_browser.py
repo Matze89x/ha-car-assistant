@@ -63,10 +63,10 @@ def test_the_about_page_keeps_one_distance_above_its_labels_and_pairs_the_note_w
             assert abs(label["above"] - 28) <= 1.5, ("a label is not 28 px under the card above it", label, got["cols"])
         hero = got[
             "hero"
-        ]  # the hero card: the padding of a card all round, ONE distance (--sp-col, 14 px) between logo and name, the lockup and the sentence, the sentence and the badges
+        ]  # the hero card: the padding of a card all round, ONE distance (--sp-col, 10 px) between logo and name, the lockup and the sentence, the sentence and the badges
         assert abs(hero["top"] - 18) <= 0.6 and abs(hero["bottom"] - 18) <= 0.6, ("the hero is not padded the same above and below", hero)
         for gap in ("logoToName", "lockToTag", "tagToLinks"):
-            assert abs(hero[gap] - 14) <= 0.6, ("the parts of the hero are not one distance apart", gap, hero)
+            assert abs(hero[gap] - 10) <= 0.6, ("the parts of the hero are not one distance apart", gap, hero)
         win = got[
             "win"
         ]  # what is installed: ONE window, padded the same above and below (the padding of a card), no label above or inside it

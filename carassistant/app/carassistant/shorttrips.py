@@ -60,7 +60,7 @@ def report(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None)
     today = today or date.today()
     since = (today - timedelta(days=WINDOW_DAYS)).isoformat()
     rows = conn.execute(
-        "SELECT date, start_time, end_time, start_km, end_km, distance_km FROM trips WHERE vehicle_id = ? AND date >= ? AND date <= ? "
+        "SELECT date, start_time, end_time, end_date, start_km, end_km, distance_km FROM trips WHERE vehicle_id = ? AND date >= ? AND date <= ? "
         "ORDER BY date DESC, COALESCE(start_time, '') DESC, id DESC",
         (vehicle_id, since, today.isoformat()),
     ).fetchall()
@@ -71,7 +71,7 @@ def report(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None)
         km = _distance(r)
         if km is None:
             continue
-        minutes = tripstats._minutes(r["start_time"], r["end_time"])
+        minutes = tripstats._minutes(r["start_time"], r["end_time"], r["date"], r["end_date"])
         n += 1
         is_short = km < SHORT_KM or (minutes > 0 and minutes < SHORT_MIN)
         warm = (minutes >= WARM_MIN and km / (minutes / 60) >= WARM_KMH) if minutes else km >= WARM_KM_NO_TIME

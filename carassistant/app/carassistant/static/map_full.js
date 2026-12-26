@@ -91,6 +91,7 @@
     sheet.querySelector('.ms-a').textContent = d.address || '';
     sheet.hidden = false;
     results.hidden = true;
+    closeSug();
   }
   function closeSheet() { sheet.hidden = true; dest = null; if (destMarker) { map.removeLayer(destMarker); destMarker = null; } }
   function fill(tpl, d) { return tpl.replace(/\{lat\}/g, d.lat.toFixed(6)).replace(/\{lon\}/g, d.lon.toFixed(6)).replace(/\{name\}/g, encodeURIComponent(d.name || a('t-pin'))); }
@@ -111,7 +112,7 @@
     } else { open(fill(p.url, dest)); }
   }
 
-  /* ---- search (only when sent: the public service does not allow search while typing) */
+  /* ---- search (only when sent: the public service does not allow search while typing; what is suggested while typing is further down) */
   var results = stage.querySelector('.map-results'), form = stage.querySelector('.map-search'), input = form.querySelector('input');
   function searchAt(q) { /* the same words, handed to the chosen provider: it finds the place itself */
     var p = providers.filter(function (x) { return x.key === select.value && x.search; })[0] || providers.filter(function (x) { return x.search; })[0];
@@ -121,12 +122,14 @@
     e.preventDefault();
     var q = input.value.trim();
     if (q.length < 3) return;
+    forget(); sent = true;
     var b = map.getBounds();
     say(a('t-searching'));
     fetch(a('search') + '?q=' + encodeURIComponent(q) + '&bbox=' + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(','), { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then(function (d) {
         say('');
+        closeSug();
         results.innerHTML = '';
         (d.results || []).forEach(function (r) {
           var li = document.createElement('li'), btn = document.createElement('button'), s = document.createElement('small');
@@ -145,6 +148,7 @@
         results.hidden = !results.children.length;
       })
       .catch(function () {
+        closeSug();
         results.innerHTML = '';
         var alt = searchAt(q);
         say(a('t-err'), 6000);
@@ -157,6 +161,118 @@
   });
   var told = false;
   input.addEventListener('focus', function () { if (!told) { told = true; say(a('t-hint'), 7000); } }); /* once: what a search sends */
+
+  /* ---- suggestions while typing: own place names and visited places (asked once from this app, filtered here) and towns of the list that comes with the
+     app. Nothing of it goes to an online service - that is only the search that is SENT (above). */
+  var sug = stage.querySelector('.map-sug'), list = sug.querySelector('ul'), counter = stage.querySelector('.map-sug-n');
+  var mine = null, loading = false, towns = [], rows = [], at = -1, turn = 0, wait = 0, asking = null;
+  function fold(text) { /* as citydb.fold: no case, no accents, a hyphen is a space */
+    return String(text).toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/æ/g, 'ae').replace(/[-\s,]+/g, ' ').trim();
+  }
+  function fits(text, words) { /* every typed word begins a word of the text */
+    var have = ' ' + fold(text);
+    return words.every(function (w) { return have.indexOf(' ' + w) >= 0; });
+  }
+  function near(p, q) { return Math.abs(p.lat - q.lat) < 0.25 && Math.abs(p.lon - q.lon) < 0.35; }
+  function found() {
+    var q = fold(input.value);
+    if (q.length < 2) return [];
+    var words = q.split(' '), out = [];
+    function add(kind, p, name, detail, address) { out.push({ kind: kind, name: name, detail: detail, address: address, lat: p.lat, lon: p.lon }); }
+    if (mine) {
+      mine.own.filter(function (p) { return fits(p.name, words); }).slice(0, 4).forEach(function (p) { add('own', p, p.name, '', ''); });
+      mine.visited.filter(function (p) { return fits(p.name + ' ' + p.address, words); }).slice(0, 4).forEach(function (p) { add('visited', p, p.name, p.address, p.address); });
+    }
+    if (q.length >= 3) {
+      towns.filter(function (t) { return t.key.indexOf(q) === 0 && !out.some(function (o) { return fold(o.name) === fold(t.name) && near(o, t); }); })
+        .forEach(function (t) { add('town', t, t.name, t.distance, ''); });
+    }
+    return out;
+  }
+  function mark(i) {
+    at = i;
+    Array.prototype.forEach.call(list.children, function (li, n) { li.setAttribute('aria-selected', n === at ? 'true' : 'false'); });
+    if (at >= 0) { input.setAttribute('aria-activedescendant', 'map-sug-' + at); list.children[at].scrollIntoView({ block: 'nearest' }); }
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function closeSug() {
+    if (!sug) return;
+    sug.hidden = true; rows = []; list.textContent = ''; counter.textContent = '';
+    input.setAttribute('aria-expanded', 'false'); mark(-1);
+  }
+  function show() {
+    var was = at >= 0 ? rows[at] : null, next = found(), keep = -1;
+    if (!next.length || document.activeElement !== input) { closeSug(); return; }
+    rows = next;
+    list.textContent = '';
+    rows.forEach(function (r, i) {
+      var li = document.createElement('li'), name = document.createElement('span'), small = document.createElement('small');
+      li.id = 'map-sug-' + i; li.setAttribute('role', 'option');
+      name.textContent = r.name;
+      small.textContent = a('t-sug-' + r.kind) + (r.detail ? ' · ' + r.detail : '');
+      li.appendChild(name); li.appendChild(small);
+      li.addEventListener('click', function () { pick(r); });
+      list.appendChild(li);
+      if (was && was.kind === r.kind && was.name === r.name && was.lat === r.lat && was.lon === r.lon) keep = i;
+    });
+    say(''); results.hidden = true; sug.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    counter.textContent = a('t-sug-count').replace('{n}', rows.length);
+    mark(keep);
+  }
+  function pick(r) {
+    forget();
+    input.value = r.name;
+    input.blur(); /* (the keyboard of a phone goes away, the map is in view) */
+    choose({ name: r.name, address: r.address, lat: r.lat, lon: r.lon });
+    map.flyTo([r.lat, r.lon], Math.max(map.getZoom(), r.kind === 'town' ? 13 : 16));
+  }
+  function forget() { /* what is still on its way is not wanted any more */
+    clearTimeout(wait); turn++;
+    if (asking) { asking.abort(); asking = null; }
+    closeSug();
+  }
+  var sent = false;
+  function load() {
+    if (mine || loading) return;
+    loading = true;
+    fetch(a('places'), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (d) { mine = d; loading = false; if (!sent) show(); }) /* (not over the results of a search sent meanwhile) */
+      .catch(function () { loading = false; });
+  }
+  function ask() { /* the towns of the list in the app, a moment after the last letter */
+    var q = input.value.trim(), mineTurn = turn;
+    if (fold(q).length < 3) { towns = []; return; }
+    wait = setTimeout(function () {
+      var here = hasCar && map.getBounds().contains([carLat, carLon]) ? { lat: carLat, lng: carLon } : map.getCenter();
+      asking = window.AbortController ? new AbortController() : null;
+      fetch(a('suggest') + '?q=' + encodeURIComponent(q) + '&lat=' + here.lat.toFixed(3) + '&lon=' + here.lng.toFixed(3), { credentials: 'same-origin', cache: 'no-store', signal: asking ? asking.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (d) { if (mineTurn !== turn) return; asking = null; towns = d.towns || []; show(); })
+        .catch(function () { /* no towns: the other suggestions and the search stay */ });
+    }, 250);
+  }
+  function typed() {
+    clearTimeout(wait); turn++; at = -1; sent = false;
+    if (asking) { asking.abort(); asking = null; }
+    load(); show(); ask();
+  }
+  input.addEventListener('input', typed);
+  input.addEventListener('focus', function () { load(); if (input.value.trim()) typed(); });
+  input.addEventListener('blur', function () { forget(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (sug.hidden) { typed(); return; }
+      e.preventDefault();
+      var n = rows.length, i = at + (e.key === 'ArrowDown' ? 1 : -1); /* past either end: back in the field, where Enter searches */
+      mark(i >= n ? -1 : i < -1 ? n - 1 : i);
+    } else if (e.key === 'Enter' && at >= 0 && rows[at]) { e.preventDefault(); pick(rows[at]); }
+    else if (e.key === 'Escape' && !sug.hidden) { e.preventDefault(); forget(); }
+  });
+  sug.addEventListener('mousedown', function (e) { e.preventDefault(); }); /* a tap on a row does not take the focus (and with it the list) away first */
   map.on('click', function () { results.hidden = true; });
   map.on('contextmenu', function (e) { choose({ name: a('t-pin'), address: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5), lat: e.latlng.lat, lon: e.latlng.lng }); }); /* a long press drops a point */
 

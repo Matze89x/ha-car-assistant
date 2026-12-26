@@ -94,15 +94,23 @@ def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category:
         t.astimezone() if t else None for t in (first, last)
     )  # local time like the trips made from a track (a naive time is read as local)
     day = (first or datetime.now().astimezone()).date().isoformat()
+    from .entities import FUTURE_GRACE  # (here: entities itself reads this module)
+
+    if any(t and t > datetime.now().astimezone() + FUTURE_GRACE for t in (first, last)):
+        raise GpxError("err.trip_future")
+    start, end = (t.strftime("%H:%M") if t else None for t in (first, last))
+    over_day = last.date().isoformat() if first and last else None  # written only when the two times do not already say it
+    end_date = over_day if over_day and over_day != end_day(day, start, end) else None
     distance = round(track_distance_km(points), 2)
     trip_id = conn.execute(
-        """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)
-           VALUES(?,?,?,?,?,?,?, 'gpx', ?)""",
+        """INSERT INTO trips(vehicle_id, date, start_time, end_time, end_date, start_place, end_place, category, source, distance_km)
+           VALUES(?,?,?,?,?,?,?,?, 'gpx', ?)""",
         (
             vehicle_id,
             day,
-            first.strftime("%H:%M") if first else None,
-            last.strftime("%H:%M") if last else None,
+            start,
+            end,
+            end_date,
             _place(points[0][0], points[0][1]),
             _place(points[-1][0], points[-1][1]),
             category,
@@ -365,8 +373,9 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
         "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
         [(trip["id"], i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
     )
-    conn.execute(
-        "UPDATE trips SET date = ?, start_time = ?, start_place = ?, distance_km = ? WHERE id = ?",
+    conn.execute(  # (a date and time set by hand stay; the real start has arrived, so the suggestion of one is done with)
+        "UPDATE trips SET date = CASE WHEN start_manual THEN date ELSE ? END, start_time = CASE WHEN start_manual THEN start_time ELSE ? END, "
+        "start_place = ?, distance_km = ?, start_est = NULL WHERE id = ?",
         (
             first.date().isoformat(),
             first.strftime("%H:%M"),
@@ -408,7 +417,7 @@ def _extend_previous_trip(
         [(trip["id"], tail["seq"] + 1 + i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
     )
     conn.execute(
-        "UPDATE trips SET end_time = ?, end_place = ?, distance_km = ? WHERE id = ?",
+        "UPDATE trips SET end_time = CASE WHEN end_manual THEN end_time ELSE ? END, end_place = ?, distance_km = ? WHERE id = ?",
         (
             datetime.fromisoformat(points[-1][2]).astimezone().strftime("%H:%M"),
             _place(points[-1][0], points[-1][1]),
@@ -427,6 +436,77 @@ def _extend_previous_trip(
 
         conn.execute("DELETE FROM notify_state WHERE key LIKE ?", (f"%:trip:{vehicle_id}:{trip['id']}",))
         notify.trip_ended()
+    return True
+
+
+# A recording that begins with a gap: the car was last seen clearly elsewhere (it left an underground car park without reception, say). The time it set off is
+# then ESTIMATED and only suggested - the trip itself stays as recorded until a person takes the suggestion.
+EST_GAP_KM = 0.5  # nearer than this the car was there already: nothing is missing
+EST_MAX_KM = 20.0  # farther than this nothing can be said
+EST_MAX_LEAD = timedelta(minutes=60)
+EST_SPEED_KMH = (15.0, 80.0)  # the drive's own average speed, kept within these
+
+
+def estimate_start(conn: sqlite3.Connection, vehicle_id: int, trip_id: int) -> None:
+    """(Re)computes ``trips.start_est`` of a recorded trip (UTC ISO, or NULL): the way from where the car was last seen to the first position of the drive, at the
+    drive's own speed - never before it was last seen, at most ``EST_MAX_LEAD`` back. When the car's trip computer measured a longer drive (``bc_minutes``), its
+    figure is taken instead."""
+    trip = conn.execute("SELECT distance_km, bc_minutes FROM trips WHERE id = ?", (trip_id,)).fetchone()
+    points = trip_points(conn, trip_id)
+    estimate = None
+    seen = (
+        points
+        and conn.execute(
+            "SELECT lat, lon, ts FROM vehicle_track WHERE vehicle_id = ? AND ts < ? ORDER BY ts DESC, id DESC LIMIT 1",
+            (vehicle_id, points[0]["ts"]),
+        ).fetchone()
+    )
+    if seen:
+        gap = haversine_km(seen["lat"], seen["lon"], points[0]["lat"], points[0]["lon"])
+        if EST_GAP_KM < gap <= EST_MAX_KM:
+            first, last = datetime.fromisoformat(points[0]["ts"]), datetime.fromisoformat(points[-1]["ts"])
+            hours = (last - first).total_seconds() / 3600
+            speed = min(max((trip["distance_km"] or 0) / hours if hours > 0 else 0, EST_SPEED_KMH[0]), EST_SPEED_KMH[1])
+            floor = datetime.fromisoformat(seen["ts"]) + timedelta(minutes=1)
+            began = max(first - min(timedelta(hours=gap / speed), EST_MAX_LEAD), floor)
+            if trip["bc_minutes"]:
+                measured = last - timedelta(minutes=trip["bc_minutes"])
+                if max(floor, first - EST_MAX_LEAD) <= measured < first:
+                    began = measured
+            if began.replace(second=0) < first.replace(second=0):  # (the same minute: nothing to suggest)
+                estimate = began.isoformat(timespec="seconds")
+    conn.execute("UPDATE trips SET start_est = ? WHERE id = ?", (estimate, trip_id))
+
+
+def _estimate_following(conn: sqlite3.Connection, vehicle_id: int, last_ts: str) -> None:
+    """A drive made from positions that arrived late lies before another one: where that one's car was last seen is now newer, its suggestion is made again."""
+    row = conn.execute(
+        "SELECT id FROM trips WHERE start_est IS NOT NULL AND id = "
+        "(SELECT trip_id FROM vehicle_track WHERE vehicle_id = ? AND trip_id > 0 AND ts > ? ORDER BY ts, id LIMIT 1)",
+        (vehicle_id, last_ts),
+    ).fetchone()
+    if row:
+        estimate_start(conn, vehicle_id, row["id"])
+
+
+def suggested_start(trip: sqlite3.Row) -> dict | None:
+    """The suggested start of a trip in local time, ``{"date": "YYYY-MM-DD", "time": "HH:MM"}``, or None."""
+    if not trip["start_est"]:
+        return None
+    when = datetime.fromisoformat(trip["start_est"]).astimezone()
+    return {"date": when.date().isoformat(), "time": when.strftime("%H:%M")}
+
+
+def answer_estimate(conn: sqlite3.Connection, vehicle_id: int, trip_id: int, take: bool) -> bool:
+    """The one tap on the suggestion: ``take`` it (only the date and the time of the start; they count as set by hand from then on) or dismiss it. A suggestion
+    that is gone meanwhile (the real start arrived) changes nothing. False: the car has no such trip."""
+    trip = conn.execute("SELECT start_est FROM trips WHERE id = ? AND vehicle_id = ?", (trip_id, vehicle_id)).fetchone()
+    if trip is None:
+        return False
+    found = suggested_start(trip)
+    if found and take:
+        conn.execute("UPDATE trips SET date = ?, start_time = ?, start_manual = 1 WHERE id = ?", (found["date"], found["time"], trip_id))
+    conn.execute("UPDATE trips SET start_est = NULL WHERE id = ?", (trip_id,))
     return True
 
 
@@ -552,6 +632,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                 [(trip_id, i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
             )
             conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip_id)} WHERE id = ?", ids)
+            estimate_start(conn, vehicle_id, trip_id)
+            _estimate_following(conn, vehicle_id, rows_of[-1][1])
             where = (str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id)
             if quiet and not parked and ends_the_run:
                 _SILENT[where] = trip_id
@@ -571,6 +653,44 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
 
 def trip_points(conn: sqlite3.Connection, trip_id: int) -> list[dict]:
     return routes.points(conn, trip_id)
+
+
+def end_day(day: str | None, start: str | None, end: str | None, end_date: str | None = None) -> str | None:
+    """The day a trip ended: its own ``end_date``, else the day it started - or the next one when the end time is before the start time."""
+    if end_date or not day:
+        return end_date or day
+    if start and end and end < start:
+        try:
+            return (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+        except ValueError:
+            return day
+    return day
+
+
+def days_over(day: str | None, start: str | None, end: str | None, end_date: str | None = None) -> int:
+    """How many days after its start a trip ended (0: the same day)."""
+    last = end_day(day, start, end, end_date)
+    try:
+        return (date.fromisoformat(last) - date.fromisoformat(day)).days
+    except (TypeError, ValueError):
+        return 0
+
+
+# the day a trip ENDED, the day of its end reading: its end day, else the day of the start - or the next one for a trip over midnight
+TRIP_END_DAY = "COALESCE(end_date, CASE WHEN end_time < start_time AND end_time != '' THEN date(date, '+1 day') ELSE date END)"
+DRIVE_MAX_MIN = 24 * 60  # a trip that spans more than a day holds pauses: its time is no driving time and gives no average speed
+
+
+def minutes_between(start: str | None, end: str | None, day: str | None = None, end_date: str | None = None) -> int | None:
+    """The minutes of a trip from its start and end time (``HH:MM``, local); an end before the start is on the next day - or on ``end_date``, when the trip has
+    one of its own. None when a time is unknown."""
+    try:
+        a, b = (int(t.split(":")[0]) * 60 + int(t.split(":")[1]) for t in (start, end))
+    except (AttributeError, IndexError, ValueError):
+        return None
+    if day and end_date:
+        return max(0, days_over(day, start, end, end_date) * 24 * 60 + b - a)
+    return (b - a) % (24 * 60)
 
 
 def trip_distance(row: sqlite3.Row) -> float | None:
@@ -620,12 +740,21 @@ def _conv(conv, value):
     return value if conv is None or value is None else conv(value)
 
 
+def _end_day_shown(row: dict) -> str:
+    """The day a trip ends, where it is not the day it starts (else empty)."""
+    over = days_over(row["date"], row.get("start_time"), row.get("end_time"), row.get("end_date"))
+    return end_day(row["date"], row.get("start_time"), row.get("end_time"), row.get("end_date")) if over else ""
+
+
 def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str], conv=None, unit: str = "km") -> bytes:
     """``conv``: km -> the unit the server shows (``units.Units.d``), ``unit`` its name; without them the export is in km, the way it always was."""
     labels = _shown(labels, conv, unit)
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";")
-    writer.writerow([labels[k] for k in ("date", "start", "end", "from", "to", "start_km", "end_km", "distance", "category", "purpose")])
+    writer.writerow(
+        [labels[k] for k in ("date", "start", "end", "from", "to", "start_km", "end_km", "distance", "category", "purpose")]
+        + [labels.get("end_date", "End date")]  # (the newest column stands last: who reads by position finds the others where they were)
+    )
     for r in rows:
         d = _conv(conv, trip_distance(r))
         writer.writerow(
@@ -646,6 +775,7 @@ def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str], conv=None, unit: 
                 f"{d:.1f}".replace(".", ",") if d is not None else "",
                 csvtext.safe(labels.get("cat." + r["category"], r["category"])),
                 csvtext.safe(r["purpose"]),
+                _end_day_shown(dict(r)),
             ]
         )
     return b"\xef\xbb\xbf" + out.getvalue().encode("utf-8")  # BOM so Excel detects UTF-8
@@ -688,8 +818,8 @@ def pdf_bytes(
     pdf.ln(2)
 
     columns = [
-        ("date", 22), ("start", 14), ("end", 14), ("from", 52), ("to", 52),
-        ("start_km", 20), ("end_km", 20), ("distance", 18), ("category", 24), ("purpose", 41),
+        ("date", 22), ("start", 14), ("end", 17), ("from", 52), ("to", 52),
+        ("start_km", 20), ("end_km", 20), ("distance", 18), ("category", 24), ("purpose", 38),
     ]  # fmt: skip
     pdf.set_font(family, size=8)
     pdf.set_fill_color(230, 230, 230)
@@ -699,7 +829,9 @@ def pdf_bytes(
     for r in rows:
         d = _conv(conv, trip_distance(r))
         cells = [
-            r["date"], r["start_time"] or "", r["end_time"] or "", r["start_place"] or "", r["end_place"] or "",
+            r["date"], r["start_time"] or "",
+            (r["end_time"] or "") + (f" +{over}" if (over := days_over(r["date"], r["start_time"], r["end_time"], r["end_date"])) else ""),
+            r["start_place"] or "", r["end_place"] or "",
             "" if r["start_km"] is None else str(round(_conv(conv, r["start_km"]), 1) if conv else r["start_km"]),
             "" if r["end_km"] is None else str(round(_conv(conv, r["end_km"]), 1) if conv else r["end_km"]),
             "" if d is None else f"{d:.1f}", labels.get("cat." + r["category"], r["category"]), r["purpose"] or "",
@@ -810,6 +942,12 @@ def summary_fits(summary_km: float | None, trip_km: float | None) -> bool:
     )
 
 
+def computer_fits(avg_kmh: float | None, minutes: float | None, trip_km: float | None) -> bool:
+    """Whether the trip computer's values can be this trip's: its own speed times its own duration is the length it drove. Without both
+    there is nothing to compare, and the values count."""
+    return not (avg_kmh and minutes) or summary_fits(avg_kmh * minutes / 60, trip_km)
+
+
 SUMMARY_FIELDS = ("consumption_l100", "consumption_kwh100", "avg_kmh", "bc_minutes")  # the trip's columns
 SUMMARY_NAMES = ("consumption", "consumption_kwh", "avg_kmh", "minutes")  # the same in trip_summaries
 
@@ -839,15 +977,22 @@ def attach_summaries(conn: sqlite3.Connection, vehicle_id: int, now: datetime | 
     if not waiting:
         return 0
     candidates, filled = [], {}
+    suggested = set()  # trips with a suggested start: the car's own duration makes it more exact
     for r in conn.execute(
-        "SELECT id, date, end_time, distance_km, start_km, end_km, consumption_l100, consumption_kwh100, avg_kmh, bc_minutes FROM trips "
-        "WHERE vehicle_id = ? AND end_time IS NOT NULL ORDER BY date DESC, id DESC LIMIT 200",
+        "SELECT id, date, start_time, end_time, end_date, distance_km, start_km, end_km, consumption_l100, consumption_kwh100, avg_kmh, bc_minutes, start_est "
+        "FROM trips WHERE vehicle_id = ? AND end_time IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 200",
         (vehicle_id,),
     ):
         try:
-            candidates.append((r["id"], datetime.fromisoformat(f"{r['date']}T{r['end_time']}").astimezone(), trip_distance(r)))
+            last = end_day(
+                r["date"], r["start_time"], r["end_time"], r["end_date"]
+            )  # (the date is that of the start: a drive over midnight ends later)
+            end = datetime.fromisoformat(f"{last}T{r['end_time']}")
+            candidates.append((r["id"], end.astimezone(), trip_distance(r)))
         except ValueError:
             continue
+        if r["start_est"]:
+            suggested.add(r["id"])
         values = (r["consumption_l100"], r["consumption_kwh100"], r["avg_kmh"], r["bc_minutes"])
         filled[r["id"]] = {column for column, value in zip(SUMMARY_FIELDS, values, strict=True) if value is not None}
     done = 0
@@ -871,6 +1016,8 @@ def attach_summaries(conn: sqlite3.Connection, vehicle_id: int, now: datetime | 
             filled[best[1]] |= brings
             conn.execute("DELETE FROM trip_summaries WHERE id = ?", (item["id"],))
             done += 1
+            if best[1] in suggested and item["minutes"] is not None:
+                estimate_start(conn, vehicle_id, best[1])
         elif now - when > SUMMARY_KEEP:
             conn.execute("DELETE FROM trip_summaries WHERE id = ?", (item["id"],))
     return done

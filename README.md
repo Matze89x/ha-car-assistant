@@ -7,7 +7,7 @@
 [![CI](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 <!-- release:start -->
-[![Release](https://img.shields.io/badge/release-0.9.12%20Beta-orange.svg)](carassistant/CHANGELOG.md) The public test version. Please try it and report what you find.
+[![Release](https://img.shields.io/badge/release-0.9.13%20Beta-orange.svg)](carassistant/CHANGELOG.md) The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 📷 **[Screenshots](docs/screenshots.md)** · 📖 **[Documentation website](https://matze89x.github.io/ha-car-assistant/)** · 🧭 **[Architecture](docs/architecture.md)** · 🇬🇧 English · [🇩🇪 Deutsch](README.de.md)
@@ -97,6 +97,7 @@ Everything exists in English and in German, (Polish and French are language pack
 |---|---|
 | [Architecture](docs/architecture.md) | how everything fits together, as diagrams |
 | [Start here](docs/start-here.md) | your first integration or plugin, running in ten minutes |
+| [Channel Builder](docs/channel-builder.md) | the recommended start for a clean connection: the person adds channels in your plugin, your program sends raw values |
 | [Plugin guide](docs/plugin-guide.md) | the whole path on one page, for reference |
 | [Plugin with an AI assistant](docs/plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugin workshop](docs/plugin-workshop.md) | write a plugin.json and see its settings page live, with examples |

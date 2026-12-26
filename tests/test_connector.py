@@ -441,3 +441,63 @@ def test_the_request_really_leaves_as_a_get_over_https_and_a_redirect_is_not_fol
     with pytest.raises(connector.ConnectorError) as down:
         connector.fetch(f"{base}/car", {})
     assert "could not be reached" in str(down.value)
+
+
+def test_the_map_may_name_every_channel_of_one_value_and_no_whole_object():
+    every = connectors.CLAIMABLE - set(addons.CONNECTOR_UNMAPPABLE)
+    lines = [{"field": f, "from": "car", **({"lat": "a", "lon": "b"} if f == "position" else {"path": "v"})} for f in sorted(every)]
+    good, why = addons.clean_connector({**SPEC, "map": lines}, TYPES)
+    assert why == "" and {e["field"] for e in good["map"]} == every  # the guard: nothing of the catalog is cut off
+    assert {*connectors.TEXTS, *connectors.BOOLS, *connectors.NUMBERS, "doors.trunk", "tyre_pressure_bar.fl"} <= every
+    for field in (*addons.CONNECTOR_UNMAPPABLE, "doors.nothing", ["charging"], None):
+        assert addons.clean_connector({**SPEC, "map": [{"field": field, "from": "car", "path": "v"}]}, TYPES)[0] is None, field
+
+
+def test_the_map_fills_texts_and_single_parts():
+    spec, why = addons.clean_connector(
+        {
+            **SPEC,
+            "map": [
+                {"field": "charge_state", "from": "car", "path": "state", "values": {"3": "charging"}},
+                {"field": "place", "from": "car", "path": "town"},
+                {"field": "car.diag.state", "from": "car", "path": "plug"},
+                {"field": "charge_mode", "from": "car", "path": "mode"},  # a number is no text, as for POST /data
+                {"field": "doors.front_left", "from": "car", "path": "open"},
+                {"field": "doors.trunk", "from": "car", "path": "trunk"},
+                {"field": "tyre_pressure_bar.fl", "from": "car", "path": "tyre", "scale": 0.01},
+                {"field": "lights.fog", "from": "car", "path": "town"},  # not a yes / no
+            ],
+        },
+        TYPES,
+    )
+    assert why == ""
+    data, skipped = connector.build(
+        spec, {"car": {"state": 3, "town": "Sampletown", "plug": "connected", "mode": 2, "open": "yes", "trunk": False, "tyre": 240}}
+    )
+    assert data == {
+        "charge_state": "charging",
+        "place": "Sampletown",
+        "car.diag.state": "connected",
+        "doors": {"front_left": True, "trunk": False},
+        "tyre_pressure_bar": {"fl": 2.4},
+    }
+    assert sorted(s.split(":")[0] for s in skipped) == ["charge_mode", "lights.fog"]
+    offers = addons.auto_offers({"kind": "plugin", "connector": spec})
+    assert {"place", "doors.trunk", "tyre_pressure_bar.fl", "charge_state"} <= set(offers)
+
+
+def test_a_text_and_a_door_of_a_run_arrive_and_a_word_the_api_refuses_stays_out(client, service):
+    spec = {
+        **SPEC,
+        "map": [
+            {"field": "alarm_state", "from": "car", "path": "data.alarm"},
+            {"field": "street", "from": "car", "path": "data.road"},
+            {"field": "windows.sunroof", "from": "car", "path": "data.roof"},
+        ],
+    }
+    vid, _pk = _install(client, spec=spec)
+    service.answer = (200, json.dumps({"data": {"alarm": "LOUD", "road": "Example Road", "roof": True}}).encode())
+    assert connector.tick(now=1000.0) == 1
+    live = _live(vid)
+    assert live["street"] == "Example Road" and "sunroof" in live["windows"] and "alarm_state" not in live
+    assert any("refused" in message and "alarm_state" in message for _level, _source, message in _log(vid))

@@ -321,6 +321,16 @@ class Api:
             with contextlib.suppress(ApiError):
                 self._call("POST", "/logs", {"lines": [{"level": level, "message": message[:500]}]})
 
+    # the rows of the plugin (its settings of the type "items", docs/channel-builder.md)
+    def rows(self) -> dict:
+        """What the app holds per row, after the person's conversion: ``{row id: {"raw", "value", "unit", "channel", "updated", "error", "skipped"}}``."""
+        return self._call("GET", "/rows").get("rows") or {}
+
+    def send_rows(self, values: dict) -> dict:
+        """The RAW values of rows that have no channel, per row id: ``api.send_rows({"row_1": "1580"})`` (``None`` removes, up to 300 rows a call; Car
+        Assistant 0.9.10 or newer). A row with a channel is sent with ``send`` under the channel's name. The answer holds ``rows`` and ``rejected``."""
+        return self._call("POST", "/rows", {"values": values})
+
     def plugin_settings(self) -> dict:
         return self._call("GET", "/plugin-settings").get("settings") or {}
 

@@ -3,22 +3,32 @@
 Only what needs a look is there: a field with an icon, a name and one line (``Diagnosis - 3 faults found``) that leads to its page. Nothing to report = no bar. The
 fields are worked out from what the app already knows (the plan of jobs, the dates, the fuel / charge level and its warning levels, the live values of the car:
 soot filter, AdBlue, 12 V battery, tyres, oil, messages, the newest scan). A field turns yellow (``soon``) or red (``bad``); a car that does not report a value
-has no field for it. Per car (``Car`` tab of the settings): each field can be switched off, and the limits where there is one can be changed.
+has no field for it. The alarm that has gone off also blinks (``BLINKS``). Per car, edited ONLY on the dashboard (*Customise dashboard*, a tap on a field): each
+field can be switched off, and the limits where there is one can be changed.
 
-The preview (``preview`` in the settings) shows every field with made-up values - to see what the bar can look like; it never writes anything.
+The editor on the dashboard shows every field with made-up values (``demo``), so that a field can be set up before the car reports it; that writes nothing.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
-from . import battery12, db, energy, reminders, soot, status
+from . import battery12, db, energy, i18n, reminders, soot, status
 
-PREFIX = "warnbar"  # per car (settings, ``warnbar.<car>``): JSON {"off": [...], "limits": {...}, "preview": bool}
+PREFIX = (
+    "warnbar"  # per car (settings, ``warnbar.<car>``): JSON {"off": [...], "limits": {...}} (a "preview" of an older version is ignored)
+)
 COMPACT_FROM = 5  # from this many fields on only the icons are shown (the text is the tooltip)
+BLINKS = frozenset(
+    {"alarm"}
+)  # the fields that blink while they are shown: ONLY the alarm - and its field is there only when it has gone off (``triggered``)
+ENERGY_FIELDS = frozenset(
+    {"fuel", "charging", "refuel"}
+)  # their levels are those of the energy of the car (vehicle pass), not limits of the bar
 
 # the fields in the order they are shown when equally bad: id, icon, the tab that leads to it (only the link needs that tab to be on)
 FIELDS: tuple[dict, ...] = (
@@ -91,6 +101,13 @@ LIMIT_LABELS = {
 }
 DEFAULT_LIMITS = {key: default for _, key, default, _, _ in LIMITS}
 _BOUNDS = {key: (low, high) for _, key, _, low, high in LIMITS}
+_MEASURE = {  # the limits that are shown in the units of the person (stored in km and °C like everything); the others are plain figures
+    "adblue_km": "dist",
+    "service_km": "dist",
+    "frost_c": "temp",
+    "oiltemp_c": "temp",
+    "coolant_c": "temp",
+}
 _TONE_ORDER = {
     "go": 0,
     "soon": 1,
@@ -99,7 +116,7 @@ _TONE_ORDER = {
 
 
 def load(conn: sqlite3.Connection, vehicle_id: int) -> dict:
-    """The choices of this car: ``off`` (ids switched off), ``limits`` (all limits, the person's value or the default) and ``preview``."""
+    """The choices of this car: ``off`` (ids switched off) and ``limits`` (all limits, the person's value or the default)."""
     try:
         raw = json.loads(db.get_setting(conn, f"{PREFIX}.{vehicle_id}", "") or "{}")
     except ValueError:
@@ -111,22 +128,30 @@ def load(conn: sqlite3.Connection, vehicle_id: int) -> dict:
         if low_high and isinstance(value, int | float) and not isinstance(value, bool):
             limits[key] = min(max(float(value), low_high[0]), low_high[1])
     off = [i for i in raw.get("off", []) if i in IDS] if isinstance(raw.get("off"), list) else []
-    return {"off": off, "limits": limits, "preview": raw.get("preview") is True}
+    return {"off": off, "limits": limits}
 
 
-def save(conn: sqlite3.Connection, vehicle_id: int, form: dict) -> None:
-    """The form of the Car tab: a switch per field (``on_<id>``), a number per limit (``lim_<key>``) and the preview switch. A limit that is not a number keeps its default."""
-    limits: dict[str, float] = {}
-    for _, key, default, low, high in LIMITS:
-        text = str(form.get(f"lim_{key}", "")).strip().replace(",", ".")
-        try:
-            value = min(max(float(text), low), high)
-        except ValueError:
-            continue
-        if value != default:
-            limits[key] = value
-    data = {"off": [i for i in IDS if not form.get(f"on_{i}")], "limits": limits, "preview": bool(form.get("preview"))}
-    db.set_setting(conn, f"{PREFIX}.{vehicle_id}", json.dumps(data, separators=(",", ":")))
+def limit_text(key: str, value: float, units_, lang: str = "en") -> str:
+    """A stored limit as the text of its field: in the shown unit (a distance in whole km / miles), at most one decimal, the decimal sign of the language."""
+    measure = _MEASURE.get(key)
+    shown = units_.d(value) if measure == "dist" else units_.t(value) if measure == "temp" else value
+    text = f"{round(shown, 0 if measure == 'dist' else 1) + 0.0:.1f}"  # (+ 0.0: never "-0")
+    return i18n.decimal_text(text.removesuffix(".0"), lang)
+
+
+def _limit_value(key: str, text: str, units_) -> float:
+    """What was typed into a limit field (the shown unit) as the value that is stored, kept in its range. Empty or no number: the default."""
+    try:
+        value = float(text)
+    except ValueError:
+        return DEFAULT_LIMITS[key]
+    if not math.isfinite(value):
+        return DEFAULT_LIMITS[key]
+    measure = _MEASURE.get(key)
+    if measure:
+        value = units_.from_d(value) if measure == "dist" else units_.from_t(value)
+    low, high = _BOUNDS[key]
+    return min(max(value, low), high)
 
 
 # the live channels a field needs (any one of them); a field without an entry works from what the app itself knows (plan, dates, scans, fuel level)
@@ -178,17 +203,50 @@ def has_channel(field_id: str, live: status.Live | None) -> bool:
     return any(k in live or any(key.startswith(f"{k}.") for key in live) for k in needs)
 
 
-def set_field(conn: sqlite3.Connection, vehicle_id: int, field_id: str, on: bool) -> None:
-    """One field on or off for this car (the dashboard editor): the other choices and the limits stay as they are."""
-    if field_id not in IDS:
-        return
+def change(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    units_,
+    field_id: str = "",
+    on: bool | None = None,
+    limits: dict[str, str] | None = None,
+    lang: str = "en",
+) -> dict[str, str]:
+    """A change made in the dashboard editor; what is not given stays as it is. ``on`` and ``limits`` (key -> the text typed, in the shown units) belong to the
+    field ``field_id``: a limit of another field is not taken. A text that still reads like the stored value keeps that value exactly (a rounded figure or a
+    conversion of units never rewrites it). Returns the texts of the limits of the field as they are stored now."""
     cur = load(conn, vehicle_id)
-    off = [i for i in IDS if (i in cur["off"]) != (i == field_id) or (i == field_id and not on)]
-    if on and field_id in off:
-        off.remove(field_id)
-    limits = {k: v for k, v in cur["limits"].items() if v != DEFAULT_LIMITS[k]}
-    data = {"off": off, "limits": limits, "preview": cur["preview"]}
+    off, values = set(cur["off"]), dict(cur["limits"])
+    keys = [key for fid, key, *_ in LIMITS if fid == field_id]
+    if field_id in IDS and on is not None:
+        off = off - {field_id} if on else off | {field_id}
+    for key in keys:
+        if limits is None or key not in limits:
+            continue
+        text = str(limits[key]).strip().replace(",", ".")
+        if text != limit_text(key, values[key], units_):
+            values[key] = _limit_value(key, text, units_)
+    data = {
+        "off": [i for i in IDS if i in off],
+        "limits": {k: v for k, v in values.items() if v != DEFAULT_LIMITS[k]},
+    }
     db.set_setting(conn, f"{PREFIX}.{vehicle_id}", json.dumps(data, separators=(",", ":")))
+    return {key: limit_text(key, values[key], units_, lang) for key in keys}
+
+
+def editor_limits(conn: sqlite3.Connection, vehicle_id: int, t: Callable[..., str], units_, lang: str = "en") -> list[dict]:
+    """The limit fields of the editor: the field they belong to, the key, the label (with the shown unit) and the stored value as it is shown."""
+    values = load(conn, vehicle_id)["limits"]
+    names = {"dist": units_.dist_unit, "temp": units_.temp_unit}
+    return [
+        {
+            "field": fid,
+            "key": key,
+            "label": t(LIMIT_LABELS[key], **({"u": names[_MEASURE[key]]} if key in _MEASURE else {})),
+            "text": limit_text(key, values[key], units_, lang),
+        }
+        for fid, key, *_ in LIMITS
+    ]
 
 
 def all_fields(
@@ -200,13 +258,15 @@ def all_fields(
     live: status.Live | None = None,
     plans: list | None = None,
 ) -> list[dict]:
-    """Every field with made-up values and whether it is on for this car (the dashboard editor shows them all, to switch each one)."""
+    """Every field with made-up values and whether it is on for this car (the dashboard editor shows them all; a tap opens the window of that field)."""
     off = set(load(conn, vehicle_id)["off"])
     rank = {i: n for n, i in enumerate(IDS)}
     items = sorted(demo(t, units_, fnum), key=lambda i: (_TONE_ORDER.get(i["tone"], 2), rank.get(i["id"], 99)))
     return [
         {
             **i,
+            "label": t(_field(i["id"])["label"]),
+            "energy": i["id"] in ENERGY_FIELDS,
             "on": i["id"] not in off,
             "channel": has_channel(i["id"], live) or (i["id"] == "additive" and additive_plan(conn, vehicle_id, plans) is not None),
         }
@@ -228,6 +288,7 @@ def _item(field_id: str, tone: str, value: str, title: str, icon: str | None = N
         "tone": "bad" if tone in ("bad", "overdue") else "go" if tone == "go" else "soon",
         "tab": field["tab"],
         "path": field["path"],
+        "blink": field_id in BLINKS,
     }
 
 
@@ -255,10 +316,8 @@ def build(
     ref: date | None = None,
     ref_now: datetime | None = None,
 ) -> list[dict]:
-    """The fields that have something to say for this car right now (worst first), after the car's own choices. With the preview switch on: all of them with made-up values."""
+    """The fields that have something to say for this car right now (worst first), after the car's own choices."""
     choice = load(conn, vehicle["id"])
-    if choice["preview"]:
-        return arrange([i for i in demo(t, units_, fnum) if i["id"] not in choice["off"]])
     lim, off = choice["limits"], set(choice["off"])
     items: list[dict] = []
     today = ref or date.today()
@@ -540,7 +599,7 @@ def _num(live: status.Live, key: str) -> float | None:
 
 
 def demo(t: Callable[..., str], units_, fnum: Callable[..., str]) -> list[dict]:
-    """Every field with made-up values, some yellow and some red: only to look at (the preview switch)."""
+    """Every field with made-up values, some yellow and some red: what the editor on the dashboard shows, only to look at."""
     return [
         _item("ignition", "go", t("hb.on"), t("hb.ignition")),
         _item("diag", "overdue", t("wbar.faults", n=3), t("wbar.diag")),

@@ -18,12 +18,9 @@ LENGTH_EDGES = (5, 10, 25, 50, 100, 200)  # in the units shown (km or miles)
 BLOCKS = ((0, 6), (6, 12), (12, 18), (18, 24))  # night, morning, afternoon, evening (start hour)
 
 
-def _minutes(start: str | None, end: str | None) -> int:
-    a, b = start or "", end or ""
-    if ":" in a and ":" in b:
-        gap = int(b[:2]) * 60 + int(b[3:5]) - (int(a[:2]) * 60 + int(a[3:5]))
-        return gap if gap > 0 else 0
-    return 0
+def _minutes(start: str | None, end: str | None, day: str | None = None, end_date: str | None = None) -> int:
+    """The minutes of a trip, 0 when unknown (over midnight counts: trips.minutes_between)."""
+    return trips.minutes_between(start, end, day, end_date) or 0
 
 
 def _hour(start: str | None) -> int | None:
@@ -53,7 +50,7 @@ def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Calla
     days = PERIODS.get(period, PERIODS[DEFAULT_PERIOD])
     since = (today - timedelta(days=days - 1)).isoformat() if days else "0000-00-00"
     rows = conn.execute(
-        "SELECT * FROM trips WHERE vehicle_id = ? AND date >= ? ORDER BY date DESC, id DESC", (vehicle_id, since)
+        "SELECT * FROM trips WHERE vehicle_id = ? AND date >= ? ORDER BY date DESC, start_time DESC, id DESC", (vehicle_id, since)
     ).fetchall()
 
     km_total = 0.0
@@ -74,8 +71,8 @@ def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Calla
             longest = {"km": km, "date": r["date"], "from": r["start_place"], "to": r["end_place"]}
         if km:
             buckets[length_bucket(shown(km))] += 1
-        gap = _minutes(r["start_time"], r["end_time"])
-        if gap:
+        gap = _minutes(r["start_time"], r["end_time"], r["date"], r["end_date"])
+        if gap and gap <= trips.DRIVE_MAX_MIN:
             minutes_total += gap
             timed_km += km
         hour = _hour(r["start_time"])

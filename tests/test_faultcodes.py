@@ -206,7 +206,7 @@ def test_the_hint_is_only_there_when_a_code_was_explained(api):
     assert "not a repair manual" not in api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
 
 
-def test_a_warning_that_is_only_a_code_gets_the_title_but_a_text_stays():
+def test_a_warning_that_is_only_a_code_gets_the_title_but_a_text_stays(env):  # (env: not the language a test before has left)
     t = lambda key, **kw: key  # noqa: E731
     live = {"warnings": (json.dumps({"p0420": "P0420", "washer_fluid": "Washer fluid low", "p0171": "Lean mixture on the left"}), None)}
     got = {m["code"]: m["text"] for m in status.car_messages(live, t) if m["kind"] == "warning"}
@@ -666,7 +666,18 @@ def _tab_keys(page: str) -> list[str]:
     return re.findall(r'<a href="[^"]*/security(?:\?tab=([a-z]+))?" class="[^"]*"[^>]*title="(?:Overview|Security|Diagnosis)"', page)
 
 
-def test_the_security_page_has_overview_security_and_diagnosis_when_the_car_reports_and_was_scanned(client):
+def test_a_code_nobody_describes_is_not_written_twice_on_the_overview(client):
+    from tests.test_nav_alerts import add_open_door
+
+    vid = create_vehicle(client)
+    add_open_door(vid)
+    _put(vid, _scan(1, "B1630-02"))
+    page = client.get(f"/v/{slug(vid)}/security").text
+    codes = page[page.index('class="sh-codes"') : page.index("</ul>", page.index('class="sh-codes"'))]
+    assert codes.count("B1630-02") == 1 and "No description" in codes
+
+
+def test_the_security_page_has_overview_and_diagnosis_when_the_car_reports_and_was_scanned(client):
     from tests.test_nav_alerts import add_open_door
 
     vid = create_vehicle(client)
@@ -675,22 +686,21 @@ def test_the_security_page_has_overview_security_and_diagnosis_when_the_car_repo
     _put(vid, _scan(1, "P0420", "P0171"))
     base = f"/v/{slug(vid)}/security"
     ov = client.get(base).text
-    assert _tab_keys(ov) == ["", "security", "diagnosis"] and 'aria-current="page"' in ov
+    assert _tab_keys(ov) == ["", "diagnosis"] and 'aria-current="page"' in ov
     assert (
-        ov.count("sec-pair") >= 1 and ov.count('class="sh-open sh-tap"') == 2 and ">Details<" not in ov
-    )  # the two big tiles, each tappable as a whole - no "Details" written in them (owner)
-    assert "P0420" not in ov and "dg-unit" not in ov and "Front left door" in ov  # the codes are not on the Overview
+        ov.count("sec-pair") >= 1 and ov.count('class="sh-open sh-tap"') == 1 and ">Details<" not in ov
+    )  # the car and the scan, the scan tappable as a whole - no "Details" written in it (owner)
+    assert ">P0420<" in ov and "dg-unit" not in ov and "Front left door" in ov  # the codes are named, their windows are the tab's
     assert "2 fault codes" in ov
-    sec = client.get(f"{base}?tab=security").text
-    assert "Front left door · open" not in sec and 'vd-group-h">Doors<' not in sec  # no list of every door one by one (the tile says it)
-    assert "P0420" not in sec and "dg-unit" not in sec
+    assert "Front left door · open" not in ov and 'vd-group-h">Doors<' not in ov  # no list of every door one by one (the tile says it)
+    old = client.get(f"{base}?tab=security").text  # an old link to the tab that is gone: the Overview
+    assert "sh-cockpit" in old and "sec-pair" in old
     diag = client.get(f"{base}?tab=diagnosis").text
     assert "P0420" in diag and "dg-unit" in diag and "sec-pair" not in diag and "Front left door" not in diag
     scan_id = 1
     assert "dg-unit" in client.get(f"{base}?scan={scan_id}").text  # a chosen scan is on the Diagnosis tab
     assert (
-        _tab_keys(client.get(f"{base}?tab=nonsense").text) == ["", "security", "diagnosis"]
-        and "dg-unit" not in client.get(f"{base}?tab=nonsense").text
+        _tab_keys(client.get(f"{base}?tab=nonsense").text) == ["", "diagnosis"] and "dg-unit" not in client.get(f"{base}?tab=nonsense").text
     )
 
 
@@ -741,7 +751,7 @@ def test_the_diagnosis_tab_offers_a_start_button_and_the_steps_of_a_plugin_that_
         )
     off = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text  # (the car reports something now: the page has its tabs)
     assert (
-        "disabled" in _start_button(off, action) and "Ignition is off" in off and "Switch it on, then scan again" in off
+        "disabled" in _start_button(off, action) and "Ignition is off" in off and "The ignition is off – please switch it on." in off
     )  # the button waits and says why
     with db.tx() as conn:
         conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
@@ -762,7 +772,7 @@ def test_the_steps_stand_on_top_until_a_diagnosis_was_done_and_the_overview_invi
     base = f"/v/{slug(vid)}/security"
     action = f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"'
     ov = client.get(base).text  # no scan yet: the car reports, the plugin can scan -> tabs, the Overview invites
-    assert _tab_keys(ov) == ["", "security", "diagnosis"] and "No diagnosis yet" in ov and "Start diagnosis" in ov
+    assert _tab_keys(ov) == ["", "diagnosis"] and "No diagnosis yet" in ov and "Start diagnosis" in ov
     assert "How it works" not in ov and 'class="sh-act"' not in ov  # (the steps and the button live on the tab of the diagnosis)
     first = client.get(f"{base}?tab=diagnosis").text
     steps = first.split("How it works")[1].split("</section>")[0]

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, warm_line, rec_bar with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, warm_line, rec_bar, start_estimate, fig_label with context %}
+{% from "_tripform.html" import tripform with context %}
 {% block head %}{% if map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
 {% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
@@ -7,38 +8,20 @@
 {% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
 {% set cu = base ~ '/v/' ~ (v.slug or v.id) ~ '/counters' %}
 {% set d = ' ' ~ units.dist_unit %}
-{% macro tripform(r, url, inline=false) %}
-  <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if r and not inline else '' }}>
-    {% if not r %}<h2 class="tp-add-h">{{ icon('pencil', 16) }} {{ _('trips.add_manual') }}</h2>{% endif %}
-    {% if r %}<input type="hidden" name="start_time" value="{{ r['start_time'] or '' }}"><input type="hidden" name="end_time" value="{{ r['end_time'] or '' }}">{% endif %}
-    <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" value="{{ (r['date'] if r else form.get('date')) or '' }}" required></label>
-      <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}" {{ 'selected' if ((r['category'] if r else form.get('category')) or 'private') == c }}>{{ _('category.' ~ c) }}</option>{% endfor %}</select></label></div>
-    <div class="eq-two"><label>{{ _('f.start_place') }}<input type="text" name="start_place" maxlength="200" value="{{ (r['start_place'] if r else form.get('start_place')) or '' }}"></label>
-      <label>{{ _('f.end_place') }}<input type="text" name="end_place" maxlength="200" value="{{ (r['end_place'] if r else form.get('end_place')) or '' }}"></label></div>
-    <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.manage') }}</span></a></div>
-    <div class="eq-two"><label>{{ _('f.start_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="start_km" value="{{ (fnum(units.d(r['start_km'])|round|int) if r and r['start_km'] is not none else form.get('start_km')) or '' }}"></label>
-      <label>{{ _('f.end_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="end_km" value="{{ (fnum(units.d(r['end_km'])|round|int) if r and r['end_km'] is not none else form.get('end_km')) or '' }}"></label></div>
-    <label>{{ _('f.purpose') }}<input type="text" name="purpose" maxlength="200" value="{{ (r['purpose'] if r else form.get('purpose')) or '' }}"></label>
-    <div class="form-bar">{% if r %}{% if not inline %}<button type="button" class="ghost-btn small" data-eqe-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-fold-close aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}<button class="danger" formaction="{{ tu }}/{{ r['id'] }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#trip-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
-      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
-  </form>
-{% endmacro %}
 {% macro counterform(c, url, inline=false) %}
   <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if c and not inline else '' }}>
     {% if not c %}<h2 class="tp-add-h">{{ icon('plus', 16) }} {{ _('tp.add_counter') }}</h2>{% endif %}
     {% if c %}<input type="hidden" name="notes" value="{{ c['notes'] or '' }}">{% endif %}
     <div class="eq-two"><label>{{ _('f.name') }}<input type="text" name="name" maxlength="200" required value="{{ c['name'] if c else (form.get('name') or '') }}"></label>
       <label>{{ _('f.kind') }}<select name="kind">{% for k in counter_kinds if k != 'tax' or (c and c['kind'] == 'tax') %}<option value="{{ k }}" {{ 'selected' if (c['kind'] if c else (form.get('kind') or 'private')) == k }}>{{ _('kind.' ~ k) }}</option>{% endfor %}</select></label></div>
-    <div class="eq-two"><label>{{ _('f.start_date') }}<input type="date" name="start_date" required value="{{ c['start_date'] if c else (form.get('start_date') or counter_today) }}"></label>
+    <div class="eq-two"><label>{{ _('f.start_date') }}{% call date_box() %}<input type="date" name="start_date" required value="{{ c['start_date'] if c else (form.get('start_date') or counter_today) }}">{% endcall %}</label>
       <label>{{ _('f.start_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="start_km" required value="{{ fnum(units.d(c['start_km'])|round|int) if c else (form.get('start_km') or (fnum(units.d(counter_odo)|round|int) if counter_odo is not none else '')) }}"></label></div>
-    <div class="eq-two"><label>{{ _('f.end_date') }}<input type="date" name="end_date" value="{{ (c['end_date'] if c else form.get('end_date')) or '' }}"></label>
+    <div class="eq-two"><label>{{ _('f.end_date') }}{% call date_box() %}<input type="date" name="end_date" value="{{ (c['end_date'] if c else form.get('end_date')) or '' }}">{% endcall %}</label>
       <label>{{ _('f.end_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="end_km" value="{{ fnum(units.d(c['end_km'])|round|int) if c and c['end_km'] is not none else ('' if c else (form.get('end_km') or '')) }}"></label></div>
     <div class="form-bar">{% if c %}{% if not inline %}<button type="button" class="ghost-btn small" data-eqe-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-fold-close aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}<button class="danger" formaction="{{ cu }}/{{ c['id'] }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#counter-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
       <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
   </form>
 {% endmacro %}
-
-{% macro minutes(a, b) %}{% if a and b and ':' in a and ':' in b %}{% set m = (b.split(':')[0]|int * 60 + b.split(':')[1]|int) - (a.split(':')[0]|int * 60 + a.split(':')[1]|int) %}{% if m > 0 %}{{ m }}{% endif %}{% endif %}{% endmacro %}
 
 {% call page_head('route', _('trips.title'), help='trips') %}
   {% if trips_tab == 'trips' %}<button type="button" class="icon-btn{{ ' on' if q }}" data-toggle-panel="#trip-search" aria-label="{{ _('btn.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}<span class="lbl">{{ _('btn.search') }}</span></button>
@@ -57,7 +40,7 @@
   <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('btn.export') }}</b> {{ _('trips.io_export') }}</span></p>
   <form method="get" class="eq-edit tp-form fx-form" action="{{ tu }}-export.pdf">
     <label>{{ _('fx.range') }}<select name="range">{% for k, label in [('all', _('fx.r_all')), ('7d', _('fx.r_7d')), ('30d', _('fx.r_30d')), ('month', _('fx.r_month')), ('lastmonth', _('fx.r_lastmonth')), ('year', _('fx.r_year')), ('lastyear', _('fx.r_lastyear')), ('custom', _('fx.r_custom'))] %}<option value="{{ k }}" {{ 'selected' if k == 'year' }}>{{ label }}</option>{% endfor %}</select></label>
-    <div class="eq-two fx-custom"><label>{{ _('exp.from') }}<input type="date" name="start" value="{{ range_from }}"></label><label>{{ _('exp.to') }}<input type="date" name="end" value="{{ range_to }}"></label></div>
+    <div class="eq-two fx-custom"><label>{{ _('exp.from') }}{% call date_box() %}<input type="date" name="start" value="{{ range_from }}">{% endcall %}</label><label>{{ _('exp.to') }}{% call date_box() %}<input type="date" name="end" value="{{ range_to }}">{% endcall %}</label></div>
     <div class="eq-acts fx-acts"><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.pdf">{{ icon('download', 16) }} <span>PDF</span></button><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.csv">{{ icon('download', 16) }} <span>CSV</span></button></div>
   </form>
   <hr class="tp-io-hr">
@@ -83,19 +66,26 @@
     {% for head, r in trip_items %}
     {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
     {% set dist = extras.get(r['id'], {}).get('distance') %}
-    {% set mins = minutes(r['start_time'], r['end_time'])|trim %}
+    {% set mins = trip_minutes(r['start_time'], r['end_time'], r['date'], r['end_date']) %}
+    {% set over = trip_days_over(r['date'], r['start_time'], r['end_time'], r['end_date']) %}
     <article class="rec trip-card"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %}>
+      <a class="trip-pen" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-when" aria-label="{{ _('trips.edit_trip') }}" title="{{ _('trips.edit_trip') }}">{{ icon('pencil', 16) }}</a>
       <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
         <summary class="trip-sum">
-          <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}</span>
-          {% set own = (own_names or {}).get(r['id'], {}) %}<b class="trip-title"><span class="trip-place">{{ (own.start.name if own.start else r['start_place']) or '–' }}</span> <span class="rec-arrow">→</span> {% set dest = (((own.end.name if own.end else r['end_place']) or '–')).rsplit(' ', 1) %}<span class="trip-place">{% if dest|length > 1 %}{{ dest[0] }} {% endif %}<span class="trip-last">{{ dest[-1] }}{% if r['id'] in has_points %} <a class="trip-pen" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}" aria-label="{{ _('trips.names_title') }}" title="{{ _('trips.names_title') }}">{{ icon('pencil', 16) }}</a>{% endif %}</span></span></b>
+          {% set own = (own_names or {}).get(r['id'], {}) %}
+          <span class="trip-when">{{ fdate(r['date']) }}{% if over %} <small class="trip-over">{{ _('trips.over_one') if over == 1 else _('trips.over_n', n=over) }}</small>{% endif %}{% if mins %} <span>· {% if mins >= 60 %}{{ mins // 60 }} h {{ '%02d'|format(mins % 60) }} min{% else %}{{ mins }} min{% endif %}</span>{% endif %}{% if r['start_est'] %} <span class="badge soon">{{ _('trips.est_badge') }}</span>{% endif %}</span>
+          <span class="trip-route{{ ' tracked' if r['id'] in has_points }}">
+            <span class="trip-time">{{ ftime(r['start_time']) if r['start_time'] else '' }}</span><i class="trip-dot start" aria-hidden="true"></i><b class="trip-place">{{ (own.start.name if own.start else r['start_place']) or '–' }}</b>
+            <span class="trip-time">{{ ftime(r['end_time']) if r['end_time'] else '' }}</span><i class="trip-dot end" aria-hidden="true"></i><b class="trip-place">{{ (own.end.name if own.end else r['end_place']) or '–' }}</b>
+          </span>
           <span class="trip-km">{% if dist is not none %}{{ fnum(units.d(dist), 1) }}<small>{{ units.dist_unit }}</small>{% else %}–{% endif %}</span>
           <span class="trip-chev">{{ icon('chevron-down', 18) }}</span>
         </summary>
         <div class="trip-body">
+          {{ start_estimate(r, 'list') }}
           <div class="trip-figs">
-            {% if mins %}<div class="tp-fig"><i>{{ _('tp.duration') }}</i><b>{{ mins|int // 60 }}:{{ '%02d'|format(mins|int % 60) }}</b><small>h</small></div>{% endif %}
-            {% if mins and dist %}<div class="tp-fig"><i>{{ _('tp.avg') }}</i><b>{{ fnum(units.d(dist) / (mins|int / 60), 0) }}</b><small>{{ units.speed_unit }}</small></div>{% endif %}
+            {% if mins %}<div class="tp-fig"><i>{{ _('tp.duration') }}</i><b>{{ mins // 60 }}:{{ '%02d'|format(mins % 60) }}</b><small>h</small></div>{% endif %}
+            {% if mins and mins <= 1440 and dist %}<div class="tp-fig"><i>{{ _('tp.avg') }}</i><b>{{ fnum(units.d(dist) / (mins / 60), 0) }}</b><small>{{ units.speed_unit }}</small></div>{% endif %}
             {% if r['id'] in has_points %}{% for k, w in (('max', 'tp.top'), ('per100', 'tp.f_per100'), ('amount', 'tp.f_amount'), ('cost', 'tp.f_cost')) %}<div class="tp-fig" data-k="{{ k }}" hidden><i>{{ _(w) }}</i><b></b><small></small></div>{% endfor %}{% endif %}
           </div>
           {% if r['id'] in has_points %}<p class="hint tp-fine" data-k="fine" hidden>{{ icon('info', 14) }} {{ _('tp.estimate') }}</p>{% endif %}
@@ -109,24 +99,22 @@
             </div>
             <div class="tp-subh" data-k="style-h" hidden>{{ _('tp.style') }}</div>
             <div class="tp-tiles" hidden>
-              <div class="tp-tile"><i>{{ _('tp.acc') }}</i><b data-k="acc"></b><em>{{ _('tp.acc_sub') }}</em></div>
-              <div class="tp-tile"><i>{{ _('tp.brake') }}</i><b data-k="dec"></b><em data-k="hard"></em></div>
-              <div class="tp-tile"><i>{{ _('tp.moving') }}</i><b data-k="moving"></b><em data-k="peak"></em></div>
-              <div class="tp-tile"><i>{{ _('tp.idle') }}</i><b data-k="idle"></b><em data-k="movmin"></em></div>
+              <div class="tp-tile">{{ fig_label('chevron-double-up', 'c2', _('tp.acc')) }}<b data-k="acc"></b><em>{{ _('tp.acc_sub') }}</em></div>
+              <div class="tp-tile">{{ fig_label('chevron-double-down', 'c3', _('tp.brake')) }}<b data-k="dec"></b><em data-k="hard"></em></div>
+              <div class="tp-tile">{{ fig_label('speedometer', 'c1', _('tp.moving')) }}<b data-k="moving"></b><em data-k="peak"></em></div>
+              <div class="tp-tile">{{ fig_label('pause-circle-outline', 'c5', _('tp.idle')) }}<b data-k="idle"></b><em data-k="movmin"></em></div>
             </div>
           </div>
           {% endif %}
           <dl class="rec-facts">
             <div><dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ r['category']) }}</dd></div>
+            <div><dt>{{ _('trips.src') }}</dt><dd>{{ (trip_via(r['via']) if r['via'] else _('trips.src_track')) if r['source'] == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
             {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
             {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
-            <div><dt>{{ _('trips.src') }}</dt><dd>{{ (trip_via(r['via']) if r['via'] else _('trips.src_track')) if r['source'] == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
             {% set from = [r['start_street'], r['start_place']]|select|join(', ') %}{% set to = [r['end_street'], r['end_place']]|select|join(', ') %}
-            {% if from or to %}<div><dt>{{ _('trips.address') }}</dt><dd>{{ from or '–' }}<br><span class="rec-arrow">→</span> {{ to or '–' }}</dd></div>{% endif %}
+            {% if from or to %}<div class="ad-tile"><dt>{{ _('trips.address') }}</dt><dd><span>{{ from or '–' }}</span><span>{{ to or '–' }}</span></dd></div>{% endif %}
           </dl>
-          <div class="trip-foot">{% if r['id'] in has_points %}<a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ icon('map-marker-radius', 16) }} <span>{{ _('trips.alias_btn') }}</span></a><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>GPX</span></a>{% endif %}
-          <details class="rec-edit" {{ 'open' if edit_id == r['id'] }}><summary class="ghost-btn small">{{ icon('pencil', 16) }} <span>{{ _('btn.edit') }}</span></summary>{{ tripform(r, tu ~ '/' ~ r['id'], true) }}</details>
-          </div>
+          {% if r['id'] in has_points %}<div class="trip-foot"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-names">{{ icon('map-marker-radius', 16) }} <span>{{ _('trips.alias_btn') }}</span></a><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>GPX</span></a></div>{% endif %}
         </div>
       </details>
     </article>
@@ -147,22 +135,22 @@
   <nav class="seg-tabs ta-tabs" aria-label="{{ _('ta.title') }}">{% for p in ta_periods %}<a href="{{ tu }}?tab=analysis&amp;ap={{ p }}" class="{{ 'on' if p == ta_period }}"{% if p == ta_period %} aria-current="page"{% endif %}>{{ icon({'30': 'timer-outline', '90': 'clock', 'year': 'calendar', 'all': 'chart'}.get(p|string, 'calendar'), 18) }}<span>{{ pnames[p] }}</span></a>{% endfor %}</nav>
   {% if not ta.n %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('ta.none') }}</p></div>{% else %}
   <div class="trip-kpis ta-kpis">
-    <div class="tg"><i>{{ _('ta.trips') }}</i><b>{{ ta.n }}</b></div>
-    <div class="tg"><i>{{ _('ta.km') }}</i><b>{{ fnum(units.d(ta.km), 0) }} <small>{{ units.dist_unit }}</small></b></div>
-    <div class="tg"><i>{{ _('ta.avg_trip') }}</i><b>{{ fnum(units.d(ta.avg_km), 1) if ta.avg_km else '–' }} <small>{{ units.dist_unit }}</small></b></div>
-    {% if ta.minutes %}<div class="tg"><i>{{ _('tp.drivetime') }}</i><b>{{ ta.minutes // 60 }}:{{ '%02d'|format(ta.minutes % 60) }} <small>h</small></b></div>{% endif %}
-    {% if ta.avg_kmh %}<div class="tg"><i>{{ _('ta.avg_speed') }}</i><b>{{ fnum(units.d(ta.avg_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
-    {% if ta.longest %}<div class="tg"><i>{{ _('ta.longest') }}</i><b>{{ fnum(units.d(ta.longest.km), 0) }} <small>{{ units.dist_unit }}</small></b><small class="ta-sub">{{ fdate(ta.longest.date) }}{% if ta.longest.to %} · {{ ta.longest.to }}{% endif %}</small></div>{% endif %}
+    <div class="tg">{{ fig_label('map-marker-path', 'c7', _('ta.trips')) }}<b>{{ ta.n }}</b></div>
+    <div class="tg">{{ fig_label('map-marker-distance', 'c1', _('ta.km')) }}<b>{{ fnum(units.d(ta.km), 0) }} <small>{{ units.dist_unit }}</small></b></div>
+    <div class="tg">{{ fig_label('ruler', 'c4', _('ta.avg_trip')) }}<b>{{ fnum(units.d(ta.avg_km), 1) if ta.avg_km else '–' }} <small>{{ units.dist_unit }}</small></b></div>
+    {% if ta.minutes %}<div class="tg">{{ fig_label('timer-outline', 'c3', _('tp.drivetime')) }}<b>{{ ta.minutes // 60 }}:{{ '%02d'|format(ta.minutes % 60) }} <small>h</small></b></div>{% endif %}
+    {% if ta.avg_kmh %}<div class="tg">{{ fig_label('speedometer', 'c2', _('ta.avg_speed')) }}<b>{{ fnum(units.d(ta.avg_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
+    {% if ta.longest %}<div class="tg">{{ fig_label('arrow-expand-all', 'c6', _('ta.longest')) }}<b>{{ fnum(units.d(ta.longest.km), 0) }} <small>{{ units.dist_unit }}</small></b><small class="ta-sub">{{ fdate(ta.longest.date) }}{% if ta.longest.to %} · {{ ta.longest.to }}{% endif %}</small></div>{% endif %}
   </div>
 
 </section>
 <section class="card ta" id="drivestyle">
-  <h2 class="ta-h">{{ _('ds.title') }}</h2>
+  <h2 class="ta-h">{{ icon('steering') }}{{ _('ds.title') }}</h2>
   {% if ds.ready %}
   {# The driving style (drivestyle.py): the figure out of 100 in a ring, the name of the style, the five parts, where most is to gain, the numbers behind it. ONE explanation at the top of the window; the tips are lines of their own #}
   <p class="hint">{{ icon('info', 14) }} {{ _('ds.how') }}</p>
   <div class="ds-hero">
-    <div class="ds-ring big" role="img" aria-label="{{ ds.score }} {{ _('ds.of') }}">{{ ring_svg(ds.score, ds.tone, 104, 9)|safe }}<b>{{ ds.score }}<small>{{ _('ds.of') }}</small></b></div>
+    <div class="ds-ring {{ ds.tone }}" role="img" aria-label="{{ ds.score }} {{ _('ds.of') }}">{{ ring_svg(ds.score, ds.tone)|safe }}<b>{{ ds.score }}<small>{{ _('ds.of') }}</small></b></div>
     <div class="ds-hero-t">
       <div class="ds-name">{{ _('ds.level.' ~ ds.level) }}</div>
       <p class="ds-desc">{{ _('ds.level.' ~ ds.level ~ '.d') }}</p>
@@ -173,19 +161,19 @@
       </div>
     </div>
   </div>
-  <h2 class="ta-h">{{ _('ds.parts') }}</h2>
+  <h2 class="ta-h">{{ icon('chart-line') }}{{ _('ds.parts') }}</h2>
   <div class="ds-parts">{% for k in ds_parts %}{% if ds.parts[k] is not none %}
-    <div class="ds-part"><div class="ds-pt"><b>{{ icon(ds_icon[k], 15) }} {{ _('ds.p.' ~ k) }}</b><small>{{ _('ds.p.' ~ k ~ '.d') }}</small></div><i class="ds-bar"><u class="{{ ds_tone(ds.parts[k]) }}" style="width: {{ ds.parts[k] }}%"></u></i><span class="ds-pv">{{ ds.parts[k] }}</span></div>{% endif %}{% endfor %}
+    <div class="ds-part {{ ds_tone(ds.parts[k]) }}"><span class="mi-ic st">{{ icon(ds_icon[k]) }}</span><div class="ds-pt"><b>{{ _('ds.p.' ~ k) }}</b><small>{{ _('ds.p.' ~ k ~ '.d') }}</small></div><span class="ds-pv">{{ ds.parts[k] }}</span><i class="ds-bar thin"><u style="width: {{ ds.parts[k] }}%"></u></i></div>{% endif %}{% endfor %}
   </div>
   {% if ds.weakest %}<p class="sh-foot ds-tipline"><b>{{ _('ds.tip_h') }}: {{ _('ds.p.' ~ ds.weakest) }}.</b> {{ _('ds.tip.' ~ ds.weakest) }}</p>{% endif %}
   {% if ds.saving_pct %}<p class="sh-foot ds-tipline">{{ _('ds.saving', n=ds.saving_pct) }}</p>{% endif %}
-  <h2 class="ta-h">{{ _('ds.facts') }}</h2>
+  <h2 class="ta-h">{{ icon('counter') }}{{ _('ds.facts') }}</h2>
   <div class="trip-kpis ta-kpis">
-    {% if ds.best %}<div class="tg"><i>{{ _('ds.best') }}</i><b>{{ ds.best.score }} <small>{{ _('ds.of') }}</small></b><small class="ta-sub">{{ fdate(ds.best.date) }} · {{ fnum(units.d(ds.best.km), 0) }} {{ units.dist_unit }}</small></div>{% endif %}
-    <div class="tg"><i>{{ _('ta.brakes', u=units.dist_unit) }}</i><b>{{ fnum(ds.hard_per_100 * (1.609344 if units.imperial else 1), 1) }}</b></div>
-    {% if ds.moving_kmh %}<div class="tg"><i>{{ _('ta.moving') }}</i><b>{{ fnum(units.d(ds.moving_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
-    {% if ds.idle_pct is not none %}<div class="tg"><i>{{ _('ta.idle') }}</i><b>{{ ds.idle_pct }} <small>%</small></b></div>{% endif %}
-    {% if ds.top_kmh %}<div class="tg"><i>{{ _('ta.top') }}</i><b>{{ fnum(units.d(ds.top_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
+    {% if ds.best %}<div class="tg">{{ fig_label('chart', 'c2', _('ds.best')) }}<b>{{ ds.best.score }} <small>{{ _('ds.of') }}</small></b><small class="ta-sub">{{ fdate(ds.best.date) }} · {{ fnum(units.d(ds.best.km), 0) }} {{ units.dist_unit }}</small></div>{% endif %}
+    <div class="tg">{{ fig_label('car-brake-alert', 'c3', _('ta.brakes', u=units.dist_unit)) }}<b>{{ fnum(ds.hard_per_100 * (1.609344 if units.imperial else 1), 1) }}</b></div>
+    {% if ds.moving_kmh %}<div class="tg">{{ fig_label('speedometer', 'c1', _('ta.moving')) }}<b>{{ fnum(units.d(ds.moving_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
+    {% if ds.idle_pct is not none %}<div class="tg">{{ fig_label('pause-circle-outline', 'c5', _('ta.idle')) }}<b>{{ ds.idle_pct }} <small>%</small></b></div>{% endif %}
+    {% if ds.top_kmh %}<div class="tg">{{ fig_label('gauge', 'c6', _('ta.top')) }}<b>{{ fnum(units.d(ds.top_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
   </div>
   {% elif ds.n %}<div class="empty-state es-in">{{ icon('steering', 32) }}<p>{{ _('ds.need', need=ds.need_drives, km=fnum(units.d(ds.need_km), 0), u=units.dist_unit, n=ds.n, done=fnum(units.d(ds.km), 0)) }}</p></div>
   {% else %}<div class="empty-state es-in">{{ icon('steering', 32) }}<p>{{ _('ta.no_style') }}</p></div>{% endif %}
@@ -195,7 +183,7 @@
 {# The short trips of a diesel (shorttrips.py): a hint how the car is used, not a diagnosis. The state in words, the share as one bar, the figures as rows, how it is
    counted folded at the foot (explanations are not a wall of text on top) #}
 <section class="card ta kt" id="shorttrips">
-  <div class="kt-top"><h2 class="ta-h">{{ _('kt.title') }}</h2>{% if st.ready %}<span>{{ _('kt.window', days=st.days) }}</span>{% endif %}</div>
+  <div class="kt-top"><h2 class="ta-h">{{ icon('map-marker-distance') }}{{ _('kt.title') }}</h2>{% if st.ready %}<span>{{ _('kt.window', days=st.days) }}</span>{% endif %}</div>
   {% if st.ready %}
   <p class="kt-word {{ st.tone }}">{{ _('kt.head.' ~ st.head) }}</p>
   <i class="ds-bar kt-bar" role="img" aria-label="{{ _('kt.share', s=st.short, n=st.n) }}"><u class="{{ st.bar }}" style="width: {{ st.share }}%"></u></i>
@@ -211,17 +199,17 @@
 </section>
 {% endif %}
 <section class="card ta">
-  <h2 class="ta-h">{{ _('ta.cats') }}</h2>
+  <h2 class="ta-h">{{ icon('chart') }}{{ _('ta.cats') }}</h2>
   <div class="rp-share" role="img" aria-label="{{ _('ta.cats') }}">{% for c in ta.cats %}<i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}" style="width: {{ c.pct|round(1) }}%"></i>{% endfor %}</div>
-  <div class="rp-legend">{% for c in ta.cats %}<span><i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}"></i>{{ catn.get(c.key, c.key) }} <b>{{ fnum(units.d(c.km), 0) }} {{ units.dist_unit }}</b> · {{ c.n }}×</span>{% endfor %}</div>
+  <div class="rp-legend">{% for c in ta.cats %}<span><i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}"></i>{{ icon({'commute': 'briefcase', 'private': 'account', 'business': 'account-group'}.get(c.key, 'route'), 15) }} {{ catn.get(c.key, c.key) }} <b>{{ fnum(units.d(c.km), 0) }} {{ units.dist_unit }}</b> · {{ c.n }}×</span>{% endfor %}</div>
 
-  <h2 class="ta-h">{{ _('ta.length') }} <small class="muted">{{ units.dist_unit }}</small></h2>
+  <h2 class="ta-h">{{ icon('ruler') }}{{ _('ta.length') }} <small class="muted">{{ units.dist_unit }}</small></h2>
   {% set top = ta.buckets|max %}
   <div class="ta-bars">{% for count in ta.buckets %}
     <div class="ta-bar{{ ' top' if top and count == top }}{{ ' zero' if not count }}"><span class="ta-l">{{ ta_labels[loop.index0] }}</span><span class="ta-t"><i style="width: {{ (count / top * 100)|round(1) if top else 0 }}%"></i></span><b>{{ count }}</b></div>{% endfor %}
   </div>
 
-  <h2 class="ta-h">{{ _('ta.when') }}</h2>
+  <h2 class="ta-h">{{ icon('calendar-clock') }}{{ _('ta.when') }}</h2>
   <div class="ta-heat" role="img" aria-label="{{ _('ta.when') }}">
     <span></span>{% for w in wd %}<span class="ta-hh">{{ w }}</span>{% endfor %}
     {% for blk in blocks %}{% set bi = loop.index0 %}

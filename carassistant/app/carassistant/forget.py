@@ -132,6 +132,10 @@ def own_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> tupl
 def drop_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> None:
     keys, names = own_values(conn, vehicle_id, addon_id)
     conn.executemany("DELETE FROM live WHERE vehicle_id = ? AND key = ?", [(vehicle_id, key) for key in keys])
+    conn.execute(  # the time an alarm went off says nothing without the alarm state
+        "DELETE FROM live WHERE vehicle_id = ? AND key = 'alarm_since' AND NOT EXISTS (SELECT 1 FROM live WHERE vehicle_id = ? AND key = 'alarm_state')",
+        (vehicle_id, vehicle_id),
+    )
     for table, column in (("series_samples", "series"), ("vehicle_signals", "name")):  # (constant names)
         conn.executemany(f"DELETE FROM {table} WHERE vehicle_id = ? AND {column} = ?", [(vehicle_id, name) for name in names])
     connectors.forget_own_signals(conn, vehicle_id, addon_id)

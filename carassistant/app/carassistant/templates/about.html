@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, sub_h with context %}
+{% from "_macros.html" import fig_label, icon, page_head, sub_h with context %}
 {% block scripts %}<script src="{{ base }}/static/egg.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {{ page_head('info', _('about.title'), about=_('ph.about')) }}
@@ -119,10 +119,10 @@
   <div class="sub-card">
     {{ sub_h('swap-vertical', _('abt.volume')) }}
     <div class="trip-kpis tr-kpis ab-kpis">
-      {% for key, label in (('today', _('abt.today')), ('month', _('abt.days30'))) %}{% set s = data[key] %}
-      <div class="tg"><i>{{ label }}</i><b>{{ s.total }}</b><small>{{ icon('download', 12) }} {{ s.in }}</small><small>{{ icon('upload', 12) }} {{ s.out }}</small></div>
+      {% for key, ic, colour, label in (('today', 'calendar-today', 'c1', _('abt.today')), ('month', 'calendar', 'c4', _('abt.days30'))) %}{% set s = data[key] %}
+      <div class="tg">{{ fig_label(ic, colour, label) }}<b>{{ s.total }}</b><small>{{ icon('download', 12) }} {{ s.in }}</small><small>{{ icon('upload', 12) }} {{ s.out }}</small></div>
       {% endfor %}
-      <div class="tg"><i>{{ _('abt.per100_l', u=data.unit) }}</i><b>{{ data.month.per100 if data.month.has_km else '–' }}</b><small>{{ _('abt.days30') }}</small></div>
+      <div class="tg">{{ fig_label('gauge', 'c3', _('abt.per100_l', u=data.unit)) }}<b>{{ data.month.per100 if data.month.has_km else '–' }}</b><small>{{ _('abt.days30') }}</small></div>
     </div>
   </div>
   <div class="sub-card">

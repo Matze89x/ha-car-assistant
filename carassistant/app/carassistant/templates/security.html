@@ -6,10 +6,11 @@
 <div id="diag" data-mark="{{ base }}/v/{{ v.slug }}/security/diag" data-v="{{ diag_mark }}" data-state="{{ sess.state if sess else 'off' }}" data-reason="{{ sess.reason if sess else '' }}" data-busy="{{ sess.busy if sess else '' }}" data-t-seek="{{ _('dgs.seek') }}" data-t-offline="{{ _('dgs.offline') }}" data-t-nothing="{{ _('dgs.nothing') }}">
 <div class="notice info" id="diag-seek" hidden>{{ icon('refresh') }}<span data-words></span><button type="button" class="small">{{ icon('close', 16) }}<span>{{ _('dgs.seek_stop') }}</span></button></div>
 {% else %}{{ page_head('security', _('tab.security'), help='security') }}{% endif %}
-{# The page has up to three tabs (nav_web.security_page): OVERVIEW - the two big tiles (the car with its doors and windows, the diagnostic scan) side by side from a tablet on, one under the other on a phone, each with a way to its tab -,
-   SECURITY - everything the car itself reports: the locking, every door and window, its messages - and DIAGNOSIS - the scan of its control units: the tile of the scan (with the button of the next one), then ONE card with a sub-window for every control unit the gateway found - its codes with their explanations, its data, the button that clears its fault memory -, the values of that moment, the scan history.
-   A car that has only one of the two sources has no tabs (``sec_tab`` is ``all``): the page shows what there is. Dates - the inspection too - live only in Appointments. #}
-{% set show_ov = sec_tab == 'overview' %}{% set show_sec = sec_tab in ('security', 'all') %}{% set show_diag = sec_tab in ('diagnosis', 'all') %}
+{# The page has up to two tabs (nav_web.security_page): OVERVIEW - everything the car itself reports (its tile with the locking, doors, windows ... around it, its messages below) and the tile of
+   the diagnostic scan, side by side on a wide screen, one under the other else - and DIAGNOSIS - the scan of its control units: the tile of the scan (with the button of the next one).
+   (A third tab *Security* only repeated the tile of the car: the owner, 2026-12-25.) A car that has only one of the two sources has no tabs (``sec_tab`` is ``all``): the page shows what there is.
+   Dates - the inspection too - live only in Appointments. #}
+{% set show_ov = sec_tab == 'overview' %}{% set show_car = sec_tab in ('overview', 'all') %}{% set show_diag = sec_tab in ('diagnosis', 'all') %}
 {% set msgs_calm = not car_msgs and car_reports %}
 {% set has_doors = view and (view.headline or view.lock) %}
 {# the car from above stands at the top whatever the car reports (without doors and windows its parts stay grey); the ignition is a mark under it #}
@@ -20,24 +21,33 @@
 {# the way from a tile of the Overview to its tab #}
 {% macro open_link(key, label=none, scan_id=none) %}<a class="sh-open" href="{{ base }}/v/{{ v.slug }}/security?tab={{ key }}{{ ('&scan=' ~ scan_id) if scan_id }}">{{ label or _('svc.details') }}{{ icon('chevron-right', 15) }}</a>{% endmacro %}
 {% macro tap(key, label, scan_id=none) %}<a class="sh-open sh-tap" href="{{ base }}/v/{{ v.slug }}/security?tab={{ key }}{{ ('&scan=' ~ scan_id) if scan_id }}" aria-label="{{ label }}"></a>{% endmacro %}
-{% macro msgs_words() %}{{ _('sec.msg_one') if car_msgs|length == 1 else _('sec.msgs_n', n=car_msgs|length) }}{% endmacro %}
 {# The tile of the diagnostic scan (the Overview and the tab Diagnosis show the same one): a ring with the number of fault codes - or the calm ring -, the headline, the date, the chips that say what changed
    since the scan before. ``action`` stands under the chips: on the Overview the way to the tab, on the tab the button that starts the next scan. Without a scan (``sv`` is none): the tile says so. #}
-{% macro scan_tile(sv, action='', earlier=false, act='', values=()) %}{% if not sv %}{{ status_tile('off', _('scan.title'), _('scan.none_yet'), _('scan.start_sub'), icon('car-wrench', 72), 'car-wrench', action) }}{% else %}{% set sc = sv.scan %}
+{# The fact tiles of a status tile with a body (.sh-facts): a symbol in the colour of its state, a small label, the value. Only what is KNOWN stands there. #}
+{% macro sh_fact(ic, label, value, tone='') %}<li class="sh-fact{{ ' st-' ~ tone if tone }}"><span class="sh-fact-ic">{{ icon(ic, 18) }}</span><span class="sh-fact-t"><small>{{ label }}</small><b>{{ value }}</b></span></li>{% endmacro %}
+{% macro scan_tile(sv, action='', earlier=false, act='', values=(), rich=false) %}{% if not sv %}{{ status_tile('off', _('scan.title'), _('scan.none_yet'), _('scan.start_sub'), icon('car-wrench', 72), 'car-wrench', action) }}{% else %}{% set sc = sv.scan %}
 {% set art %}{% if not sc.n_codes %}{{ ok_ring() }}{% else %}<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc sh-full {{ sv.tone }}" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c"><b>{{ sc.n_codes }}</b><small>{{ _('scan.ring') }}</small></span></div>{% endif %}{% endset %}
 {% set chips %}<ul class="sh-chips">
   {% if earlier %}<li class="sh-chip"><span>{{ _('scan.earlier') }}</span></li>{% endif %}
   {% if sv.before %}
   {% if sv.new %}<li class="sh-chip st-warn"><span>{{ _('scan.new', n=sv.new) }}</span></li>{% endif %}
   {% endif %}
+  {% if sv.cleared %}<li class="sh-chip st-warn">{{ icon('clock', 14) }}<span>{{ _('scan.cleared_chip') }}</span></li>{% endif %}
 </ul>{% endset %}
 {% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}
 {# (a no-break space inside each part: a line breaks only AT a dot between the parts, never in the middle of "106,700 km" or "5 control units") #}
 {% set sub = fdatetime(sc.ts)|replace(' ', ' ') ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ' · ' ~ (_('scan.partial_read', n=(sc.units|rejectattr('kept')|list|length), total=sc.n_units) if sc.partial else (_('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units)))|replace(' ', ' ') %}
-{{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, 'sh-scan', act) }}{% endif %}{% endmacro %}
+{% if rich %}
+{% set found = [] %}{% for u in sc.units %}{% for c in u.codes %}{% set _x = found.append((u, c)) %}{% endfor %}{% endfor %}
+{% call status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, '', art, 'car-wrench', chips ~ action, 'sh-scan sh-rich', act) %}
+<dl class="sh-stats"><div><dt>{{ _('sec.f.last') }}</dt><dd>{{ fdatetime(sc.ts) }}</dd></div>{% if sc.odometer_km %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(sc.odometer_km)) }} {{ units.dist_unit }}</dd></div>{% endif %}<div><dt>{{ _('scan.units_now') }}</dt><dd>{{ _('scan.partial_read', n=(sc.units|rejectattr('kept')|list|length), total=sc.n_units) if sc.partial else sc.n_units }}</dd></div></dl>
+{% if found %}<ul class="sh-codes">{% for u, c in found[:3] %}<li class="sh-code{{ ' st-' ~ c.tone if c.tone }}"><b class="wd-code">{{ c.code }}</b><span class="sh-li-t"><b>{{ c.text if c.text|upper != c.code|upper else _('scan.c.nodesc') }}</b><small>{{ u.title }}</small></span>{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</li>{% endfor %}</ul>
+{% if found|length > 3 %}<p class="sh-more">{{ _('sec.f.more', n=found|length - 3) }}</p>{% endif %}{% endif %}
+{% endcall %}
+{% else %}{{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, 'sh-scan', act) }}{% endif %}{% endif %}{% endmacro %}
 {# The button of the plugin that can read the control units (its button with the command ``scan``): in the tile of the scan. The ignition is looked at (``ign``: True / False / None = unknown): with it off
    the car does not answer, the button waits and says why (the same refusal the server gives, addons_web.py). #}
-{% macro start_act(label=none) %}{% if scan_btn %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or (_('scan.start_full') if quick_btn else _('scan.start')) }}</span></button></form>{% if quick_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ quick_btn.addon }}/button/{{ quick_btn.button }}"><button{% if ign is false %} disabled{% endif %}>{{ icon('lightning-bolt', 18) }}<span>{{ _('scan.start_quick') }}</span></button></form>{% endif %}{% if quick_btn %}<p class="dg-note">{{ _('scan.quick_hint') }}</p>{% endif %}{% if diag_driving %}<p class="dg-note">{{ _('scx.drive_hint') }}</p>{% endif %}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endif %}{% endmacro %}
+{% macro start_act(label=none) %}{% if scan_btn %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or (_('scan.start_full') if quick_btn else _('scan.start')) }}</span></button></form>{% if quick_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ quick_btn.addon }}/button/{{ quick_btn.button }}"><button{% if ign is false %} disabled{% endif %}>{{ icon('lightning-bolt', 18) }}<span>{{ _('scan.start_quick') }}</span></button></form>{% endif %}{% if quick_btn %}<p class="dg-note">{{ _('scan.quick_hint') }}</p>{% endif %}{% if diag_driving %}<p class="dg-note">{{ _('scx.drive_hint') }}</p>{% endif %}{% if ign is false %}<p class="dg-hint dg-need">{{ icon('close-circle-outline', 14) }}<span>{{ _('dgs.need_ignition') }}</span></p>{% endif %}</div>{% endif %}{% endmacro %}
 {# The tile while the tab has NO result to show (scans.phase): the diagnosis is what the person begins, so until then - and while it runs - the tab says so and shows no fault codes as the state of the car now.
    ``ready``: nothing asked, with the day of the last diagnosis; ``waiting``: asked, the ring turns, no button; ``silent``: the car did not answer, the button is there again; ``cleared``: the clearing
    was sent, the next diagnosis shows what is left. The tile is the quiet one (``off``) - only a car that does not answer is tinted. #}
@@ -85,7 +95,7 @@
 {% macro fault_row(c) %}{% set hide = may_hide and c.unit_id %}{% set body = c.tiles or c.facts or c.more %}{% set tag = 'details' if body else 'div' %}{% set top = 'summary' if body else 'div' %}
 {% if hide %}<div class="dg-fw">{% endif %}<{{ tag }} class="dg-fault{{ ' st-' ~ c.status if c.status }}{{ ' arch' if c.archived }}"><{{ top }}{% if not body %} class="dg-f-sum"{% endif %}>
   <span class="dg-f-top"><b class="dg-f-code">{{ c.code }}</b>{% if c.lead %}<span class="dg-f-lead">{{ c.lead }}</span>{% endif %}</span>
-  <span class="dg-f-badges">{% if c.new %}<span class="badge acc">{{ _('scan.c.new') }}</span>{% endif %}{% if c.origin_badge %}<span class="badge">{{ c.origin_badge }}</span>{% endif %}{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</span>
+  <span class="dg-f-badges">{% if c.back %}<span class="badge acc">{{ _('scan.c.back') }}</span>{% elif c.new %}<span class="badge acc">{{ _('scan.c.new') }}</span>{% endif %}{% if c.origin_badge %}<span class="badge">{{ c.origin_badge }}</span>{% endif %}{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</span>
   <span class="dg-f-title">{{ c.text if c.text|upper != c.code|upper else _('scan.c.nodesc') }}{% if c.meta %}<small>{{ c.meta }}</small>{% endif %}</span>
   <span class="dg-f-chev">{% if body %}{{ icon('chevron-down', 18) }}{% endif %}</span>
 </{{ top }}>{% if body %}
@@ -100,36 +110,32 @@
 {% set trig = alarm == 'triggered' %}
 {% set guard_chips %}{% if alarm == 'armed' %}<li class="sh-chip st-ok">{{ icon('shield-check', 14) }}<span>{{ _('sec.alarm_armed') }}</span></li>{% elif alarm == 'disarmed' %}<li class="sh-chip">{{ icon('shield', 14) }}<span>{{ _('sec.alarm_disarmed') }}</span></li>{% elif alarm == 'off' %}<li class="sh-chip">{{ icon('shield-outline', 14) }}<span>{{ _('sec.alarm_off') }}</span></li>{% endif %}{% if hb is false and ign is false %}<li class="sh-chip st-warn">{{ icon('car-brake-parking', 14) }}<span>{{ _('sec.hb_off') }}</span></li>{% endif %}{% endset %}
 {% set none_chips %}{% if ign is not none or guard_chips|trim %}<ul class="sh-chips">{{ ign_chip }}{{ guard_chips }}</ul>{% endif %}{% endset %}
-{# (on the Overview the car messages are a chip of it and the tile leads to its tab, as the other tiles do) #}
-{% set alarm_chips %}<ul class="sh-chips">{% if show_ov and car_msgs %}<li class="sh-chip st-warn">{{ icon('alert-outline', 14) }}<span>{{ msgs_words() }}</span></li>{% endif %}{{ ign_chip }}{{ guard_chips }}</ul>{% endset %}
-{% set alarm_tile %}{{ status_tile('warn', _('cd.alarm_state'), _('sec.alarm_triggered'), '', car_art, 'shield-car', alarm_chips ~ (tap('security', _('cd.alarm_state')) if show_ov else '')) }}{% endset %}
-{% if has_doors and (show_ov or show_sec) %}
+{# what the car says about itself, one fact tile each (the messages are one of them; with messages to read, their cards stand under the tiles) #}
+{% set car_facts %}<ul class="sh-facts">
+{%- if view and view.lock %}{{ sh_fact('lock' if view.lock.tone == 'ok' else 'lock-open-variant', _('sec.f.lock'), view.lock.text, view.lock.tone) }}{% endif %}
+{%- if alarm == 'triggered' %}{{ sh_fact('shield-car', _('cd.alarm_state'), _('sec.alarm_triggered'), 'warn') }}{% elif alarm == 'armed' %}{{ sh_fact('shield-check', _('cd.alarm_state'), _('sec.alarm_armed'), 'ok') }}{% elif alarm == 'disarmed' %}{{ sh_fact('shield', _('cd.alarm_state'), _('sec.alarm_disarmed')) }}{% elif alarm == 'off' %}{{ sh_fact('shield-outline', _('cd.alarm_state'), _('sec.alarm_off')) }}{% endif %}
+{%- if view and view.doors %}{% set n = view.doors|selectattr('open')|list|length %}{{ sh_fact('car-door', _('hb.doors'), _('sec.f.open', n=n) if n else _('sec.f.closed'), 'warn' if n else 'ok') }}{% endif %}
+{%- if view and view.windows %}{% set n = view.windows|selectattr('open')|list|length %}{{ sh_fact('window-closed-variant', _('hb.windows'), _('sec.f.open', n=n) if n else _('sec.f.closed'), 'warn' if n else 'ok') }}{% endif %}
+{%- if ign is not none %}{{ sh_fact('key-variant', _('hb.ignition'), _('cd.on') if ign else _('cd.off'), 'ok' if ign else '') }}{% endif %}
+{%- if hb is not none %}{{ sh_fact('car-brake-parking', _('cd.parking_brake'), _('sec.f.hb_on') if hb else _('sec.f.hb_off'), 'ok' if hb else ('warn' if ign is false else '')) }}{% endif %}
+{%- if car_msgs or car_reports %}{{ sh_fact('alert-outline', _('sec.f.msgs'), car_msgs|length if car_msgs else _('sec.f.none'), 'warn' if car_msgs else 'ok') }}{% endif %}</ul>{% endset %}
+{% set alarm_tile %}{% call status_tile('warn', _('cd.alarm_state'), _('sec.alarm_triggered'), alarm_since, car_art, 'shield-car', '', 'sh-rich sh-cockpit') %}{{ car_facts }}{% endcall %}{% endset %}
+{% if has_doors and show_car %}
 {% set car = car_art %}
-{# the chips of the tile: what is open (only when there are several - one is named in the headline) and the state of the central locking, ONE row under the words - the tile is a picture and its words, the pair stands in the middle (no list beside it, no empty half); on the Overview the messages of the car are a chip too (their cards are on the tab Security) #}
-{# (the ignition stands in the line under the headline: one more chip broke the chips into two rows on a tablet) #}
-{% set ign_word = ' · ' ~ _('sec.ign_on' if ign else 'sec.ign_off')|replace(' ', '\u00a0') if ign is not none else '' %}
-{% set alarm_word = '' if trig or alarm not in ('armed', 'disarmed', 'off') else ' · ' ~ (_('sec.alarm_armed') if alarm == 'armed' else (_('sec.alarm_disarmed') if alarm == 'disarmed' else _('sec.alarm_off')))|replace(' ', '\u00a0') %}  {# gesichert / ungesichert / aus: a word in the line, the chips stay in one row on a tablet #}
-{% set chips %}{% if (view.headline and (view.open_items|length > 1 or view.lock)) or (show_ov and car_msgs) or trig %}<ul class="sh-chips">{% if view.open_items|length > 1 or (trig and view.open_items) %}{% for o in view.open_items %}<li class="sh-chip st-warn">{{ icon('car-door' if o.group == 'doors' else 'window-closed-variant', 14) }}<span>{{ o.label }}</span></li>{% endfor %}{% endif %}{% if show_ov and car_msgs %}<li class="sh-chip st-warn">{{ icon('alert-outline', 14) }}<span>{{ msgs_words() }}</span></li>{% endif %}{% if view.lock and view.headline %}<li class="sh-chip st-{{ view.lock.tone }}">{{ icon('lock' if view.lock.tone == 'ok' else 'lock-open-variant', 14) }}<span>{{ view.lock.text }}</span></li>{% endif %}</ul>{% endif %}{% endset %}
+{# the tile: the picture and its words, under them the facts of the car (ignition, locking, alarm ... each a tile of its own); chips name the open parts when there are several - one is named in the headline #}
+{% set chips %}{% if view.open_items|length > 1 or (trig and view.open_items) %}<ul class="sh-chips">{% for o in view.open_items %}<li class="sh-chip st-warn">{{ icon('car-door' if o.group == 'doors' else 'window-closed-variant', 14) }}<span>{{ o.label }}</span></li>{% endfor %}</ul>{% endif %}{% endset %}
 {% set tone = 'warn' if trig else (view.tone if view.headline else view.lock.tone) %}
-{% set doors_tile %}{{ status_tile(tone if tone in ('ok', 'warn') else 'off', _('cd.alarm_state') if trig else (view.title or _('sec.central_locking')), _('sec.alarm_triggered') if trig else (view.headline or view.lock.text), (view.stamp or view.lock.ago) ~ ign_word ~ alarm_word, car, 'shield-car' if trig else ('car-door' if view.headline else 'lock'), chips ~ (tap('security', view.title or _('sec.central_locking')) if show_ov else '')) }}{% endset %}  {# (the small word above always fits the headline: an alarm that went off is not "Doors & windows") #}
+{% set doors_tile %}{% call status_tile(tone if tone in ('ok', 'warn') else 'off', _('cd.alarm_state') if trig else (view.title or _('sec.central_locking')), _('sec.alarm_triggered') if trig else (view.headline or view.lock.text), [alarm_since, view.stamp or view.lock.ago]|select|join(' · '), car, 'shield-car' if trig else ('car-door' if view.headline else 'lock'), chips, 'sh-rich sh-cockpit') %}{{ car_facts }}{% endcall %}{% endset %}  {# (the small word above always fits the headline: an alarm that went off is not "Doors & windows") #}
 {% endif %}
-{# OVERVIEW: the first tile is the doors (or, the car having no doors to report, its messages), the second the diagnostic scan #}
-{% if show_ov %}
-{% set scan_ov %}{% if scan_view %}{{ scan_tile(scan_view, tap('diagnosis', _('scan.title'), scan_view.scan.id if diag_phase != 'done' else none)) }}{% elif scan_btn %}{{ scan_tile(none, open_link('diagnosis', _('scan.start'))) }}{% endif %}{% endset %}
-{% set first_ov %}{% if has_doors %}{{ doors_tile }}{% elif trig %}{{ alarm_tile }}{% elif car_msgs %}{{ status_tile('warn', _('vm.title'), _('sec.n_one') if car_msgs|length == 1 else _('sec.n_many', n=car_msgs|length), '', car_art, 'alert', none_chips ~ tap('security', _('vm.title')), 'sh-calm') }}{% else %}{{ calm_messages(car_art, none_chips) }}{% endif %}{% endset %}
-<div class="sec-pair">{{ first_ov }}{{ scan_ov }}</div>
-{% endif %}
-{# SECURITY: what the car itself reports #}
-{% if show_sec %}
-{% if trig and not has_doors %}{{ alarm_tile }}{% endif %}
-{% if has_doors %}
-{# the doors and - the car reporting nothing - the calm tile of its messages stand side by side from a tablet on (.sec-pair: one column on a phone); with messages to list, these are the cards below #}
-{% if msgs_calm and not trig %}<div class="sec-pair">{{ doors_tile }}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}</div>{% else %}{{ doors_tile }}{% endif %}
-{% endif %}
+{# THE CAR: its tile (the doors - or, the car reporting none, its alarm or its messages; reporting nothing yet, the car stands there grey), on the Overview beside or above the tile of the scan #}
+{% if show_car %}
+{% set scan_ov %}{% if show_ov %}{% if scan_view %}{{ scan_tile(scan_view, tap('diagnosis', _('scan.title'), scan_view.scan.id if diag_phase != 'done' else none), rich=true) }}{% elif scan_btn %}{{ scan_tile(none, open_link('diagnosis', _('scan.start'))) }}{% endif %}{% endif %}{% endset %}
+{% set car_first %}{% if has_doors %}{{ doors_tile }}{% elif trig %}{{ alarm_tile }}{% elif car_msgs %}{{ status_tile('warn', _('vm.title'), _('sec.n_one') if car_msgs|length == 1 else _('sec.n_many', n=car_msgs|length), '', car_art, 'alert', none_chips, 'sh-calm') }}{% elif car_reports %}{{ calm_messages(car_art, none_chips) }}{% else %}{{ status_tile('off', _('vm.title'), _('sec.no_data'), _('sec.no_data_t'), car_art, 'alert', none_chips, 'sh-quiet') }}{% endif %}{% endset %}
+{% if scan_ov|trim %}<div class="sec-pair">{{ car_first }}{{ scan_ov }}</div>{% else %}{{ car_first }}{% endif %}
 {% if car_msgs %}
-{% if not (has_doors or trig) %}{{ status_tile('warn', _('vm.title'), _('sec.n_one') if car_msgs|length == 1 else _('sec.n_many', n=car_msgs|length), '', car_art, 'alert', none_chips, 'sh-calm') }}{% endif %}<div class="vd-group-h">{{ _('vm.title') }}</div>
+<div class="vd-group-h">{{ _('vm.title') }}</div>
 <div class="rec-grid">{% for m in car_msgs %}{{ message_card(m) }}{% endfor %}</div>
-{% elif msgs_calm and not has_doors and not trig %}{{ calm_messages(car_art, none_chips) }}{% elif not car_reports and not has_doors %}{{ status_tile('off', _('vm.title'), _('sec.no_data'), _('sec.no_data_t'), car_art, 'alert', '', 'sh-quiet') }}{% endif %}{# the car stands there even when nothing reports it yet #}
+{% endif %}
 {% if car_stored %}
 <div class="vd-group-h">{{ _('vm.stored_title') }}</div>
 <div class="rec-grid">{% for m in car_stored %}{{ message_card(m) }}{% endfor %}</div>
@@ -142,7 +148,7 @@
       chosen from the history) - how it went, with the button *Run diagnosis again*;
    3. only with a result: ONE card, the last read-out - a sub-window (docs/design.md, 4c) for EVERY control unit the gateway found, the ones with fault codes first, each code a
       window of its own with its explanation, an action row that clears the fault memory of that unit; a clean unit says so in the middle;
-   4. the history of a control unit stands in its foot; without control units on the page: the last result and the history, a window each. One column at every width. #}
+   4. the archive of a control unit stands in its foot; without control units on the page: the last result and the archive, a window each. One column at every width. #}
 {% if show_diag and (scan_view or scan_btn or connect_btn) %}
 {% set sv = scan_view %}
 {% set results = sv and diag_phase in ('done', 'earlier') %}
@@ -156,23 +162,24 @@
   {% set sc = sv.scan %}
   <h2>{{ icon('car-cog', 20) }} {{ _('scan.units_now') if diag_phase == 'done' else _('scan.units_at', when=fdatetime(sc.ts)) }}{% if sc.units|selectattr('codes')|list and sc.units|rejectattr('codes')|list %}<label class="dg-only" title="{{ _('scan.only_faults') }}"><input type="checkbox" id="dg-only" aria-label="{{ _('scan.only_faults') }}">{{ icon('alert-circle-outline', 22) }}</label>{% endif %}</h2>
   {% for u in sc.units %}
-  {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' and linked_ok %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
-  <details class="sub-card dg-unit{{ '' if u.codes else ' dg-clean' }}" id="unit-{{ u.id }}"{% if u.codes %} open{% endif %}>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
+  {% set shown = u.codes|length %}{% set can_clear = (shown or u.stored) and clear and diag_phase == 'done' and linked_ok %}{% set aside_n = u.n_all - shown - u.stored|length %}{# (the row counts all the unit has in memory and says how many of them are not listed, so that the number and the rows add up; a unit that lists nothing has no clear button, one that only lists what it keeps in memory has one - ``expect`` is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
+  <details class="sub-card dg-unit{{ '' if u.codes else ' dg-clean' }}" id="unit-{{ u.id }}"{% if u.codes or u.stored %} open{% endif %}>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
     {{ sub_h(u.icon, u.title, note=u.id, fold=true, state='bad' if u.codes else 'ok') }}
-    {% if u.kept %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.kept_at', when=fdatetime(u.read_ts or sc.ts)) }}</p>{% endif %}
+    {% if u.cleared_at %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.cleared_unread', when=fdatetime(u.cleared_at)) }}</p>{# (what stands below is from before the clearing) #}
+    {% elif u.kept %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.kept_at', when=fdatetime(u.read_ts or sc.ts)) }}</p>{% endif %}
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
-    {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>
+    {% if u.codes or u.stored %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}{% for c in u.stored %}{{ fault_row(c) }}{% endfor %}</div>{# (what the unit only keeps in memory stands below its faults, quieter and marked) #}
     {% else %}<div class="empty-state es-in">{{ icon('check-circle-outline', 22) }}<p>{{ _('scan.unit_clean') }}</p></div>{% endif %}
     {% if (unit_btn and diag_phase == 'done' and linked_ok) or can_clear %}{# ONE row for the actions of the unit: what is in memory at the left, at the right the buttons - read again (reading only; the report that follows names only this unit) and clear (a tap asks first: a popup with a short wait, app.js; without scripting the page of the server asks) #}
     <div class="act-row dg-act">
-      <span class="nm-t">{% if can_clear %}{{ _('scan.mem_one') if shown == 1 else _('scan.mem_n', n=shown) }}{% else %}{{ _('scan.unit_read') }}{% endif %}<small class="muted">{{ _('scan.mem_hint') if can_clear else _('scan.unit_read_hint') }}</small></span>
+      <span class="nm-t">{% if u.cleared_at %}{{ _('scan.cleared_chip') }}{% elif can_clear %}{{ _('scan.mem_one') if u.n_all == 1 else _('scan.mem_n', n=u.n_all) }}{% else %}{{ _('scan.unit_read') }}{% endif %}<small class="muted">{% if u.cleared_at %}{{ _('scan.cleared_hint') }}{% elif not can_clear %}{{ _('scan.unit_read_hint') }}{% elif aside_n > 0 %}{{ _('scan.mem_aside', n=aside_n) }}{% else %}{{ _('scan.mem_hint') }}{% endif %}</small></span>
       <span class="dg-btns">
         {% if unit_btn and diag_phase == 'done' and linked_ok %}<form method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ unit_btn.addon }}/button/{{ unit_btn.button }}"><input type="hidden" name="unit" value="{{ u.id }}"><button class="small"{% if ign is false %} disabled{% endif %} title="{{ _('scan.unit_read') }}">{{ icon('car-wrench', 16) }}<span>{{ _('scan.read_one') }}</span></button></form>{% endif %}
         {% if can_clear %}<form method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ clear.addon }}/button/{{ clear.button }}" data-cmd-dialog><input type="hidden" name="unit" value="{{ u.id }}"><input type="hidden" name="expect" value="{{ u.n_all }}"><button class="small danger">{{ icon('delete', 16) }}<span>{{ _('scan.clear') }}</span></button></form>{% endif %}
       </span>
     </div>
     {% endif %}
-    {% if u.aside %}{# the foot is the history: done, no longer there, hidden for good, only kept in memory - one window each, dashed frames #}
+    {% if u.aside %}{# the foot is the archive: done, no longer there, hidden for good - ONE window for each fault, dashed frames #}
     <details class="dg-foot">{{ sub_h('archive', _('scan.archive'), note=u.aside|length, fold=true) }}<ul class="dg-hist">{% for e in u.aside %}{{ aside_row(e) }}{% endfor %}</ul></details>
     {% endif %}
   </details>
@@ -183,13 +190,13 @@
 <section class="card dg-card"><h2>{{ icon('archive', 20) }} {{ _('scan.archive') }}</h2><ul class="dg-hist">{% for e in sv.others %}{{ aside_row(e, true) }}{% endfor %}</ul></section>
 {% endif %}
 {% if sv and diag_phase != 'waiting' and not results %}{# no control units on the page: the way to the last result (ONE row, no list of whole scans) #}{% set s = sv.list[0] %}
-<section class="card dg-card"><h2>{{ icon('clock', 20) }} {{ _('scan.last') }}</h2><ul class="dg-hist"><li><a href="{{ base }}/v/{{ v.slug }}/security?tab=diagnosis&scan={{ s.id }}"><span class="sh-li-t"><b>{{ fdatetime(s.ts) }}</b></span><span class="badge {{ s.tone }}">{{ _('scan.none_b') if not s.n_codes else (_('scan.one_b') if s.n_codes == 1 else _('scan.n_b', n=s.n_codes)) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li></ul></section>
+<section class="card dg-card"><h2>{{ icon('clock', 20) }} {{ _('scan.last') }}</h2><ul class="dg-hist"><li><a href="{{ base }}/v/{{ v.slug }}/security?tab=diagnosis&scan={{ s.id }}"><span class="sh-li-t"><b>{{ fdatetime(s.ts) }}</b>{% if sv.cleared %}<small>{{ _('scan.cleared_chip') }}</small>{% endif %}</span>{% if not sv.cleared %}<span class="badge {{ s.tone }}">{{ _('scan.none_b') if not s.n_codes else (_('scan.one_b') if s.n_codes == 1 else _('scan.n_b', n=s.n_codes)) }}</span>{% endif %}<span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li></ul></section>
 {% endif %}
 {% if sv and sv.all and diag_phase != 'waiting' and not results %}
 <section class="card dg-card"><h2>{{ icon('archive', 20) }} {{ _('scan.archive') }}</h2><ul class="dg-hist">{% for e in sv.all %}{{ aside_row(e, true) }}{% endfor %}</ul></section>
 {% endif %}
 {% endif %}
-{% if not has_doors and not car_msgs and not msgs_calm and not car_stored and not scan_view and not scan_btn and not show_sec %}{# (with the car's part of the page the quiet tile already says it) #}
+{% if not has_doors and not car_msgs and not msgs_calm and not car_stored and not scan_view and not scan_btn and not show_car %}{# (with the car's part of the page the quiet tile already says it) #}
 <div class="card empty-state">{{ icon('security', 36) }}<p>{{ _('sec.empty') }}</p></div>
 {% endif %}
 {% if diag_page %}</div>{% endif %}

@@ -47,7 +47,8 @@
   function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest(".dg-send")); }
   function fit() {
     var seen = view ? view.height : window.innerHeight, bar = document.querySelector(".tabbar"), term = root.querySelector(".dg-term");
-    var box = bar && bar.getBoundingClientRect(), under = box && box.height ? window.innerHeight - box.top + 8 : 12;
+    // (only the bar at the BOTTOM is under the terminal: a phone on its side shows the bar at the side - measured as one at the bottom it left no height, and the terminal could not be opened)
+    var box = bar && getComputedStyle(bar).position === "fixed" && bar.getBoundingClientRect(), under = box && box.height ? window.innerHeight - box.top + 8 : 12;
     var top = term ? parseFloat(getComputedStyle(term).scrollMarginTop) || 12 : 12;
     html.style.setProperty("--vvh", Math.round(seen) + "px");
     html.style.setProperty("--dg-y", Math.round(view ? view.offsetTop : 0) + "px");
@@ -56,6 +57,7 @@
   function settle() {
     var was = html.classList.contains("dg-typing"), now = typing() && window.matchMedia(PHONE).matches;
     html.classList.toggle("dg-typing", now);
+    told();
     fit();
     var term = root.querySelector(".dg-term");
     if (term && inside && was && !now) { term.scrollIntoView({ block: "start" }); }
@@ -64,13 +66,21 @@
   var inside = false;
   function onPoint(event) { inside = !!(event.target.closest && event.target.closest(".dg-term")); }
   document.addEventListener("pointerdown", onPoint, true);
-  // On a phone the terminal stands half as high; a tap into it opens it to its full size, a tap anywhere else closes it (a swipe is no tap; on "click", so nothing moves under the finger)
+  // On a phone the terminal stands half as high; a tap into it opens it to its full size, a tap anywhere else closes it (a swipe is no tap; on "click", so nothing moves under the finger).
+  // The button in its heading opens it and closes it again - also where a phone gives no click for a tap on plain text.
+  function told() {
+    var b = root.querySelector(".dg-full");
+    if (b) { b.setAttribute("aria-pressed", html.classList.contains("dg-open") || html.classList.contains("dg-typing") ? "true" : "false"); }
+  }
   function onOpen(event) {
     var t = event.target;
     if (!event.isTrusted || !t.closest || t.closest("dialog")) { return; }
-    var term = t.closest(".dg-term"), was = html.classList.contains("dg-open");
-    html.classList.toggle("dg-open", !!term);
-    if (term && !was && !typing() && window.matchMedia(PHONE).matches) { term.scrollIntoView({ block: "start" }); }
+    var term = t.closest(".dg-term"), button = t.closest(".dg-full"), was = html.classList.contains("dg-open");
+    var open = button ? !(was || html.classList.contains("dg-typing")) : !!term;
+    if (button && !open && typing()) { document.activeElement.blur(); }
+    html.classList.toggle("dg-open", open);
+    told();
+    if (open && !was && !typing() && window.matchMedia(PHONE).matches) { term.scrollIntoView({ block: "start" }); }
   }
   document.addEventListener("click", onOpen, true);
   function onFocus() { setTimeout(settle, 250); }  // (after the keyboard has moved)
@@ -124,6 +134,11 @@
       }
       var term = inside && root.querySelector(".dg-term"), termTop = term ? term.getBoundingClientRect().top : 0;
       morph(root, fresh);
+      // nothing of the terminal stays stuck: gone with the connection it is not open any more, and a field taken away while it had the cursor says no "focusout" in every browser
+      var page = document.documentElement;  // (``html`` is the text just read, here)
+      if (!root.querySelector(".dg-term")) { page.classList.remove("dg-open"); inside = false; }
+      if (!typing()) { page.classList.remove("dg-typing"); }
+      told();
       fit();
       log = root.querySelector(".dg-log");
       if (log && !held) { log.scrollTop = 0; }

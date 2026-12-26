@@ -143,7 +143,6 @@ _FAULT = re.compile(r"^(\d{4,8})\s+-\s+(.*?)\s*$")
 _FOUND = re.compile(r"^(?:Kein\(e\)\s+Fehlercode|No\s+Fault\s+Code)", re.I)
 _PAIRS = re.compile(r"(Revision|Seriennummer|Serial number|CVN)\s*:", re.I)
 _UNREACHABLE = re.compile(r"^(?:nicht erreichbar|Cannot be reached|No response|Not responding)", re.I)
-_CODING_LINE = re.compile(r"^\s*(?:Codierung|Coding)\s*:\s*(\S.*)?$", re.I)
 _HEX = re.compile(r"^[0-9A-F]+$")
 _KEYS = {
     "teilenummer sw",

@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
-from . import __version__, appicon, backupsecrets, config, routes, seriesdata, slugs, userprefs, vault, zipsource
+from . import __version__, appicon, backupsecrets, config, db, routes, seriesdata, slugs, userprefs, vault, zipsource
 
 log = logging.getLogger(__name__)
 
@@ -97,12 +97,15 @@ SETTINGS = (
     "modules.off",
     "debug",
     "interval",
+    "loglines",  # how many log lines per plugin are kept for this car, and for how long (connectors.log_keep)
+    "logdays",
     "equipment.order",
     "charge.home_price",
     "manual.last",
     "display.limits",  # the limits a person set on the value pages of an integration (display.py)
-    "warnbar",  # the warning bar under the car: fields off, limits, preview (warnbar.py)
+    "warnbar",  # the warning bar under the car: fields off, limits (warnbar.py)
     "dpf.regens",  # the regenerations of the soot filter seen so far: the next one is estimated from them (soot.py)
+    "scan.cleared",  # the control units a clearing was sent to that were not read again yet (scans.py)
     "legacy_ha",  # the note with the old Home Assistant entities of the car, until it was read (ha_legacy.py)
 )  # per-vehicle settings: "<prefix>.<vehicle id>", some with more after the number (``debug.<car>.<package>``); tests/test_backup_guard.py checks that every such key of the code is here or in SETTINGS_SKIPPED
 SETTINGS_SKIPPED = {
@@ -250,6 +253,9 @@ def export(
         ]
     )
     if parts is None or "settings" in parts:
+        data["log_limits"] = (
+            True  # this file says how many log lines the car keeps (no key = the default); an older file says nothing about it
+        )
         for prefix in SETTINGS:
             key = f"{prefix}.{vid}"
             for row in conn.execute("SELECT key, value FROM settings WHERE key = ? OR key LIKE ?", (key, f"{key}.%")).fetchall():
@@ -545,6 +551,16 @@ def _energy_decided(values: dict) -> None:
         values["energy_locked"] = 0 if (values.get("fuel_type") or "petrol") == "petrol" and not values.get("fuel2_type") else 1
 
 
+def _tyre_notes(values: dict) -> None:
+    """A backup from before "DOT / age" and "rear axle name" were gone as fields carries them: their text goes into the notes, as migration 54 did."""
+    for column, label in (("dot", "DOT"), ("rear_name", "Rear:")):  # (the rear axle ends up first)
+        text = values.get(column)
+        if isinstance(text, str) and text:
+            notes = values.get("notes")
+            values["notes"] = f"{label} {text}{'' if notes in (None, '') else chr(10) + str(notes)}".strip(" ")
+            values[column] = None
+
+
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
 
@@ -775,7 +791,11 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         if "plugins" not in held:  # what the plugins keep names refuels and a token: noted, to name them again after the lists are replaced
             refuels = _refuels(conn, vid)
             catalog = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vid,)).fetchone()
+        lines, days = db.get_setting(conn, f"loglines.{vid}", ""), db.get_setting(conn, f"logdays.{vid}", "")
         _wipe(conn, vid, files=wipes_files, held=held)
+        if not data.get("log_limits"):  # a file from before these settings cannot put them back: the car keeps its own (and its log lines)
+            db.set_setting(conn, f"loglines.{vid}", lines or None)
+            db.set_setting(conn, f"logdays.{vid}", days or None)
         _fill(conn, zf, data, vid, secrets_found, own)
         if "plugins" not in held:
             from . import pagemods
@@ -888,7 +908,11 @@ def _fill(
                 continue
             clean = _clean(row, columns)
             clean["vehicle_id"] = new_id
+            if table == "tires":
+                _tyre_notes(clean)
             if table == "charge_sessions":  # the refuel it was made into has a new number now (fuel comes first in LISTS)
+                if row.get("fuel_id") is not None and row["fuel_id"] not in ids["fuel"]:
+                    continue  # the charge of an entry that was deleted (an older version left it behind): not one entered by hand
                 clean["fuel_id"] = ids["fuel"].get(row.get("fuel_id"))
             # the drive a position was made into has a new number now (trips come first in LISTS). None = not made into a drive yet, 0 = a car that stood around and
             # -1 = what a parked car still said (trips.PARKED_REPORT) stay as they are. A drive that the backup does not hold - an older version left the positions of a deleted drive behind - gets 0: those positions must never be made
@@ -1053,3 +1077,6 @@ def _fill(
 
     entries = secret["modules"] if isinstance(secret.get("modules"), list) else data.get("modules")
     pagemods.restore(conn, new_id, entries, ids["fuel"])
+    from . import ha_legacy
+
+    ha_legacy.migrate(conn, new_id)  # the four entities of an older file, at once and not only at the next start (what the file bound wins)

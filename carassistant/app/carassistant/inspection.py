@@ -58,7 +58,6 @@ RULES: dict[str, Rule] = {
     "CZ": Rule(4, ((4, 2),), "STK"),  # 4 years, then every 2
     "DK": Rule(4, ((4, 2),), "syn"),  # 4 years, then every 2
 }
-COUNTRIES = tuple(RULES)  # the order of the choice: the home countries of the languages first, then the neighbours, then the rest
 
 
 def country() -> str:

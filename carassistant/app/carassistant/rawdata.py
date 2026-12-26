@@ -10,7 +10,10 @@ import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-MAX_FIELDS = 80
+from . import connectors
+
+MAX_UNKNOWN = 300  # names that are no field of the Plugin API (a wrong delivery), kept to show what went wrong: the flood guard
+MAX_FIELDS = len(connectors.KNOWN) + MAX_UNKNOWN  # derived from the catalog: an official field is never pushed out
 MAX_VALUE = 120
 MAX_GROUP = 2000
 
@@ -38,8 +41,6 @@ FILLED_DAYS = 30  # "also filled by ..." speaks of what was sent this lately
 def filled(conn: sqlite3.Connection, vehicle_id: int, not_pk: int) -> dict[str, str]:
     """``{channel: name of the plugin}`` of what OTHER plugins of this car (switched on) have been sending lately and the car took - for the hint beside
     a channel a person can pick. One look, however many plugins; the values themselves are not read out."""
-    from . import connectors
-
     since = (datetime.now(UTC) - timedelta(days=FILLED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     sent: dict[str, str] = {}
     parts: dict[str, set[str]] = {}
@@ -93,7 +94,7 @@ def _when(at: str) -> dict[str, str]:
 def channels(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, t) -> dict[str, dict]:
     """Per channel what the plugin sent and what the system makes of it: ``{channel: {"raw", "out", "state", "at"}}``. A single door, window or tyre is read
     out of the object of its group."""
-    from . import connectors, status
+    from . import status
 
     got = read(conn, addon_pk)
     if not got:
@@ -157,8 +158,6 @@ def record(conn: sqlite3.Connection, addon_pk: int | None, data, result: dict[st
     if addon_pk is None or not isinstance(data, dict) or not data:
         return
     named = re.search(r"'([A-Za-z0-9_.]+)'", error)
-    from . import connectors
-
     culprit = connectors.channel_parts(named[1])[0] if named else ""
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     kept = read(conn, addon_pk)
@@ -172,7 +171,8 @@ def record(conn: sqlite3.Connection, addon_pk: int | None, data, result: dict[st
             state, why = ("stored", "") if what == "stored" else ("ignored", what.removeprefix("ignored").strip(" ()"))
         kept.pop(field[:40], None)
         kept[field[:40]] = {"raw": _short(field, value), "at": now, "state": state, "why": why}
-    kept = dict(list(kept.items())[-MAX_FIELDS:])
+    for name in [k for k in kept if k not in connectors.KNOWN][:-MAX_UNKNOWN]:  # the oldest unknown ones go first
+        del kept[name]
     conn.execute(
         "INSERT INTO plugin_raw(addon_pk, data) VALUES(?, ?) ON CONFLICT(addon_pk) DO UPDATE SET data = excluded.data",
         (addon_pk, json.dumps(kept, ensure_ascii=False)),

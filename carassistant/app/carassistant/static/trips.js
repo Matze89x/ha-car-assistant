@@ -22,11 +22,9 @@
     lg.querySelector(".tl-bar").setAttribute("title", (card.getAttribute("data-legend") || "").replace("{v}", top + " " + u));
     lg.hidden = false;
   }
-  function fmtMin(m) { var h = Math.floor(m / 60), r = Math.round(m % 60); return h ? h + ":" + (r < 10 ? "0" : "") + r + " h" : Math.round(m) + " min"; }
   function num(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString().replace(".", ","); }
   function setText(card, key, text, show) { var el = card.querySelector('[data-k="' + key + '"]'); if (!el) { return; } var tgt = el.querySelector("b, span") || el; if (text !== null && text !== undefined) { if (el.tagName === "EM" || !el.querySelector("b, span")) { el.textContent = text; } else { tgt.textContent = text; } } if (show !== false) { el.hidden = false; } }
   function setFig(box, key, value, unit) { var el = box.querySelector('.tp-fig[data-k="' + key + '"]'); if (!el || !value) { return; } el.querySelector("b").textContent = value; el.querySelector("small").textContent = unit || ""; el.hidden = false; }  /* one of the small figure tiles above the map */
-  function mins(t) { var m = /^(\d+):(\d+)/.exec(t || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
   function draw(card, data) {
     var box = card.querySelector(".tp-map"), pts = data.points || [];

@@ -155,3 +155,15 @@ def test_the_middleware_notes_a_real_call_of_a_plugin_by_its_token(env):
     assert client.post(
         "/api/v1/vehicles/1/data", json={"nonsense_field": 1}, headers={"Authorization": f"Bearer {secret}"}
     ).status_code in (200, 422)
+
+
+def test_one_call_with_every_field_of_the_catalog_is_noted_whole_and_a_flood_is_cut(car):
+    from carassistant import connectors
+
+    fields = sorted(connectors.KNOWN - {"measured_at"})
+    assert len(connectors.KNOWN) <= linkmap.MAX_PER_CALL  # the guard: the catalog never outgrows one call
+    with db.tx() as c:
+        assert _call(c, car, "POST", "data", {f: 1 for f in fields}) == len(fields)
+        assert {r["name"] for r in linkmap.signals_of(c, car, "p-one")} == set(fields)
+        flood = {f"my.n{i}": i for i in range(linkmap.MAX_PER_CALL + 50)}
+        assert _call(c, car, "POST", "signals", {"signals": flood}) == linkmap.MAX_PER_CALL

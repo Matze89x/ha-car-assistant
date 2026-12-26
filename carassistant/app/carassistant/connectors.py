@@ -295,6 +295,13 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
         "ON CONFLICT(vehicle_id, key) DO UPDATE SET value = excluded.value, updated = excluded.updated",
         (vehicle_id, key, value, stamp),
     )
+    if key == "alarm_state":
+        if value != "triggered":
+            conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = 'alarm_since'", (vehicle_id,))
+        elif before != "triggered":  # the moment it went off; the reports after it move only the time of ``alarm_state``
+            conn.execute(
+                "INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?, 'alarm_since', ?, ?)", (vehicle_id, stamp, stamp)
+            )
     if key in WATCHED:
         _watch(conn, vehicle_id, key, before, value, at)  # (only a time the sender MEASURED; an arrival is dated by the detector itself)
     if key in ENERGY_KEYS and value != before:
@@ -1325,33 +1332,32 @@ def read_signals(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
     }
 
 
-def log_keep(conn: sqlite3.Connection) -> int:
-    """How many log lines are kept per plugin (Settings -> System); the oldest go first."""
-    raw = db.get_setting(conn, "logs.max_lines", "")
+def log_keep(conn: sqlite3.Connection, vehicle_id: int | None = None) -> int:
+    """How many log lines are kept per plugin of this car (Settings -> Car); the oldest go first. Without a car: what a new one starts with."""
+    raw = db.get_setting(conn, f"loglines.{vehicle_id}", "") if vehicle_id is not None else ""
     return int(raw) if raw.isdigit() and int(raw) in LOG_KEEP_CHOICES else MAX_LOG_KEEP
 
 
-def set_log_keep(conn: sqlite3.Connection, lines: int) -> None:
+def set_log_keep(conn: sqlite3.Connection, vehicle_id: int, lines: int) -> None:
     if lines in LOG_KEEP_CHOICES:
-        db.set_setting(conn, "logs.max_lines", str(lines) if lines != MAX_LOG_KEEP else None)
+        db.set_setting(conn, f"loglines.{vehicle_id}", str(lines) if lines != MAX_LOG_KEEP else None)
         trim_all(conn)
 
 
-def log_days(conn: sqlite3.Connection) -> int:
-    """How long log lines are kept (Settings -> System): 1, 7 or 30 days."""
-    raw = db.get_setting(conn, "logs.days", "")
+def log_days(conn: sqlite3.Connection, vehicle_id: int | None = None) -> int:
+    """How long the log lines of this car are kept (Settings -> Car): 1, 7 or 30 days."""
+    raw = db.get_setting(conn, f"logdays.{vehicle_id}", "") if vehicle_id is not None else ""
     return int(raw) if raw.isdigit() and int(raw) in LOG_DAYS_CHOICES else DEFAULT_LOG_DAYS
 
 
-def set_log_days(conn: sqlite3.Connection, days: int) -> None:
+def set_log_days(conn: sqlite3.Connection, vehicle_id: int, days: int) -> None:
     if days in LOG_DAYS_CHOICES:
-        db.set_setting(conn, "logs.days", str(days) if days != DEFAULT_LOG_DAYS else None)
+        db.set_setting(conn, f"logdays.{vehicle_id}", str(days) if days != DEFAULT_LOG_DAYS else None)
         trim_all(conn)
 
 
-def _cutoff(conn: sqlite3.Connection) -> str:
-
-    return (datetime.now(UTC) - timedelta(days=log_days(conn))).isoformat(timespec="seconds")
+def _cutoff(conn: sqlite3.Connection, vehicle_id: int) -> str:
+    return (datetime.now(UTC) - timedelta(days=log_days(conn, vehicle_id))).isoformat(timespec="seconds")
 
 
 def addon_for_token(conn: sqlite3.Connection, token_id: int | None) -> str | None:
@@ -1504,13 +1510,15 @@ def _note_ignored(conn: sqlite3.Connection, vehicle_id: int, caller: int | None,
 def trim_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None) -> None:
     conn.execute(
         "DELETE FROM vehicle_logs WHERE vehicle_id = ? AND addon_id IS ? AND added IS NOT NULL AND added < ?",
-        (vehicle_id, addon_id, _cutoff(conn)),
+        (vehicle_id, addon_id, _cutoff(conn, vehicle_id)),
     )
-    conn.execute("DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND ts < ?", (vehicle_id, addon_id, _cutoff(conn)))
+    conn.execute(
+        "DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND ts < ?", (vehicle_id, addon_id, _cutoff(conn, vehicle_id))
+    )
     conn.execute(
         "DELETE FROM vehicle_logs WHERE vehicle_id = ? AND addon_id IS ? AND id NOT IN "
         "(SELECT id FROM vehicle_logs WHERE vehicle_id = ? AND addon_id IS ? ORDER BY id DESC LIMIT ?)",
-        (vehicle_id, addon_id, vehicle_id, addon_id, log_keep(conn)),
+        (vehicle_id, addon_id, vehicle_id, addon_id, log_keep(conn, vehicle_id)),
     )
 
 
@@ -1558,7 +1566,7 @@ def record_traffic(
     conn.execute(
         "DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND id NOT IN "
         "(SELECT id FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? ORDER BY id DESC LIMIT ?)",
-        (vehicle_id, addon_id, vehicle_id, addon_id, log_keep(conn)),
+        (vehicle_id, addon_id, vehicle_id, addon_id, log_keep(conn, vehicle_id)),
     )
 
 
@@ -1680,6 +1688,9 @@ def read_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None) 
     ]
 
 
+MAX_USED_FIELDS = 12_000  # characters of the field names kept per interface: the whole catalog and 300 own channels
+
+
 def note_usage(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, method: str, endpoint: str, fields: str) -> None:
     """Remember that this plugin used this interface: address, the NAMES of the fields, how often, when last. Never a value. Always on (it only
     holds what the plugin's own page *Interfaces* shows), unlike the traffic view, which needs debug."""
@@ -1695,7 +1706,7 @@ def note_usage(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, 
     conn.execute(
         "INSERT INTO plugin_usage(vehicle_id, addon_id, method, endpoint, fields, hits, last_seen) VALUES(?,?,?,?,?,1,?) "
         "ON CONFLICT(vehicle_id, addon_id, method, endpoint) DO UPDATE SET fields = excluded.fields, hits = hits + 1, last_seen = excluded.last_seen",
-        (vehicle_id, addon_id, method, endpoint[:200], ", ".join(names)[:400], _now()),
+        (vehicle_id, addon_id, method, endpoint[:200], ", ".join(names)[:MAX_USED_FIELDS], _now()),
     )
 
 
@@ -1979,13 +1990,20 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, 
         )
 
     def keep(field: str, key: str, value: str) -> bool:
-        kept = _store(conn, vehicle_id, key, value, at)
+        fresh = at
+        if (
+            key == "speed_kmh" and at is None and lat is not None and float(value) > 0
+        ):  # the same speed at a NEW place is news, not a repeat
+            spot = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
+            if spot and spot["value"] != f"{lat:.6f},{lon:.6f}":
+                fresh = _now()
+        kept = _store(conn, vehicle_id, key, value, fresh)
         result[field] = _answer_of(conn, vehicle_id, key, value, kept)
         return kept
 
     for key, value in numbers.items():
         if value is not None:
-            keep(key, NUMBERS[key][0], f"{value:.0f}" if key in ("fuel_level_pct", "range_km") else f"{value:g}")
+            keep(key, NUMBERS[key][0], f"{value:.0f}" if key in ("fuel_level_pct", "range_km") else f"{value:.10g}")
     for key, value in bools.items():
         if value is not None:
             keep(key, key, "yes" if value else "no")

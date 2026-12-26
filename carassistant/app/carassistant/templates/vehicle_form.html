@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link, sub_h, restore_vehicle, scan_prog_t with context %}
+{% from "_macros.html" import date_box, icon, page_head, steps, form_bar, step_nav, switch_row, help_link, sub_h, restore_vehicle, scan_prog_t with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not vehicle %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -146,8 +146,8 @@
 
   {% call fgroup('information-outline', 'c5', _('vf.group_ident'), '', keep_open, 'ident') %}
     <label>{{ _('f.variant') }}<input form="vform" name="variant" value="{{ form.get('variant') or '' }}"></label>
-    <label>{{ _('f.build_date') }}<input form="vform" type="date" name="build_date" value="{{ form.get('build_date') or '' }}"></label>
-    <label class="wide">{{ _('f.first_reg') }}<input form="vform" type="date" name="first_reg" value="{{ form.get('first_reg') or '' }}"><small class="muted">{{ insp_hint }}</small></label>
+    <label>{{ _('f.build_date') }}{% call date_box() %}<input form="vform" type="date" name="build_date" value="{{ form.get('build_date') or '' }}">{% endcall %}</label>
+    <label class="wide">{{ _('f.first_reg') }}{% call date_box() %}<input form="vform" type="date" name="first_reg" value="{{ form.get('first_reg') or '' }}">{% endcall %}<small class="muted">{{ insp_hint }}</small></label>
     <label>{{ _('f.model_type') }}<input form="vform" name="model_type" placeholder="1A" maxlength="200" value="{{ form.get('model_type') or '' }}"></label>
     <label>{{ _('f.hsn') }}<input form="vform" name="hsn" class="mono" placeholder="1234" maxlength="200" value="{{ form.get('hsn') or '' }}"></label>
     <label>{{ _('f.tsn') }}<input form="vform" name="tsn" class="mono" placeholder="ABC" maxlength="200" value="{{ form.get('tsn') or '' }}"></label>

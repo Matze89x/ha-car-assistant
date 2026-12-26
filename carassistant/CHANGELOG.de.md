@@ -4,10 +4,22 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.13 Beta
+- **Wichtige Fehlerbehebungen:** Eine ältere Sicherung behält DOT und Name der Hinterachse der Reifensätze und bringt keine Ladevorgänge gelöschter Tankeinträge zurück; ein neues Auto oder ein neuer Benutzer mit der Nummer eines gelöschten bekommt wieder alle Meldungen; die Kosten-Seite zeigt ihre Durchschnitte wieder. Keine Sicherheitskorrekturen in dieser Version.
+- **Fahrten:** Start und Ende haben Datum und Uhrzeit, auch über Mitternacht; begann eine Aufzeichnung zu spät, schlägt die Fahrt eine Startzeit vor; eine Seite je Fahrt bearbeitet alles und sagt, was nicht stimmen kann; die Liste zeigt Weg, Dauer und einen Stift. Eine Fahrt über mehrere Tage zählt ihre Strecke, nicht ihre Tage, als Fahrzeit.
+- **Fahrten:** Die Suche findet eigene Ortsnamen, Straßen und das Datum; Auswertung und Fahrstil sind neu gestaltet; Bordcomputer-Werte, die nicht zur Fahrt passen können, werden nicht angezeigt; der Kilometerstand am Fahrtende zählt am Tag der Ankunft.
+- **Sicherheit:** Die Übersicht ist ein Cockpit mit dem Auto in der Mitte und der Diagnose daneben; ein ausgelöster Alarm pulsiert unter dem Auto und sagt, seit wann.
+- **Diagnose:** Eine Zeile je Fehler im Archiv, gelöschte Fehler als erledigt; *Verbinden* sagt, warum es nicht geht; eine Live-Verbindung schließt sich nach 5 Minuten ohne eigenes Tun.
+- **Design:** Neue Felder für Datum, Uhrzeit und Adresse, überall 10 px zwischen den Fenstern, Symbole an den Zahlen, die Design-Auswahl zeigt jedes Design als kleine Seite.
+- **Geändert:** Die Warnleiste wird nur noch auf dem Dashboard eingerichtet; die Logdaten-Einstellungen gelten je Auto; ein Auto sichern ist ein Knopf.
+- **Neu:** Die Kartensuche schlägt beim Tippen vor, auch ohne Internet; Sensornamen in Home Assistant und auf dem Verbindungsplan gibt es auch auf Polnisch und Französisch; beide Übersetzungen sind korrigiert.
+- **Home Assistant:** Der MQTT-Schalter *Standort* gilt jetzt auch für Orte und Straßen; eine alte Geschwindigkeit steht nicht mehr als aktuell da; ein bei fehlendem Broker gelöschtes Auto verschwindet später; das Plugin zeigt den Stromverbrauch in kWh/100 km.
+- **Für Plugin-Autoren:** Kanalbaukasten, `diag-ready`, Grenzen von 300 Kanälen und Zeilen, Texte und einzelne Türen in der Feldzuordnung, History nimmt on/off und locked/unlocked; MCP `list_documents` liefert Datum, Gültigkeit und Notiz.
+
 ## 0.9.12 Beta
 - **Logdaten:** neue Seite unter *Weiteres* mit allen Protokollen eines Autos, je Plugin und Integration ein Reiter, mit Herunterladen und Leeren; wie viele Zeilen und Tage bleiben, stellst du unter *Einstellungen, Auto* ein.
-**Aufgeräumte Plugin-Seiten:** Die Seiten *Info*, *Schnittstellen* und *Rohdaten* entfallen; die Rohdaten sind ein Klappfenster auf der Einstellungsseite, ein Plugin kann es abschalten ("raw_data": false).
-**Behoben:** Ein abgelehntes Speichern meldet nicht mehr *Gespeichert*; bei manchen Zeilen ohne Kanal wirkte eine Umrechnung unsichtbar. Keine Sicherheitskorrekturen in dieser Version.
+- **Aufgeräumte Plugin-Seiten:** Die Seiten *Info*, *Schnittstellen* und *Rohdaten* entfallen; die Rohdaten sind ein Klappfenster auf der Einstellungsseite, ein Plugin kann es abschalten ("raw_data": false).
+- **Behoben:** Ein abgelehntes Speichern meldet nicht mehr *Gespeichert*; bei manchen Zeilen ohne Kanal wirkte eine Umrechnung unsichtbar. Keine Sicherheitskorrekturen in dieser Version.
 
 ## 0.9.11 Beta
 - **Neu:** Die Seite des Home-Assistant-Plugins ist eine Liste von Zeilen: Name, Entität, Rohwert, Jinja-Korrektur, Ausgabe, Kanal. Bisher Gebundenes steht als Zeilen da und liest gleich.

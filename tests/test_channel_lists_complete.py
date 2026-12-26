@@ -48,4 +48,6 @@ def test_a_menu_without_a_list_of_its_own_offers_every_channel_with_a_name():
 
     named = {s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN} - {"measured_at"}
     assert set(addons.clean_offers(None)) == named  # (never cut, however many there are)
-    assert len(addons.clean_offers(sorted(named))) == addons.MAX_OFFERS  # a list a package names keeps its limit
+    assert (
+        addons.MAX_OFFERS >= 300 and set(addons.clean_offers(sorted(named))) == named
+    )  # a list a package names is not cut below 300 (owner, 2026-12-25)

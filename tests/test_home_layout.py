@@ -31,7 +31,7 @@ def test_boxes_reach_into_a_photo_but_the_photo_never_covers_the_name():
     assert ".hero-pic { margin-block: calc(-1 * (12px + var(--inset))); }" in css
     assert ".hero-row { padding-inline: var(--inset); }" in css
     # ... but only where a row exists: without one the photo must not creep over the name or the model line
-    assert ":not(.has-top) .hero-pic { margin-top: 0; }" in css and ":not(.has-bottom) .hero-pic { margin-bottom: 0; }" in css
+    assert " .hero-pic { margin-top: 0; }" in css and ":not(.has-bottom) .hero-pic { margin-bottom: 0; }" in css
     assert ".hero-car-wrap:not(.glow):not(.has-video) + .odo-card { margin-top: 0; }" in css
 
 

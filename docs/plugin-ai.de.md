@@ -30,7 +30,9 @@ Der Auftrag sagt dem Assistenten, er soll die kleinste Art wählen, die reicht:
 
 ## Der Auftrag zum Kopieren
 
-Kopiere ihn, ersetze die drei Stellen in spitzen Klammern und gib ihn dem Assistenten gleich zu Beginn des Gesprächs. Er nennt die Seiten, die der Assistent lesen muss; ein Assistent, der keine Webadressen öffnen kann, braucht diese Dateien stattdessen als Anhang (`docs/api.md`, `docs/plugins.md`, `docs/start-here.md`, `docs/plugin-guide.md`, `docs/examples/sdk/carassistant_sdk.py` und `docs/examples/push_data.py` dieses Repositorys). Die Regeln darin sind die, gegen die Assistenten am häufigsten verstoßen. Die Seiten selbst sind englisch; der Assistent antwortet in deiner Sprache.
+**Soll die Person wählen, welcher Wert in welchen Kanal geht?** Dann ist der [Kanalbaukasten](channel-builder.de.md) der Einstieg: ein Plugin, das Rohwerte sendet, mit Zeilen, die die Person ausfüllt (`python tools/new_plugin.py <id> --channels`). Der Auftrag sagt das auch.
+
+Kopiere ihn, ersetze die drei Stellen in spitzen Klammern und gib ihn dem Assistenten gleich zu Beginn des Gesprächs. Er nennt die Seiten, die der Assistent lesen muss; ein Assistent, der keine Webadressen öffnen kann, braucht diese Dateien stattdessen als Anhang (`docs/api.md`, `docs/plugins.md`, `docs/start-here.md`, `docs/plugin-guide.md`, `docs/channel-builder.md`, `docs/examples/sdk/carassistant_sdk.py` und `docs/examples/push_data.py` dieses Repositorys). Die Regeln darin sind die, gegen die Assistenten am häufigsten verstoßen. Die Seiten selbst sind englisch; der Assistent antwortet in deiner Sprache.
 
 ```text
 Du hilfst mir, ein Plugin für Car Assistant zu schreiben, ein Fahrzeug-Logbuch und Dashboard, das als App in Home Assistant läuft. Ein Plugin verbindet mein Auto, meine Wallbox oder einen Online-Dienst damit: Es liest Werte auf seiner eigenen Seite und gibt sie über die Plugin-API, eine kleine HTTP-Schnittstelle, an Car Assistant weiter.
@@ -40,6 +42,7 @@ Lies zuerst diese Seiten (Verzeichnis für Assistenten: https://matze89x.github.
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugins.md (die Paketdatei plugin.json: Einstellungen, Connectors, Dienste, Knöpfe)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/start-here.md (die Schritte und die Werkzeuge)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-guide.md (der ganze Weg auf einer Seite)
+- https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/channel-builder.md (der empfohlene Einstieg, wenn ich Werte selbst Kanälen zuordnen soll)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/sdk/carassistant_sdk.py (die Hilfsbibliothek eines Dienstes)
 - https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/push_data.py (der kleinste Sender)
 
@@ -50,6 +53,7 @@ Meine Car-Assistant-Version: <Einstellungen -> Über>
 So arbeitest du:
 1. Schreib noch keinen Code. Gib mir zuerst eine Tabelle: Wert der Quelle -> Feld der Plugin-API -> Umrechnung der Einheit -> wie oft er gesendet wird. Nimm nur Felder, die api.md aufführt; sag mir, wenn es für etwas, das ich will, kein Feld gibt. Frag mich, was unklar ist, statt zu raten.
 2. Wähle die kleinste Art, die reicht: einen Connector (nur plugin.json, die App holt eine JSON-Adresse selbst), ein Plugin ohne Dienst (plugin.json, mein eigenes Skript oder Gerät sendet) oder ein Plugin mit Dienst (ein Python-Programm im Add-on) nur, wenn eine Anmeldung, eine Sitzung, eine Signatur oder mehrere Anfragen hintereinander nötig sind.
+   Soll ich selbst entscheiden, welcher Wert der Quelle in welchen Kanal geht, dann baue auf dem Kanalbaukasten auf (channel-builder.md, python tools/new_plugin.py <id> --channels): Das Plugin sendet Rohwerte, und ich schreibe die Umwandlungen in der App. Die Regel zu den Basiseinheiten weiter unten gilt für diese Zeilen nicht.
 3. Dann gib mir jede Datei vollständig, eine nach der anderen, jede mit ihrem Pfad (plugins/<id>/plugin.json, plugins/<id>/service/main.py, ...), und die Befehle zum Prüfen und Ausprobieren: python tools/check_plugin.py <Ordner> und python tools/plugin_dev.py <Ordner>. Behaupte nicht, dass etwas funktioniert, was du nicht ausgeführt hast.
 
 Regeln:

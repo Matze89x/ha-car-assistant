@@ -1,0 +1,118 @@
+{
+  "id": "channel-builder",
+  "kind": "plugin",
+  "name": "Channel Builder",
+  "version": "1",
+  "min_app": "0.9.10",
+  "icon": "tune",
+  "description": "Add your own channels: pick a source and a channel, write the conversion, see raw value and result.",
+  "author": "Your name",
+  "settings": [
+    {
+      "key": "channels",
+      "type": "items",
+      "label": "Channels",
+      "help": "Add a row, name it, pick the source and the channel. Conversion and result are in the row.",
+      "custom": {
+        "label": "Channels",
+        "icon": "tune",
+        "name": false,
+        "fields": [
+          {
+            "key": "label",
+            "type": "text",
+            "label": "Name",
+            "max_length": 60,
+            "l10n": { "de": { "label": "Name" }, "pl": { "label": "Nazwa" }, "fr": { "label": "Nom" } }
+          },
+          {
+            "key": "source",
+            "type": "text",
+            "label": "Source",
+            "max_length": 40,
+            "search": [
+              {
+                "value": "temperature",
+                "label": "Temperature",
+                "hint": "in tenths of a kelvin",
+                "l10n": {
+                  "de": { "label": "Temperatur", "hint": "in Zehntel Kelvin" },
+                  "pl": { "label": "Temperatura", "hint": "w dziesiątych częściach kelwina" },
+                  "fr": { "label": "Température", "hint": "en dixièmes de kelvin" }
+                }
+              },
+              {
+                "value": "level",
+                "label": "Level",
+                "hint": "one byte, 0 to 255",
+                "l10n": {
+                  "de": { "label": "Füllstand", "hint": "ein Byte, 0 bis 255" },
+                  "pl": { "label": "Poziom", "hint": "jeden bajt, od 0 do 255" },
+                  "fr": { "label": "Niveau", "hint": "un octet, de 0 à 255" }
+                }
+              },
+              {
+                "value": "door",
+                "label": "Door contact",
+                "hint": "the word open or closed",
+                "l10n": {
+                  "de": { "label": "Türkontakt", "hint": "das Wort open oder closed" },
+                  "pl": { "label": "Czujnik drzwi", "hint": "słowo open lub closed" },
+                  "fr": { "label": "Contact de porte", "hint": "le mot open ou closed" }
+                }
+              }
+            ],
+            "l10n": { "de": { "label": "Quelle" }, "pl": { "label": "Źródło" }, "fr": { "label": "Source" } }
+          },
+          { "key": "target", "type": "interface", "single": true },
+          {
+            "key": "unit",
+            "type": "text",
+            "label": "Unit",
+            "max_length": 12,
+            "show_if": { "key": "target", "equals": "" },
+            "l10n": { "de": { "label": "Einheit" }, "pl": { "label": "Jednostka" }, "fr": { "label": "Unité" } }
+          },
+          { "key": "last", "type": "value", "label": "" }
+        ],
+        "l10n": { "de": { "label": "Kanäle" }, "pl": { "label": "Kanały" }, "fr": { "label": "Canaux" } }
+      },
+      "l10n": {
+        "de": { "label": "Kanäle", "help": "Zeile anlegen, benennen, Quelle und Kanal wählen. Umwandlung und Ergebnis stehen in der Zeile." },
+        "pl": { "label": "Kanały", "help": "Dodaj wiersz, nazwij go, wybierz źródło i kanał. Przeliczenie i wynik są w wierszu." },
+        "fr": { "label": "Canaux", "help": "Ajoutez une ligne, nommez-la, choisissez source et canal. Conversion et résultat sont dans la ligne." }
+      }
+    }
+  ],
+  "interfaces": [
+    {
+      "direction": "sends",
+      "name": "Your channels",
+      "path": "/api/v1/vehicles/<id>/data",
+      "note": "every minute, the raw values of the rows you added"
+    }
+  ],
+  "service": {
+    "entry": "service/main.py",
+    "python": ">=3.9",
+    "requirements": []
+  },
+  "docs": "Add a row, name it, pick a source and a channel. The plugin sends what it reads, unchanged; the conversion in the row turns it into the value of the channel. You see raw value and result while you type.",
+  "l10n": {
+    "de": {
+      "name": "Kanalbaukasten",
+      "description": "Eigene Kanäle anlegen: Quelle und Kanal wählen, Umwandlung schreiben, Rohwert und Ergebnis sehen.",
+      "docs": "Lege eine Zeile an, gib ihr einen Namen, wähle Quelle und Kanal. Das Plugin sendet unverändert, was es liest; die Umwandlung in der Zeile macht daraus den Wert des Kanals. Rohwert und Ergebnis siehst du schon beim Tippen."
+    },
+    "pl": {
+      "name": "Kreator kanałów",
+      "description": "Dodawaj własne kanały: wybierz źródło i kanał, wpisz przeliczenie, zobacz surową wartość i wynik.",
+      "docs": "Dodaj wiersz, nazwij go, wybierz źródło i kanał. Wtyczka wysyła to, co odczytuje, bez zmian; przeliczenie w wierszu zamienia to na wartość kanału. Surową wartość i wynik widać już podczas pisania."
+    },
+    "fr": {
+      "name": "Constructeur de canaux",
+      "description": "Ajoutez vos canaux : choisissez source et canal, écrivez la conversion, voyez valeur brute et résultat.",
+      "docs": "Ajoutez une ligne, nommez-la, choisissez une source et un canal. Le plugin envoie ce qu'il lit, sans le modifier ; la conversion de la ligne en fait la valeur du canal. La valeur brute et le résultat s'affichent pendant la saisie."
+    }
+  }
+}

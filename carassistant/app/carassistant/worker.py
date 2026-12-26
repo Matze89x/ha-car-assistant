@@ -69,7 +69,7 @@ def run_once(state: dict[str, float], now: float) -> None:
     except Exception:
         log.exception("Looking for ended drives failed")
     with db.tx() as conn:
-        if config.mqtt_discovery_enabled() and (changed or now - state["publish"] >= PUBLISH_SECONDS):
+        if config.mqtt_discovery_enabled() and (changed or publisher.speed_due() or now - state["publish"] >= PUBLISH_SECONDS):
             state["publish"] = now
             try:
                 publisher.publish_all(conn)

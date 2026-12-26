@@ -693,13 +693,17 @@ def _send(vid: int, pk: int, addon_id: str, button: dict, command: str, payload:
     from . import scanlog
 
     pressed = datetime.now(UTC)
+    wiped = [target["id"]] if command == "clear_faults" and target else []
     with db.tx() as conn:
         before_ask = scans.mark(conn, vid)  # (a report may arrive while the plugin still answers)
+        noted = scans.note_clearing(conn, vid, wiped, pressed) if wiped else {}
     try:
         ok, message = pluginsvc.call(pk, button["action"], payload, vid, "mcp", timeout=float(button.get("timeout", 10.0)))
     except Exception as exc:  # the service is not reachable
         ok, message = False, type(exc).__name__
     with db.tx() as conn:
+        if wiped and not ok:
+            scans.forget_clearing(conn, vid, wiped, noted)
         if command in ("scan", "scan_unit", "clear_faults"):
             kind = {"clear_faults": "clear", "scan_unit": "unit"}.get(command) or ("quick" if button.get("mode") == "quick" else "full")
             rid = scanlog.request(conn, vid, kind, "mcp", context, ok, "" if ok else core.redact(message, 120), pressed)

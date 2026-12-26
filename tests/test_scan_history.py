@@ -1,4 +1,5 @@
-"""The history of a control unit: a fault that is no longer there stays written down (also when it comes back), and the API says what a person put aside."""
+"""The archive of a control unit: ONE row for each fault that is not there any more - no history is collected; a fault that is read again leaves it and stands in
+the list, marked as back. And the API says what a person put aside."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -18,7 +19,7 @@ def _car(conn):
     conn.execute("INSERT INTO vehicles(id, slug, name) VALUES(1, 'car', 'Car')")
 
 
-def test_what_was_there_stays_written_down_also_when_it_comes_back(env):
+def test_a_fault_stands_in_the_list_or_once_in_the_archive_never_twice_and_no_history_is_kept(env):
     with db.tx() as conn:
         _car(conn)
         for n, codes in ((1, ["P0001"]), (2, []), (3, ["P0001"])):
@@ -26,10 +27,14 @@ def test_what_was_there_stays_written_down_also_when_it_comes_back(env):
         assert _past(conn) == ["P0001"]
         v = scans.view(conn, 1)
         assert [c["code"] for c in v["scan"]["units"][0]["codes"]] == ["P0001"]  # open again
-        rows = v["scan"]["units"][0]["aside"]
-        assert [(r["kind"], r["code"]) for r in rows] == [("gone", "P0001")]  # once, and it stays
+        assert v["scan"]["units"][0]["aside"] == []  # not twice: it stands in the list, not in the archive too
+        assert v["scan"]["units"][0]["codes"][0]["back"]  # and it says that it was gone before
+        scans.ingest(conn, 1, _report(4, []), "test")
+        rows = scans.view(conn, 1)["scan"]["units"][0]["aside"]
+        assert [(r["kind"], r["code"]) for r in rows] == [("gone", "P0001")]  # gone again: ONE row, not one for every time
+        assert _past(conn) == ["P0001"]  # also in the store: the older one made way
         scans.delete_entry(conn, 1, "gone", "01", "P0001", ts=rows[0]["from_ts"])
-        assert scans.view(conn, 1)["scan"]["units"][0]["aside"] == []
+        assert scans.view(conn, 1)["scan"]["units"][0]["aside"] == []  # removed: no older time of the same fault shows up instead
 
 
 def test_the_api_says_what_was_put_aside_and_counts_the_open_ones(env):
@@ -80,4 +85,94 @@ def test_a_done_fault_stays_done_when_another_unit_is_read_alone(env):
         scans.ingest(conn, 1, _report(3, ["P0001"]), "test")
         got = scans.view(conn, 1)["scan"]["units"]
         engine = next(u for u in got if u["id"] == "01")
-        assert [r["undo"] for r in engine["aside"] if r["kind"] == "done"] == [False]  # open again: nothing to undo
+        assert [c["code"] for c in engine["codes"]] == ["P0001"] and engine["codes"][0]["back"]  # read again: it is back in the list ...
+        assert engine["aside"] == []  # ... and nowhere else
+
+
+def test_a_fault_marked_done_waits_in_the_archive_until_it_is_read_again(env):
+    with db.tx() as conn:
+        _car(conn)
+        scans.ingest(conn, 1, _report(1, ["P0001"]), "test")
+        scans.mark_done(conn, 1, "01", "P0001")
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+        assert unit["codes"] == [] and [(r["kind"], r["undo"]) for r in unit["aside"]] == [("done", True)]
+        scans.ingest(conn, 1, _report(2, []), "test")  # not there: it stays where the person put it
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+        assert [(r["kind"], r["code"]) for r in unit["aside"]] == [("done", "P0001")]
+        scans.ingest(conn, 1, _report(3, ["P0001", "P0002"]), "test")
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+        assert {c["code"]: c["back"] for c in unit["codes"]} == {"P0001": True, "P0002": False} and unit["aside"] == []
+        scans.ingest(conn, 1, _report(4, ["P0002"]), "test")  # gone by itself now: that is what happened LAST
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+        assert [(r["kind"], r["code"]) for r in unit["aside"]] == [("gone", "P0001")]
+        assert conn.execute("SELECT COUNT(*) FROM done_codes WHERE code = 'P0001' AND kind != 'done'").fetchone()[0] == 1
+
+
+def test_a_hidden_fault_stands_once_in_the_archive_whatever_happened_before(env):
+    with db.tx() as conn:
+        _car(conn)
+        for n, codes in ((1, ["P0001"]), (2, []), (3, ["P0001"])):
+            scans.ingest(conn, 1, _report(n, codes), "test")
+        scans.hide(conn, 1, "01", "P0001")
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+        assert unit["codes"] == [] and [(r["kind"], r["code"]) for r in unit["aside"]] == [("hidden", "P0001")]
+
+
+def _only_gearbox(n):
+    """A partial report: unit 02 was read, unit 01 was not."""
+    report = _report(n, [])
+    report["partial"], report["units"] = True, [{"id": "02", "name": "Gearbox", "codes": []}]
+    return report
+
+
+def _engine_rows(conn):
+    view = scans.view(conn, 1)
+    return [(r["kind"], r["code"]) for u in view["scan"]["units"] if u["id"] == "01" for r in u["aside"]] + [
+        (r["kind"], r["code"]) for r in view["others"]
+    ]
+
+
+def test_a_partial_report_in_between_does_not_turn_done_into_gone(env):
+    with db.tx() as conn:
+        _car(conn)
+        scans.ingest(conn, 1, _report(1, ["P0001"]), "test")
+        scans.mark_done(conn, 1, "01", "P0001")
+        scans.ingest(conn, 1, _only_gearbox(2), "test")
+        scans.ingest(conn, 1, _report(3, []), "test")
+        assert _engine_rows(conn) == [("done", "P0001")]
+        scans.delete_entry(conn, 1, "done", "01", "P0001", entry_id=scans.view(conn, 1)["scan"]["units"][0]["aside"][0]["id"])
+        scans.ingest(conn, 1, _only_gearbox(4), "test")
+        scans.ingest(conn, 1, _report(5, []), "test")
+        assert _engine_rows(conn) == []  # removed from the archive: it does not come back as gone
+
+
+def test_what_a_person_marked_still_covers_its_own_scan_after_the_fault_came_and_went(env):
+    with db.tx() as conn:
+        _car(conn)
+        scans.ingest(conn, 1, _report(1, ["P0001"]), "test")
+        scans.mark_done(conn, 1, "01", "P0001")
+        scans.ingest(conn, 1, _report(2, ["P0001"]), "test")
+        scans.ingest(conn, 1, _report(3, []), "test")
+        assert _engine_rows(conn) == [("gone", "P0001")]
+        assert [s["n_open"] for s in scans.with_aside(conn, 1, scans.read(conn, 1, 3))] == [0, 1, 0]
+
+
+def test_done_pressed_on_an_earlier_scan_of_a_fault_that_has_gone_shows_as_done(env):
+    with db.tx() as conn:
+        _car(conn)
+        for n, codes in ((1, ["P0001"]), (2, ["P0001"]), (3, [])):
+            scans.ingest(conn, 1, _report(n, codes), "test")
+        first = scans.read(conn, 1, 3)[2]["id"]
+        assert scans.mark_done(conn, 1, "01", "P0001", first)
+        assert _engine_rows(conn) == [("done", "P0001")]
+
+
+def test_a_fault_that_came_back_is_not_gone_when_its_unit_does_not_answer(env):
+    with db.tx() as conn:
+        _car(conn)
+        for n, codes in ((1, ["P0001"]), (2, []), (3, ["P0001"])):
+            scans.ingest(conn, 1, _report(n, codes), "test")
+        full = _report(4, [])
+        full["units"] = [{"id": "02", "name": "Gearbox", "codes": []}]
+        scans.ingest(conn, 1, full, "test")
+        assert _engine_rows(conn) == []

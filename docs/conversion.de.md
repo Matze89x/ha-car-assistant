@@ -42,6 +42,8 @@ Gut zu wissen:
 **2. In einen eigenen Wert.** Schicke ihn als freies Signal: `POST /api/v1/vehicles/<id>/signals` mit `{"signals": {"boost_pressure": 1580}}`. Eine eigene Zeile mit derselben id (und einem `value`-Feld `last`, siehe unten) zeigt in den Einstellungen Eingang und Ausgabe, und dein Plugin liest das umgewandelte Ergebnis mit `GET /api/v1/vehicles/<id>/rows`. Ein Signal selbst geht nie an Home Assistant weiter, nur die Kanäle. Eine Art von Namen ist anders: ein Signal mit genau dem Namen eines Kanals mit nur einem Wert (zum Beispiel `oil_temp_c`; nicht `odometer_km` oder `vin`) ist auch der Wert dieses Kanals ([api.de.md](api.de.md)) - außer es ist der Rohwert einer eigenen Zeile, die nicht mit diesem Kanal verbunden ist. Gib einem eigenen Wert also einen Namen, der kein Kanal ist.
 
 ## Die Person wählen lassen: eigene Zeilen
+Der ganze Baustein, mit Startpaket und API-Aufrufen, ist der [Kanalbaukasten](channel-builder.de.md) - der empfohlene Einstieg.
+
 Mit einer Einstellung vom Typ `items` legt die Person Zeilen an, benennt sie, wählt einen Kanal (oder keinen) und schreibt die Umwandlung:
 
 ```json

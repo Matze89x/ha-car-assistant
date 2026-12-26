@@ -50,6 +50,15 @@ def ignition(live: Live) -> bool | None:
     return True if value == "on" else False if value == "off" else None
 
 
+IGN_FRESH_S = 300  # an "ignition off" older than this says nothing about now (the hint under *Connect*)
+
+
+def ignition_off_now(live: Live, now: datetime | None = None) -> bool:
+    """Has the car said a moment ago that the ignition is off?"""
+    value, at = live.get("ignition", (None, None))
+    return value == "off" and at is not None and ((now or datetime.now(UTC)) - at).total_seconds() <= IGN_FRESH_S
+
+
 def parse_flags(raw: str | None) -> dict[str, bool]:
     try:
         data = json.loads(raw or "")
@@ -420,7 +429,7 @@ def security_tile(live: Live, t: Translator) -> dict:
     triggered = alarm_state(live) == "triggered"  # before everything else: the tile says it at every level
     if triggered:
         rows.insert(0, {"text": t("cd.alarm_state"), "state": t("sec.alarm_triggered"), "tone": "overdue"})
-    return {"lock": state, "rows": rows, "alarm": triggered}
+    return {"lock": state, "rows": rows, "alarm": triggered, "since": alarm_since(live, t)}
 
 
 LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking", "fog")
@@ -636,6 +645,18 @@ def _worded(code: str, text: str) -> str:
     if text.strip().upper() == code.upper():
         return faultcodes.title(code, config.language()) or text
     return text
+
+
+def alarm_since(live: Live, t: Translator, now: datetime | None = None) -> str:
+    """ "Since today, 14:32" while the alarm is triggered (the moment it went off, kept by ``connectors._store``); "" otherwise and where it is not known."""
+    stamp = _parse(live.get("alarm_since", (None, None))[0]) if alarm_state(live) == "triggered" else None
+    if stamp is None:
+        return ""
+    local = stamp.astimezone()
+    days = ((now or datetime.now(UTC)).astimezone().date() - local.date()).days
+    if days in (0, 1):
+        return t("sec.since", when=t("seen.yesterday" if days else "seen.today", time=regional.ftime(local)))
+    return t("sec.since", when=regional.fdatetime(stamp))
 
 
 def car_messages(live: Live, t: Translator) -> list[dict]:

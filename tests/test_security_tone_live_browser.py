@@ -26,7 +26,7 @@ STATIC = ROOT / "carassistant" / "app" / "carassistant" / "static"
 FAST = "(function () { var every = window.setInterval; window.setInterval = function (f, ms) { return every.call(window, f, ms === 4000 ? 40 : ms); }; })();"
 CLOSED = {"front_left": False, "front_right": False, "rear_left": False, "rear_right": False, "trunk": False}
 
-# (what the car says, the state of the tile, a word of its headline, the state of the lock chip)
+# (what the car says, the state of the tile, a word of its headline, the state of the lock - the first fact of the tile)
 STORY = [
     ({"doors": CLOSED, "locked": True}, "st-ok", "closed", "st-ok"),
     ({"doors": {**CLOSED, "front_left": True}}, "st-warn", "open", "st-ok"),  # ONE door open
@@ -98,7 +98,7 @@ def standalone(html: str) -> str:
 SEEN = """(async function (ms, want, word, chip) {
   var end = Date.now() + ms, last = null;
   while (Date.now() < end) {
-    var tile = document.querySelector('.content section.sh'), c = document.querySelector('.content .sh-chip');
+    var tile = document.querySelector('.content section.sh'), c = document.querySelector('.content .sh-fact');
     last = { tile: tile ? tile.className : null, title: tile ? tile.querySelector('.sh-title').textContent.trim() : null, chip: c ? c.className : null };
     if (tile && tile.classList.contains(want) && last.title.toLowerCase().includes(word) && (!chip || (c && c.classList.contains(chip)))) { return { ok: true, last: last }; }
     await new Promise(function (resolve) { setTimeout(resolve, 25); });
@@ -141,6 +141,76 @@ def test_the_tile_of_the_security_page_changes_its_colour_with_the_doors(client)
                     if seen["ok"] or time.time() > end:
                         break
                 assert seen["ok"], f"step {n}: the tile should be {tile} and say '{word}', the browser has {seen['last']}"
+            wrong = [e for e in b.drain() if e["kind"] in ("exception", "console")]
+            assert not wrong, wrong
+    finally:
+        server.stop()
+
+
+def with_styles(html: str) -> str:
+    """As ``standalone``, but the style sheets stay: what moves is a matter of the style sheet."""
+    html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S)
+    html = re.sub(r"<link\b(?![^>]*stylesheet)[^>]*>", "", html)
+    html = html.replace("<body", '<body data-live-poll="/v/car/live-state"', 1)
+    return html.replace("</body>", '<script src="/static/livepoll.js"></script></body>', 1)
+
+
+CAR = """(function () {
+  var svg = document.querySelector('.content .car-top'), rect = svg && svg.querySelector('.ct-shield');
+  if (!rect) { return null; }
+  return {
+    cls: svg.getAttribute('class'), shield: rect.getAttribute('class'), glow: !!svg.querySelector(rect.getAttribute('filter').slice(4, -1)),
+    stroke: getComputedStyle(rect).stroke, moves: getComputedStyle(rect).animationName, fade: getComputedStyle(svg).animationName,
+    speed: parseFloat(getComputedStyle(rect).animationDuration)
+  };
+})()"""
+
+
+def test_an_alarm_that_goes_off_shows_without_a_reload_and_nothing_moves_for_who_wants_it_so(client):
+    """armed -> gone off used to keep the green class on the picture while the new glow had another name: no flash and no glow until the page was loaded again."""
+    from cdp import Browser, find_chrome
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    vid = create_vehicle(client, "Alarm Car")
+    car = slug(vid)
+
+    def render(word):
+        with db.tx() as conn:
+            connectors.ingest(conn, vid, {"alarm_state": word, "doors": CLOSED, "locked": True}, "test")
+        return with_styles(client.get(f"/v/{car}/security").text)
+
+    server = Server()
+    try:
+        server.show(render("armed"))
+        with Browser() as b:
+            b.call("Page.addScriptToEvaluateOnNewDocument", source=FAST)
+            b.open(f"{server.address}/v/car/security", 390, 900, settle=0.5)
+
+            def until(word):
+                end = time.time() + 8
+                while True:
+                    server.version += 1
+                    time.sleep(0.15)
+                    got = b.run(CAR)
+                    if (got and f"al-{word}" in got["cls"].split()) or time.time() > end:
+                        assert got and f"al-{word}" in got["cls"].split(), (word, got)
+                        return got
+
+            first = b.run(CAR)
+            assert first["fade"] == "ct-in" and first["moves"] == "ct-guard" and first["speed"] >= 5 and first["stroke"] == "none", first
+            server.show(render("triggered"))
+            gone_off = until("triggered")
+            assert gone_off["shield"] == "ct-shield triggered" and gone_off["glow"] and gone_off["moves"] == "ct-alarm", gone_off
+            assert gone_off["speed"] >= 1 / 3, ("never faster than three flashes a second", gone_off)
+            assert gone_off["fade"] == "none", ("a page that is drawn again does not fade the car in again", gone_off)
+            server.show(render("armed"))
+            assert until("armed")["moves"] == "ct-guard"
+            b.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+            for word in ("armed", "triggered"):
+                server.show(render(word))
+                still = until(word)
+                assert still["moves"] == "none" and still["fade"] == "none", still
             wrong = [e for e in b.drain() if e["kind"] in ("exception", "console")]
             assert not wrong, wrong
     finally:

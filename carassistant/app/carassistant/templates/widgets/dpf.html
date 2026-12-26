@@ -13,7 +13,7 @@
   {% if d.soot is not none and (d.km is not none or d.hours is not none) %}<div class="wd-s wd-lv2">{{ _('dpf.last') }} {% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% endif %}{% if d.km is not none and d.hours is not none %} · {% endif %}{% if d.hours is not none %}{{ fnum(d.hours, 1) }} h{% endif %}</div>{% endif %}
   {% if d.aborted is not none %}<div class="wd-s{{ '' if bare else ' wd-lv2' }}{{ ' soon' if d.aborted }}">{{ _('dpf.aborted_short', n=d.aborted) }}</div>{% endif %}
   {% if d.ash is not none and not d.fig %}<div class="wd-s{{ '' if bare else ' wd-lv3' }} dpf-ash{{ ' ' ~ d.ash_tone if d.ash_tone in ('soon', 'overdue') }}">{% if d.ash_max %}{{ _('dpf.ash_of', n=fnum(d.ash, 1), m=fnum(d.ash_max)) }}{% else %}{{ _('dpf.ash', n=fnum(d.ash, 1)) }}{% endif %}</div>{% endif %}
-  {% if d.ash_fill is not none and not d.fig %}<div class="bar{{ '' if bare else ' wd-lv3' }} dpf-ashbar {{ d.ash_tone }}"><i class="bar-fill" style="width: {{ d.ash_fill|round(0)|int }}%"></i></div>{% endif %}
+  {% if d.ash_fill is not none and not d.fig %}<div class="ds-bar{{ '' if bare else ' wd-lv3' }} dpf-ashbar"><u class="{{ d.ash_tone }}" style="width: {{ d.ash_fill|round(0)|int }}%"></u></div>{% endif %}
   {% if d.soot is not none and not d.tone %}<div class="wd-s wd-lv3 muted">{{ _('dpf.no_limit') }}</div>{% endif %}
   {# the filter as a drawing (soot.figure), as soft and simple as the car of the security tile: soot from the left, ash from the right, the figures under it #}
   {% if d.fig %}{% set pic = d.fig %}<div class="dpf-fig{{ '' if bare else ' wd-lv3' }}{{ ' hot' if pic.hot }}{{ ' nosoot' if pic.nosoot }}">

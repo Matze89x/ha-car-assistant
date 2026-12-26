@@ -60,6 +60,17 @@ def _recently_sent(conn: sqlite3.Connection, key: str, now: datetime, days: int 
         return False
 
 
+def forget_car(conn: sqlite3.Connection, vehicle_id: int) -> None:
+    """What was already told about ONE car goes with it: the next car may be given the same number and would not be told. A key is ``<who>:<kind>:<car>...``
+    (``who``: ``ha`` or ``u<person>``); the kind ``upd`` names a package, no car."""
+    gone = []
+    for row in conn.execute("SELECT key FROM notify_state"):
+        parts = row["key"].split(":")
+        if len(parts) > 2 and parts[1] != "upd" and parts[2] == str(vehicle_id):
+            gone.append((row["key"],))
+    conn.executemany("DELETE FROM notify_state WHERE key = ?", gone)
+
+
 EVENTS = (
     "maint_due",
     "appointment",
@@ -469,7 +480,7 @@ def _lines_for(
     """The lines one user gets for one vehicle (only what they asked for and was not told in the last days), the keys to remember
     and the pages the lines are about. ``user_id`` is the person (their own range for a refuel plan and their own lead time for dates and jobs); the sensor of
     Home Assistant has none. A date or a job is told in stages, each once (``due_stage``)."""
-    from . import reminders
+    from . import mqtt_ha, reminders
 
     lines, keys, pages = [], [], set()
     lang = config.language()
@@ -599,9 +610,11 @@ def _lines_for(
                 keys.append(key)
                 trip_ids.append(trip["id"])
                 distance = trip["distance_km"]
-                lines.append(
-                    t("notify.trip_end", d=units.of().dist_str(distance) if distance else "-", place=_readable_place(trip["end_place"]))
-                )
+                driven, place = units.of().dist_str(distance) if distance else "-", _readable_place(trip["end_place"])
+                line = t("notify.trip_end", d=driven, place=place)
+                if place:  # Home Assistant gets the wording without the place while the position is off there
+                    line = mqtt_ha.Placed(line, t("notify.trip_end", d=driven, place="").rstrip())
+                lines.append(line)
         if trip_ids:  # one trip: its own page; several: the list
             pages.add(f"/trips/{trip_ids[0]}" if len(trip_ids) == 1 else PAGE_OF["trip_end"])
     if "refuel" in events:
@@ -780,7 +793,8 @@ def _alarm_lines(conn: sqlite3.Connection, vid: int, live, user_key: str, now: d
         return [], [], set()
     if _recently_sent(conn, key, now, ONCE_DAYS):
         return [], [], set()
-    return [t("notify.alarm")], [key], {PAGE_OF["alarm"]}
+    since = status.alarm_since(live, t, now)
+    return [f"{t('notify.alarm')}. {since}" if since else t("notify.alarm")], [key], {PAGE_OF["alarm"]}
 
 
 def check_energy(conn: sqlite3.Connection, vehicle_ids: set[int] | None = None, now: datetime | None = None) -> int:

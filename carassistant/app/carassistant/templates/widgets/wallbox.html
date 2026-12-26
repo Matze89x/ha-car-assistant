@@ -9,6 +9,6 @@
     {% elif st == 'fault' %}{{ k.fault or _('wb.st.fault') }}
     {% elif st in ('waiting', 'plugged', 'finished') and k.soc is not none %}{{ fnum(k.soc) }} %{% if k.target is not none %} → {{ fnum(k.target) }} %{% endif %}
     {% elif k.last and k.last.kwh %}{{ _('wb.f.last') }}: {{ fnum(k.last.kwh, 1) }} kWh{% endif %}</div>
-  {% if k.soc is not none %}<div class="wd-bar" role="img" aria-label="{{ fnum(k.soc) }} %"><i style="width: {{ k.soc }}%"></i></div>{% endif %}
+  {% if k.soc is not none %}<div class="ds-bar thin" role="img" aria-label="{{ fnum(k.soc) }} %"><u style="width: {{ k.soc }}%"></u></div>{% endif %}
 {% endcall %}
 {% endif %}

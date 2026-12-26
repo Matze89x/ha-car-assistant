@@ -203,8 +203,10 @@ def test_the_analysis_shows_the_figure_the_parts_and_the_numbers(client):
 
     vid = _car_with_drives(client, 4)
     page = client.get(f"/v/{slug(vid)}/trips?tab=analysis").text
-    assert 'class="ds-hero"' in page and 'class="ds-ring big"' in page and "rg-arc ok" in page
-    assert page.count('class="ds-part"') == 5 and "ds-tipline" not in page  # nothing to improve on a calm car: no tip
+    assert (
+        'class="ds-hero"' in page and 'class="ds-ring ok"' in page and page.count('class="rg-arc"') == 1  # one ring, for the figure
+    )  # one ring for each part, the figure in the middle
+    assert page.count('class="ds-part ') == 5 and "ds-tipline" not in page  # nothing to improve on a calm car: no tip
     assert "Hard brakes per 100" in page or "Starke Bremsungen je 100" in page
     assert page.index('class="ds-hero"') < page.index('class="rp-share"')  # the figure comes before the kinds, the lengths and the times
 
@@ -258,6 +260,6 @@ def test_a_hard_car_gets_the_tip_for_its_weakest_part(client):
             _drive(conn, vid, (date.today() - timedelta(days=i + 1)).isoformat(), hard_drive())
     page = client.get(f"/v/{slug(vid)}/trips?tab=analysis").text
     assert "ds-tipline" in page and ("Where to gain most" in page or "Hier gewinnst du am meisten" in page)
-    assert "rg-arc overdue" in page or "rg-arc soon" in page
+    assert 'class="ds-ring overdue"' in page or 'class="ds-ring soon"' in page
     home = client.get(f"/v/{slug(vid)}").text
     assert "ds-tip" in home  # the detailed level carries the tip (the stylesheet shows it only there)

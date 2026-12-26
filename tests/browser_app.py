@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,11 +28,11 @@ INSTALL = (
 OFFER = (  # the source offers a newer version of a package and keeps its changelog (as if it had been read a minute ago: nothing goes online)
     "import json, sys, time; from datetime import UTC, datetime; from carassistant import db\n"
     "spec = json.loads(sys.argv[1])\n"
-    "for _ in range(60):  # the app lists its copy of the standard source when it starts, without holding the database while it waits: seed AFTER that, or it is overwritten\n"
+    "for _ in range(600):  # the app lists its copy of the standard source when it starts, without holding the database while it waits: seed AFTER that, or it is overwritten\n"
     "    with db.tx() as conn:\n"
     "        if conn.execute('SELECT COUNT(*) FROM source_packages').fetchone()[0]:\n"
     "            break\n"
-    "    time.sleep(0.5)\n"
+    "    time.sleep(0.05)\n"
     "time.sleep(1.5)\n"
     "with db.tx() as conn:\n"
     "    source = conn.execute('SELECT id FROM sources LIMIT 1').fetchone()['id']\n"
@@ -85,10 +86,10 @@ FRESH = (  # a fresh installation with a car: nobody has an account yet and the 
 
 SOURCE_ERROR = (  # the sources stand in the state a failed reading leaves (set after the start: the app reads the copy that came with it when it starts and clears the error)
     "import sqlite3, sys, time; db = sqlite3.connect(sys.argv[1] + '/carassistant.db')\n"
-    "for _ in range(60):  # after the app's first listing of its copy of the standard source (it clears the error when it is done)\n"
+    "for _ in range(600):  # after the app's first listing of its copy of the standard source (it clears the error when it is done)\n"
     "    if db.execute('SELECT COUNT(*) FROM source_packages').fetchone()[0]:\n"
     "        break\n"
-    "    time.sleep(0.5)\n"
+    "    time.sleep(0.05)\n"
     "time.sleep(1.5)\n"
     "db.execute('UPDATE sources SET error = ?', (sys.argv[2],)); db.commit()"
 )
@@ -102,8 +103,33 @@ def _answers(server: subprocess.Popen, url: str, seconds: float) -> bool:
             urllib.request.urlopen(url, timeout=2).read()
             return server.poll() is None
         except Exception:
-            time.sleep(0.5)
+            time.sleep(0.05)
     return False
+
+
+_SEEDS: dict[tuple, Path] = {}  # (phev, extra environment) -> a folder with the seeded demo data
+
+
+def drop_seeds() -> None:
+    while _SEEDS:
+        shutil.rmtree(_SEEDS.popitem()[1], ignore_errors=True)
+
+
+def _seed(data: Path, env: dict, phev, extra_env) -> None:
+    """The demo cars in ``data``: seeded once, then copied (a seed costs about a second and nearly every browser test needs one)."""
+    key = (bool(phev), tuple(sorted((extra_env or {}).items())))
+    if key not in _SEEDS:
+        folder = Path(tempfile.mkdtemp(prefix="ca-seed-"))
+        seed = f"import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en', phev={phev})"
+        subprocess.run(
+            [sys.executable, "-c", seed, str(folder)],
+            check=True,
+            env={**env, "CARASSISTANT_DATA": str(folder)},
+            capture_output=True,
+            timeout=120,
+        )
+        _SEEDS[key] = folder
+    shutil.copytree(_SEEDS[key], data, dirs_exist_ok=True)
 
 
 def _stop(server: subprocess.Popen) -> None:
@@ -158,7 +184,7 @@ def running_app(
 ):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
     ``phev``: a third demo car, a plug-in hybrid (``demo-hybrid``: petrol AND electricity). ``quiet``: the first demo car has no message and nothing due. ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``prepare``: a Python snippet run after the package is installed and before the app starts - it gets the slug of the car and the id of the package
-    (``sys.argv[1]``, ``sys.argv[2]``) and may set the package up further (a token, stored values, the approval). ``offer``: the source offers a newer
+    (``sys.argv[1]``, ``sys.argv[2]``; ``None`` without a package) and may set the package up further (a token, stored values, the approval). ``offer``: the source offers a newer
     version of a package - ``{"kind", "id", "name", "version", "files": {path of the source: text}}`` (the files are kept as if read a minute ago)."""
     import make_screenshots as ms
 
@@ -172,9 +198,8 @@ def running_app(
             "CARASSISTANT_DEV": "1",
             **(extra_env or {}),
         }
-        seed = f"import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en', phev={phev})"
         if guide != "empty":  # (a data folder nobody has touched is the fresh installation: the app makes its own database)
-            subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
+            _seed(data, env, phev, extra_env)
         if guide is True:
             subprocess.run([sys.executable, "-c", FRESH, str(data)], check=True, env=env, capture_output=True, timeout=60)
         if quiet:
@@ -191,10 +216,10 @@ def running_app(
                 text=True,
             )
             pk = int(done.stdout.strip().splitlines()[-1])
-            if prepare:
-                subprocess.run(
-                    [sys.executable, "-c", prepare, ms.DIESEL, str(pk)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
-                )
+        if prepare:
+            subprocess.run(
+                [sys.executable, "-c", prepare, ms.DIESEL, str(pk)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
+            )
         with serving(env) as base:
             if offer is not None:  # after the start: the app lists the copy of the standard source when it starts
                 subprocess.run(

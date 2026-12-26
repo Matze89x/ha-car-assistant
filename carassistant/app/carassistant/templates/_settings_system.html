@@ -1,15 +1,15 @@
-{% from "_macros.html" import icon, sub_h, switch_row, form_bar, help_link with context %}
+{% from "_macros.html" import fig_label, icon, sub_h, switch_row, form_bar, help_link with context %}
 <div class="sys-cols">
 <div class="sys-col">
 <section class="card" id="server">
   <h2>{{ icon('settings') }} {{ _('sys.title') }}{{ help_link('sys-tiles') }}</h2>
   <div class="sys-tiles">
-    <div class="tg"><i>{{ _('sys.version') }}</i><b>{{ server.version }}</b></div>
-    <div class="tg"><i>{{ _('sys.data') }}</i><b>{{ server.total }}</b><small>{{ _('sys.data_files', size=server.files) }}</small></div>
-    <div class="tg"><i>{{ _('nav.vehicles') }}</i><b>{{ server.vehicles }}</b></div>
-    <div class="tg"><i>{{ _('about.entries') }}</i><b>{{ server.entries }}</b></div>
-    <div class="tg"><i>Home Assistant</i><b><span class="badge {{ 'ok' if ha_available else 'overdue' }}">{{ _('settings.connected') if ha_available else _('settings.off') }}</span></b></div>
-    <div class="tg"><i>MQTT</i><b>{% if not mqtt_enabled %}<span class="badge">{{ _('settings.off') }}</span>{% elif not mqtt_available %}<span class="badge soon">{{ _('settings.mqtt_missing') }}</span>{% else %}<span class="badge {{ 'ok' if mqtt_connected else 'soon' }}">{{ _('settings.connected') if mqtt_connected else _('settings.connecting') }}</span>{% endif %}</b></div>
+    <div class="tg">{{ fig_label('information-outline', 'c1', _('sys.version')) }}<b>{{ server.version }}</b></div>
+    <div class="tg">{{ fig_label('database', 'c4', _('sys.data')) }}<b>{{ server.total }}</b><small>{{ _('sys.data_files', size=server.files) }}</small></div>
+    <div class="tg">{{ fig_label('car', 'c6', _('nav.vehicles')) }}<b>{{ server.vehicles }}</b></div>
+    <div class="tg">{{ fig_label('list', 'c3', _('about.entries')) }}<b>{{ server.entries }}</b></div>
+    <div class="tg">{{ fig_label('home', 'c7', 'Home Assistant') }}<b><span class="badge {{ 'ok' if ha_available else 'overdue' }}">{{ _('settings.connected') if ha_available else _('settings.off') }}</span></b></div>
+    <div class="tg">{{ fig_label('mqtt', 'c5', 'MQTT') }}<b>{% if not mqtt_enabled %}<span class="badge">{{ _('settings.off') }}</span>{% elif not mqtt_available %}<span class="badge soon">{{ _('settings.mqtt_missing') }}</span>{% else %}<span class="badge {{ 'ok' if mqtt_connected else 'soon' }}">{{ _('settings.connected') if mqtt_connected else _('settings.connecting') }}</span>{% endif %}</b></div>
   </div>
 </section>
 

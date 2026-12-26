@@ -1132,7 +1132,7 @@ def test_every_option_is_checked(form, why):
     assert (set(errors.values()) == {why}) if why else not errors, (errors, rows)
 
 
-def test_what_can_be_bound_is_limited_and_a_package_may_offer_only_a_part():
+def test_what_can_be_bound_is_limited_and_a_package_may_offer_only_a_part(monkeypatch):
     manifest = addons.parse_package(json.dumps({**BRIDGE, "bridge": {"type": "home_assistant", "slots": ["charging", "plugged"]}}).encode())
     rows, errors = habridge.parse_form({"e.charging": "sensor.wallbox_status", "e.range_km": "sensor.car_range"}, manifest, dict(STATES))
     assert set(rows) == {"charging"} and not errors  # the range is not offered by this package: it is not taken from a form either
@@ -1143,7 +1143,10 @@ def test_what_can_be_bound_is_limited_and_a_package_may_offer_only_a_part():
                 f"l.{slot.key}.{i}.e": "binary_sensor.door_fl" for i in range(16)
             }
     rows, errors = habridge.parse_form(many, addons.parse_package(json.dumps(BRIDGE).encode()), dict(STATES))
-    assert errors == {"_": "hab.err_many"}
+    assert habridge.MAX_BOUND >= 300 and "_" not in errors  # every channel and every row at once fits (owner, 2026-12-25)
+    monkeypatch.setattr(habridge, "MAX_BOUND", 80)
+    rows, errors = habridge.parse_form(many, addons.parse_package(json.dumps(BRIDGE).encode()), dict(STATES))
+    assert errors == {"_": "hab.err_many"}  # the guard itself still works
 
 
 # ------------------------------------------------------------------ one interface, one plugin

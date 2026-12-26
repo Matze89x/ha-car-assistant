@@ -29,7 +29,7 @@ def run(text: str, options=None, have=None, mapping=None):
 def test_the_columns_of_the_export_of_this_app_are_found_in_both_languages():
     german = table(DE)
     assert tripimport.guess(german.columns, german.rows) == {
-        "date": 0, "start_time": 1, "end_time": 2, "start_place": 3, "end_place": 4,
+        "date": 0, "end_date": None, "start_time": 1, "end_time": 2, "start_place": 3, "end_place": 4,
         "start_km": 5, "end_km": 6, "distance_km": 7, "category": 8, "purpose": 9,
     }  # fmt: skip
     english = table(
@@ -60,7 +60,7 @@ def test_the_values_of_a_row_become_a_trip():
     assert (done.read, len(done.rows), done.problem_count, done.duplicates) == (3, 3, 0, 0)
     first, second, third = done.rows
     assert first == {
-        "date": "2026-11-20", "start_time": "08:05", "end_time": "08:40", "start_km": 12000, "end_km": 12035, "distance_km": 35.2,
+        "date": "2026-11-20", "end_date": None, "start_time": "08:05", "end_time": "08:40", "start_km": 12000, "end_km": 12035, "distance_km": 35.2,
         "start_place": "Berlin", "end_place": "Potsdam", "category": "business", "purpose": "Kunde",
     }  # fmt: skip
     assert (
@@ -208,7 +208,7 @@ def test_the_export_of_trips_never_writes_a_formula(client):
         )
         text = trips.csv_bytes(trips.trips_in_range(conn, vid, "2026-01-01", "2026-12-31"), labels).decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text), delimiter=";"))
-    assert len(rows) == 3 and all(len(r) == 10 for r in rows)
+    assert len(rows) == 3 and all(len(r) == 11 for r in rows)
     for row in rows[1:]:
         assert not any(cell[:1] in ("=", "+", "-", "@") for cell in row if cell), row
     assert rows[1][3] == '\'=HYPERLINK("http://example.com","x")' and rows[1][4] == "'+1+1" and rows[1][9] == "'@SUM(A1)"

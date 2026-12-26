@@ -44,6 +44,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 |---|---|
 | [Architecture](architecture.md) | how everything fits together, as diagrams |
 | [Start here](start-here.md) | your first integration or plugin, running in ten minutes |
+| [Channel Builder](channel-builder.md) | the recommended start for a clean connection: the person adds channels in your plugin, your program sends raw values |
 | [Plugin guide](plugin-guide.md) | the whole path on one page, for reference |
 | [Plugin with an AI assistant](plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugin workshop](plugin-workshop.md) | write a plugin.json and see its settings page live, with examples |

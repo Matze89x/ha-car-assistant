@@ -17,6 +17,14 @@
   // Walk both trees together and replace only the smallest parts that differ (the widget grid keeps its element and its handlers).
   function sync(a, b) {
     if (a.outerHTML === b.outerHTML || (a.hasAttribute && a.hasAttribute("data-keep"))) { return; }  // data-keep: the car video runs by itself
+    if (a.classList && b.classList && a.classList.contains("wchip") && b.classList.contains("wchip")) {  // a field of the warning bar: as a whole (its colour, words, link and blinking belong together)
+      if (a.outerHTML !== b.outerHTML) { a.replaceWith(b); }
+      return;
+    }
+    if (a.classList && b.classList && a.classList.contains("car-top") && b.classList.contains("car-top")) {  // the car as a whole: its alarm, glow and flash belong together (armed -> gone off stayed green)
+      if (a.outerHTML.replace(" still", "") !== b.outerHTML.replace(" still", "")) { a.replaceWith(b); }
+      return;
+    }
     if (a.classList && b.classList && a.classList.contains("odo-drum") && b.classList.contains("odo-drum")) {  // the odometer: the digits just count on, no roll-in
       var ca = a.querySelectorAll("i"), cb = b.querySelectorAll("i");
       if (ca.length === cb.length && a.getAttribute("data-odo") === b.getAttribute("data-odo")) { return; }  // the same figure: leave the rolled strips alone
@@ -116,8 +124,14 @@
     }
     var co = document.querySelector(".content"), cn = doc.querySelector(".content");
     if (!co || !cn) { return; }
+    Array.prototype.forEach.call(cn.querySelectorAll(".car-top"), function (c) { c.classList.add("still"); });  // the car faded in when the page opened: not again at every change
     Array.prototype.forEach.call(co.querySelectorAll(".flash"), function (f) { f.parentNode.removeChild(f); });
+    // the field of the warning bar that is open stays open, wherever it stands after the change (a field that turns red moves to the right)
+    var chip = co.querySelector("[data-wbar] .wchip.open"), open = chip && chip.getAttribute("data-chip");
+    if (chip) { chip.classList.remove("open"); }
     sync(co, cn);
+    var again = open && co.querySelector('[data-wbar] .wchip[data-chip="' + open + '"]');
+    if (again) { again.classList.add("open"); }
     // the alert dots on the tabs
     Array.prototype.forEach.call(document.querySelectorAll(".tab[href]"), function (t) {
       var m = doc.querySelector('.tab[href="' + t.getAttribute("href") + '"]');
