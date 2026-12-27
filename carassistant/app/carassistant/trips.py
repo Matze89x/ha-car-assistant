@@ -18,7 +18,7 @@ from pathlib import Path
 from defusedxml import ElementTree as ET  # a GPX file is untrusted input: no entity tricks
 from defusedxml.common import DefusedXmlException
 
-from . import csvtext, diag, routes, trackjumps
+from . import csvtext, diag, routes, trackjumps, tripnames
 
 MAX_GPX_BYTES = 10 * 1024 * 1024
 
@@ -87,7 +87,8 @@ def _place(lat: float, lon: float) -> str:
     return f"{lat:.5f}, {lon:.5f}"
 
 
-def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category: str = "private") -> int:
+def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category: str | None = None) -> int:
+    category = category or tripnames.default_category(conn)
     points = parse_gpx(data)
     first, last = _parse_ts(points[0][2]), _parse_ts(points[-1][2])
     first, last = (
@@ -384,10 +385,18 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
             trip["id"],
         ),
     )
+    _keep_driver(conn, trip["id"], [rid for rid, _ts in run])
     tail = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq DESC LIMIT 1", (trip["id"],)).fetchone()
     _keep_streets(conn, trip["id"], points[0], (tail["lat"], tail["lon"], ""))
     conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
     return True
+
+
+def _keep_driver(conn: sqlite3.Connection, trip_id: int, ids: list[int]) -> None:
+    """The driver reported while these positions were driven, on the drive made of them: only where it has none yet, never over what a person set."""
+    name = tripnames.of_positions(conn, ids)
+    if name:
+        conn.execute("UPDATE trips SET driver = ? WHERE id = ? AND driver_manual = 0 AND COALESCE(driver, '') = ''", (name, trip_id))
 
 
 _SILENT: dict[tuple[str, int], int] = {}  # (database, car) -> the drive that was closed by silence alone (nothing said the car was parked)
@@ -425,6 +434,7 @@ def _extend_previous_trip(
             trip["id"],
         ),
     )
+    _keep_driver(conn, trip["id"], [rid for rid, _ts in run])
     head = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq LIMIT 1", (trip["id"],)).fetchone()
     _keep_streets(conn, trip["id"], (head["lat"], head["lon"], ""), points[-1])
     conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
@@ -610,7 +620,7 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
             first, last = datetime.fromisoformat(leg_points[0][2]).astimezone(), datetime.fromisoformat(leg_points[-1][2]).astimezone()
             trip_id = conn.execute(
                 """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km, via)
-                   VALUES(?,?,?,?,?,?, 'private', 'track', ?, ?)""",
+                   VALUES(?,?,?,?,?,?,?, 'track', ?, ?)""",
                 (
                     vehicle_id,
                     first.date().isoformat(),
@@ -618,11 +628,13 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                     last.strftime("%H:%M"),
                     _place(leg_points[0][0], leg_points[0][1]),
                     _place(leg_points[-1][0], leg_points[-1][1]),
+                    tripnames.default_category(conn),
                     distance,
                     _delivered_by(conn, vehicle_id, rows_of[0][1], rows_of[-1][1]),
                 ),
             ).lastrowid
             _keep_streets(conn, trip_id, leg_points[0], leg_points[-1])
+            _keep_driver(conn, trip_id, [rid for rid, _ts in rows_of])
             step = max(1, len(leg_points) // 2000)
             sampled = leg_points[::step]
             if sampled[-1] != leg_points[-1]:
@@ -719,14 +731,21 @@ def trips_in_range(conn: sqlite3.Connection, vehicle_id: int, start: str, end: s
     ).fetchall()
 
 
-def totals(rows: list[sqlite3.Row]) -> dict[str, float]:
+def per_category(rows: list[sqlite3.Row]) -> dict[str, float]:
+    """Distance per category; one name whatever its case (as the analysis counts it)."""
     result: dict[str, float] = {}
+    spelled: dict[str, str] = {}
     for row in rows:
         d = trip_distance(row)
         if d:
-            result[row["category"]] = result.get(row["category"], 0.0) + d
-    result["total"] = sum(v for k, v in result.items() if k != "total")
+            name = spelled.setdefault(str(row["category"]).casefold(), row["category"])
+            result[name] = result.get(name, 0.0) + d
     return result
+
+
+def totals(rows: list[sqlite3.Row]) -> dict[str, float]:
+    result = per_category(rows)
+    return {**result, "total": sum(result.values())}
 
 
 def _shown(labels: dict[str, str], conv, unit: str) -> dict[str, str]:
@@ -746,14 +765,21 @@ def _end_day_shown(row: dict) -> str:
     return end_day(row["date"], row.get("start_time"), row.get("end_time"), row.get("end_date")) if over else ""
 
 
+def _driver_of(row) -> str:
+    """The driver of a row of an export ("" for none, also for a row that knows of no drivers)."""
+    return dict(row).get("driver") or ""
+
+
 def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str], conv=None, unit: str = "km") -> bytes:
     """``conv``: km -> the unit the server shows (``units.Units.d``), ``unit`` its name; without them the export is in km, the way it always was."""
     labels = _shown(labels, conv, unit)
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";")
+    drivers = any(_driver_of(r) for r in rows)  # (the column is there once a drive of the file has a driver)
     writer.writerow(
         [labels[k] for k in ("date", "start", "end", "from", "to", "start_km", "end_km", "distance", "category", "purpose")]
-        + [labels.get("end_date", "End date")]  # (the newest column stands last: who reads by position finds the others where they were)
+        + [labels.get("end_date", "End date")]  # (new columns stand last: who reads by position finds the others where they were)
+        + ([labels.get("driver", "Driver")] if drivers else [])
     )
     for r in rows:
         d = _conv(conv, trip_distance(r))
@@ -776,6 +802,7 @@ def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str], conv=None, unit: 
                 csvtext.safe(labels.get("cat." + r["category"], r["category"])),
                 csvtext.safe(r["purpose"]),
                 _end_day_shown(dict(r)),
+                *([csvtext.safe(_driver_of(r))] if drivers else []),
             ]
         )
     return b"\xef\xbb\xbf" + out.getvalue().encode("utf-8")  # BOM so Excel detects UTF-8
@@ -821,6 +848,13 @@ def pdf_bytes(
         ("date", 22), ("start", 14), ("end", 17), ("from", 52), ("to", 52),
         ("start_km", 20), ("end_km", 20), ("distance", 18), ("category", 24), ("purpose", 38),
     ]  # fmt: skip
+    drivers = any(_driver_of(r) for r in rows)
+    if drivers:  # (its room comes from the two places and the purpose, the sheet stays as wide)
+        columns = [(key, width - {"from": 9, "to": 9, "purpose": 8}.get(key, 0)) for key, width in columns] + [("driver", 26)]
+    # a category of a person may be long: its column takes up to 24 more from the two places, so that names that begin alike can be told apart
+    longest = max((len(labels.get("cat." + r["category"], r["category"])) for r in rows), default=0)
+    extra = min(24, max(0, math.ceil(longest * 1.8) - 24))
+    columns = [(key, width + {"category": extra, "from": -extra / 2, "to": -extra / 2}.get(key, 0)) for key, width in columns]
     pdf.set_font(family, size=8)
     pdf.set_fill_color(230, 230, 230)
     for key, width in columns:
@@ -835,18 +869,18 @@ def pdf_bytes(
             "" if r["start_km"] is None else str(round(_conv(conv, r["start_km"]), 1) if conv else r["start_km"]),
             "" if r["end_km"] is None else str(round(_conv(conv, r["end_km"]), 1) if conv else r["end_km"]),
             "" if d is None else f"{d:.1f}", labels.get("cat." + r["category"], r["category"]), r["purpose"] or "",
+            *([_driver_of(r)] if drivers else []),
         ]  # fmt: skip
         for (_, width), text in zip(columns, cells, strict=True):
             limit = max(4, int(width / 1.8))
             pdf.cell(width, 5.5, clean(text if len(text) <= limit else text[: limit - 1] + "…"), border=1)
         pdf.ln()
     pdf.ln(3)
-    sums = totals(rows)
+    sums = per_category(rows)  # (not totals(): a category of a person may be called "total")
     pdf.set_font(family, size=9)
-    parts = [f"{labels['cat.' + k]}: {_conv(conv, v):.1f} {unit}" for k, v in sums.items() if k != "total"]
-    pdf.cell(
-        0, 5, clean(f"{labels['total']}: {_conv(conv, sums['total']):.1f} {unit}   ({', '.join(parts)})"), new_x="LMARGIN", new_y="NEXT"
-    )
+    parts = [f"{labels.get('cat.' + k, k)}: {_conv(conv, v):.1f} {unit}" for k, v in sums.items()]
+    total = _conv(conv, sum(sums.values()))
+    pdf.multi_cell(0, 5, clean(f"{labels['total']}: {total:.1f} {unit}   ({', '.join(parts)})"), new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
 
 

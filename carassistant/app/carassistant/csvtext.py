@@ -11,3 +11,8 @@ def safe(value: str | None) -> str:
     """``value`` as a cell of a CSV file that no spreadsheet will run (``None`` is an empty cell)."""
     text = "" if value is None else str(value)
     return "'" + text if text[:1] in DANGEROUS else text
+
+
+def unsafe(value: str) -> str:
+    """A cell that ``safe`` wrote, read back: without the quote it put in front."""
+    return value[1:] if value[:1] == "'" and value[1:2] in DANGEROUS else value

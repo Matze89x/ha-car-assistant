@@ -129,7 +129,7 @@ Should the values arrive by themselves instead? [Connect your car](connect.md) e
 ### Update the odometer in five seconds
 
 1. Open the dashboard of your car and tap the odometer. It turns over to a box. (A link to `…/v/<car>#odometer` opens it at once - the *Get started* list of a new car uses it.)
-2. Type the number and press the arrow. **Or** tap the camera button: take a photo of the instrument cluster (the *lower* part is enough, where the odometer and the trip counter sit) or pick a photo from your phone.
+2. Type the number and press the arrow. **Or** tap the camera button: take a photo of the odometer - straight and close, with the whole number readable - or pick a photo from your phone.
 3. The server reads the photo and puts the number in the box. It says *Read from the photo - please check the number before you save*.
 4. Look at the number and press the arrow. Nothing is saved before.
 
@@ -138,10 +138,11 @@ The number is compared with the last reading. A warning appears when it is lower
 - The photo is read **on your own server** (text recognition with Tesseract, nothing goes online) and is never stored.
 - The same camera sits inside the *Odometer* field of the form that adds a car (and of step 3 of the introduction). The photo fills the field, which stays marked until you type over it.
 - A new car has no last reading yet, so there is nothing to compare the number with. Check it before you press *Add vehicle*.
-- The reading looks at the lower half of the photo first. It trusts a number that stands right before *km* (or *mi*). A trip counter such as *24.5 km* (it has a decimal) and the numbers of the dials (0 ... 260) are not taken for the odometer.
-- A photo of only the little display works as well.
+- The number may stand anywhere on the photo, with or without *km* or *mi* beside it. A photo of only the little display works as well.
+- **Miles and kilometres:** your **Units** setting decides (*Settings → System → Region*). A number on the photo is taken in that unit, as it stands. Only when the photo clearly shows the **other** unit with that number - *mi* or *miles* while the app counts in kilometres, or *km* while it counts in miles - is it converted, and the page says both, for example *Photo: 53,450 mi = 86,019 km*, on the buttons too. *km/h*, *mph* and the numbers on the dials do not count as a unit. There is nothing to switch. When the other unit was read only once, too little to be sure, the box stays empty and both are offered: the number as it stands and the converted one. A unit printed very small or faint can be missed: look at the number before you save, and type the right one if it is wrong.
+- When the reading is not sure which number is the odometer, it does not fill the box. It asks *Which one is it?* and shows the likely numbers that fit your last reading as buttons (four at the most). Tap the right one - it goes into the box - or type the number. Nothing is saved before you press the arrow.
 - The photo of the odometer shows the same calm bar as a receipt (*Preparing the photo*, *Uploading the photo* with the real percent, *Reading the page*, *Checking the values*, *Cancel*, *Try again* when the connection drops); when it is done, the bar gives way to the note *Read from the photo - please check the number*. Where the instrument cluster is bright on dark glass, the reading starts with the view that suits it and uses the processor cores at the same time, so it is usually done within a few seconds.
-- Tips for the photo: the display in the picture, no reflections, the unit visible.
+- Tips for the photo: straight and close, the whole number readable, no reflections.
 - While a plugin reports the odometer, the box is fixed. There is nothing to type.
 
 ![The odometer turned over: a photo of the cluster was read](screenshots/en/odometer-photo.png)
@@ -308,7 +309,7 @@ Each part below explains one page, and only that page. If you switched a page of
 
 - The trips are listed by month.
 - At the top one slim bar shows the last 30 days: *30 days · 14 trips · 300 km · 10:30 h*.
-- The **magnifier** at the top right opens the search. While a search is on, the box stays and the magnifier lights up. It looks at the addresses, your own names of places, the streets, the purpose and the date as it is shown.
+- The **magnifier** at the top right opens the search. While a search is on, the box stays and the magnifier lights up. It looks at the addresses, your own names of places, the streets, the notes, the driver and the date as it is shown.
 - Tap a trip to open its card:
     - distance, duration, average speed and top speed
     - consumption (an estimate from the average of the car; a car with two energies shows both, in litres and in kWh per 100 km)
@@ -317,7 +318,8 @@ Each part below explains one page, and only that page. If you switched a page of
 - A trip you typed by hand shows duration and average speed from the times you gave.
 - You can set the start and end time when you add or edit a trip, also for a recorded one. A time or date you set yourself stays, even when positions arrive later.
 - Start and end each have a **date and a time**. The end date fills itself and moves with the start date, until you type it yourself; an end before the start counts as the next day. A drive can last up to 30 days. Neither start nor end can lie in the future (5 minutes of grace for clocks that differ).
-- Every trip in the list has one **pencil** in the top right corner: it opens the page of the trip. There the card *Edit trip* holds everything - dates and times, category, places, odometer readings, purpose - with *Delete* and *Save*; the place names are right below. The list is ordered by date and start time.
+- Every trip in the list has one **pencil** in the top right corner: it opens the page of the trip. There the card *Edit trip* holds everything - dates and times, category, places, odometer readings, driver, notes - with *Delete* and *Save*; the place names are right below. The list is ordered by date and start time.
+- **Category and driver.** Both are chosen from a list; the pencil inside the field opens it: enter a new entry, rename one or delete one. The categories begin with *Private*, *Business* and *Commute*; they follow the language of the app until you rename one. Renaming changes the name everywhere, also on the trips that carry it. Deleting only takes the entry off the list: every trip keeps it, it is still shown, exported and counted, and entering it again brings it back. The last category cannot be deleted. A category cannot be renamed to a name that trips still carry from a deleted one; enter that name again to use it. A new trip - recorded, imported or typed - is *Private*; without *Private* in the list it gets the first category that is left. A CSV import recognises your own categories by their exact name. The lists are for all cars. When the car says who is driving (the channel *Driver*, for example a Home Assistant helper), a recorded drive gets that name; a driver you set yourself stays. An emptied helper, *None* or `-` says that nobody is named. Under *Analysis*, *Distance per driver* adds up the trips per driver as soon as one trip of the car has a driver. The *purpose* of a trip is free text.
 - **What cannot be right is said while you type**, and *Save* stays grey until it is put right: a start or end in the future, an end before the start, more than 30 days, an end odometer below the start. What is only unlikely gets a hint and can be saved: longer than a day, an average above 250 km/h, another trip at the same time.
 - *Source* says who made the trip: *Manual*, *Recorded by <plugin name> from the position of the car*, *GPX import* or *CSV import*.
 
@@ -328,7 +330,7 @@ Each part below explains one page, and only that page. If you switched a page of
 - *Import GPX* reads a GPX file. One file is one trip.
 - *Import CSV* brings in the trips of a logbook app, a spreadsheet or an export of this app. It takes three steps:
     1. **File:** choose the file. Nothing is written yet.
-    2. **Columns:** Car Assistant guesses which column is the date, the end date (if the file has one), the times, the places, the odometer readings, the distance, the category and the purpose. Change what is wrong. A date and a distance are needed - or the odometer at the start and at the end.
+    2. **Columns:** Car Assistant guesses which column is the date, the end date (if the file has one), the times, the places, the odometer readings, the distance, the category, the notes and the driver. Change what is wrong. A date and a distance are needed - or the odometer at the start and at the end.
     3. **Import:** the page shows what is ready, what is skipped (it is in the trip log already) and which rows could not be read. Nothing is written before you press *Import*.
 - The same file twice adds nothing.
 
@@ -652,6 +654,8 @@ The **odometer** is the number of kilometres your car has driven. Car Assistant 
 
 - The photo is read on your own server, like a receipt, and is never stored.
 - The number it finds is only a suggestion. It is compared with the last reading. A warning appears when it is lower or far higher.
+- When the reading is not sure, the likely numbers appear as buttons. Tap the right one, then save.
+- The number counts in the units of your app. A photo that clearly shows the other unit (kilometres or miles) is converted, and the page says so.
 - A car without any reading yet gets the same entry for the first one.
 - The plate sits under the car - also under a range. It is the place to change the odometer.
 - The vehicle data has the same entry, as a box on top of the card *Odometer readings*.
@@ -967,7 +971,7 @@ A notification carries the **name of the car** as its title and one line for eve
 
 ### Step 1: switch them on for your device
 
-- **With a port or an address of your own** (direct access, see [Phone and outside access](web-app.md)): the https address has to be saved under *Settings → System* first. Open Car Assistant by that address **on the device**, go to *Settings → User → Notifications* and press *Enable on this device*; the browser asks once whether it may show messages - say yes. On an iPhone or iPad add the app to the home screen first (Safari: *Share → Add to Home Screen*) and open it from there. *Send a test* shows that it works; the list names your devices, the cross removes one.
+- **With a port or an address of your own** (direct access, see [Phone and outside access](web-app.md)): the https address has to be saved under *Settings → System* first. Open Car Assistant by that address **on the device**, go to *Settings → User → Notifications* and press *Enable on this device*; the browser asks once whether it may show messages - say yes. On an iPhone or iPad add the app to the home screen first (Safari: *Share → Add to Home Screen*) and open it from there. *Send a test* shows that it works; the list names your devices, the cross removes one. The switch *Send at once (urgent)* is for a phone that shows messages late: a phone that rests may hold an ordinary message back and show it much later, an urgent one is shown as it comes. It is off unless you switch it on.
 - **Only inside Home Assistant** (no port set): type the name of the *notify service* of your phone - with the Companion App it is `mobile_app_` and the name of the phone, for example `mobile_app_my_phone` - and press *Send a test*.
 
 ### Step 2: choose what you hear
@@ -1126,7 +1130,7 @@ Where a destination goes when you press *Start route* - on the map, at a fuel st
 
 - **Load maps and fuel prices from the internet** loads the map tiles from OpenStreetMap, the exchange rate for an amount in another currency and, in Poland, the official highest fuel price. The map and the fuel page ask once as long as you have not answered.
 - **Address for place names** (optional) is a Nominatim-compatible server (https) that also gives the street of the car; empty means the offline list of cities only.
-- **Offer a Google search next to vehicle fields** puts a link to a web search beside fields you rarely know by heart.
+- **Offer a Google search next to vehicle fields** puts a link to a web search into fields you rarely know by heart (a magnifier at the right of the field).
 
 The settings of the fuel prices are on the Fuel page, behind the cog.
 

@@ -1,4 +1,4 @@
-{% from "_macros.html" import fig_label, icon, sub_h, switch_row, form_bar, help_link with context %}
+{% from "_macros.html" import fig_label, icon, sub_h, switch_row, form_bar, help_link, field_box, field_act with context %}
 <div class="sys-cols">
 <div class="sys-col">
 <section class="card" id="server">
@@ -142,7 +142,7 @@
     </form>{% endif %}
     {% if has_users %}
     <form method="post" action="{{ base }}/settings/external-url" class="sys-ext">
-      <label>{{ _('sys.ext_url') }}<span class="affix"><span class="affix-pre" aria-hidden="true">https://</span><input type="text" name="host" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="190" placeholder="auto.example.com" value="{{ external_url[8:] if has_users and external_url else '' }}"></span></label>
+      <label>{{ _('sys.ext_url') }}<span class="fld"><span class="unit" aria-hidden="true">https://</span><input type="text" name="host" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="190" placeholder="auto.example.com" value="{{ external_url[8:] if has_users and external_url else '' }}"></span></label>
       {{ form_bar() }}
     </form>
     {% else %}<p class="sys-lock">{{ icon('lock', 16) }} <span>{{ _('sys.ext_locked') }}<br><a href="{{ base }}/settings/user#account">{{ _('sys.ext_users_link') }}</a></span></p>{% endif %}
@@ -161,15 +161,13 @@
   {% else %}
   <div class="wa-list">
     <div class="mk-field"><span class="mk-fl">{{ _('calfeed.all') }}</span>
-      <div class="fld"><input readonly data-select value="{{ calfeed.address }}" aria-label="{{ _('calfeed.all') }}">
-        <button type="button" class="fld-act" data-copy="{{ calfeed.address }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button></div></div>
+      {% call field_box(acts=[field_act('content-copy', _('btn.copy'), copy=calfeed.address)]) %}<input readonly data-select value="{{ calfeed.address }}" aria-label="{{ _('calfeed.all') }}">{% endcall %}</div>
   </div>
   {% if calfeed.cars|length > 1 %}<details class="sys-spoiler">
     <summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('calfeed.one') }}</span></summary>
     <div class="wa-list">{% for car in calfeed.cars %}
       <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
-        <div class="fld"><input readonly data-select value="{{ car.address }}" aria-label="{{ car.name }}">
-          <button type="button" class="fld-act" data-copy="{{ car.address }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button></div></div>{% endfor %}
+        {% call field_box(acts=[field_act('content-copy', _('btn.copy'), copy=car.address)]) %}<input readonly data-select value="{{ car.address }}" aria-label="{{ car.name }}">{% endcall %}</div>{% endfor %}
     </div>
   </details>{% endif %}
   <form method="post" action="{{ base }}/settings/calendar-feed/renew" class="mqtt-bar" data-confirm="{{ _('calfeed.confirm_new') }}"><button class="ghost-btn">{{ icon('refresh', 18) }}<span>{{ _('calfeed.new') }}</span></button></form>

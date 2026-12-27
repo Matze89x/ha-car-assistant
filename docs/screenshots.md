@@ -24,7 +24,7 @@ The same page for an electric car: charging, battery and range instead of a tank
 
 ## Quick entry: the odometer from a photo
 
-Tap the odometer on the dashboard: it turns over to a box. Type the number or tap the camera and photograph the lower part of the cluster - the server reads the number (the trip counter and the dial numbers are ignored), shows it for you to check and saves it only when you press the arrow. No plugin needed.
+Tap the odometer on the dashboard: it turns over to a box. Type the number or tap the camera and photograph the odometer - straight and close. The server reads the number and shows it for you to check (when it is not sure, the likely numbers appear as buttons to tap), and saves it only when you press the arrow. No plugin needed.
 
 ![The odometer turned over, a photo of the cluster read](screenshots/en/odometer-photo.png)
 

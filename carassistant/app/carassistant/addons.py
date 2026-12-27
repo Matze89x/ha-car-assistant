@@ -3987,6 +3987,15 @@ def set_active(conn: sqlite3.Connection, addon: dict, on: bool) -> None:
         ):  # its routes are in use by a package that runs now
             raise AddonError("svc.err_routes")
     conn.execute("UPDATE vehicle_addons SET active = ? WHERE id = ?", (1 if on else 0, addon["id"]))
+    if addon["kind"] == "plugin":
+        if not on:
+            from . import forget
+
+            forget.switched_off(conn, addon)
+        elif addon["m"].get("bridge"):
+            from . import habridge
+
+            habridge.request_run(addon["id"])  # everything is sent again, also the driver that switching off took away
     if not on and addon["kind"] == "integration":
         from . import navigation
 

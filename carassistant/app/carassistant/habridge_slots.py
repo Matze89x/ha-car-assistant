@@ -57,6 +57,7 @@ SLOTS: tuple[Slot, ...] = (
     Slot("air_mass_g_s", "air_mass_g_s", "vehicle", "number", "g/s", NUM, ("air_mass", "maf")),
     Slot("ignition", "ignition", "vehicle", "bool", "", FLAG, ("running", "power", "ignition"), "on"),
     Slot("vin", "vin", "vehicle", "text", "", ("sensor", "input_text", "text"), ("vin",)),
+    Slot("driver", "driver", "vehicle", "label", "", WORD, ()),  # who is driving (a helper or a sensor): kept on the drives of the log book
     # --- fuel and range
     Slot("fuel_level_pct", "fuel_level_pct", "fuel", "number", "%", NUM, ("fuel", "tank")),
     Slot("fuel_amount", "fuel_amount", "fuel", "number", "l", NUM, ("volume", "volume_storage", "fuel")),

@@ -30,7 +30,7 @@ def test_the_columns_of_the_export_of_this_app_are_found_in_both_languages():
     german = table(DE)
     assert tripimport.guess(german.columns, german.rows) == {
         "date": 0, "end_date": None, "start_time": 1, "end_time": 2, "start_place": 3, "end_place": 4,
-        "start_km": 5, "end_km": 6, "distance_km": 7, "category": 8, "purpose": 9,
+        "start_km": 5, "end_km": 6, "distance_km": 7, "category": 8, "purpose": 9, "driver": None,
     }  # fmt: skip
     english = table(
         "Date;Start time;End time;From;To;Start odometer;End odometer;Distance;Category;Purpose\n2026-11-20;08:05;08:40;Berlin;Potsdam;12000;12035;35,2;Business;Client\n"
@@ -61,7 +61,7 @@ def test_the_values_of_a_row_become_a_trip():
     first, second, third = done.rows
     assert first == {
         "date": "2026-11-20", "end_date": None, "start_time": "08:05", "end_time": "08:40", "start_km": 12000, "end_km": 12035, "distance_km": 35.2,
-        "start_place": "Berlin", "end_place": "Potsdam", "category": "business", "purpose": "Kunde",
+        "start_place": "Berlin", "end_place": "Potsdam", "category": "business", "purpose": "Kunde", "driver": None,
     }  # fmt: skip
     assert (
         second["distance_km"] == 36.0 and second["end_time"] is None and second["category"] == "private"

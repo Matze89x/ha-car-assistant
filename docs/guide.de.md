@@ -129,7 +129,7 @@ Sollen die Werte von selbst ankommen? [Auto anbinden](connect.de.md) erklärt di
 ### Kilometerstand in fünf Sekunden
 
 1. Öffne das Dashboard deines Autos und tippe auf den Kilometerstand. Er dreht sich zu einem Eingabefeld um. (Ein Link auf `…/v/<Auto>#odometer` öffnet es sofort – die Liste *Los geht's* eines neuen Autos nutzt ihn.)
-2. Tippe die Zahl und drücke auf den Pfeil. **Oder** tippe auf den Kamera-Knopf: Mach ein Foto vom Tacho (der *untere* Teil genügt, dort sitzen Kilometerstand und Tageszähler) oder wähle ein Foto vom Handy.
+2. Tippe die Zahl und drücke auf den Pfeil. **Oder** tippe auf den Kamera-Knopf: Mach ein Foto vom Kilometerstand - gerade und nah, die ganze Zahl lesbar - oder wähle ein Foto vom Handy.
 3. Der Server liest das Foto und trägt die Zahl ein. Er sagt *Aus dem Foto gelesen - bitte prüfe die Zahl, bevor du speicherst*.
 4. Sieh dir die Zahl an und drücke auf den Pfeil. Vorher wird nichts gespeichert.
 
@@ -138,10 +138,11 @@ Die Zahl wird mit dem letzten Stand verglichen. Eine Warnung erscheint, wenn sie
 - Das Foto wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und nie gespeichert.
 - Dieselbe Kamera sitzt im Feld *Kilometerstand* des Formulars, das ein Auto anlegt (und in Schritt 3 der Einführung). Das Foto füllt das Feld, das markiert bleibt, bis du darüber tippst.
 - Ein neues Auto hat noch keinen letzten Stand, mit dem sich die Zahl vergleichen ließe. Prüfe sie, bevor du auf *Fahrzeug anlegen* drückst.
-- Das Lesen schaut zuerst auf die untere Hälfte des Fotos. Es vertraut einer Zahl, die direkt vor *km* (oder *mi*) steht. Ein Tageszähler wie *24,5 km* (er hat eine Nachkommastelle) und die Zahlen der Anzeigen (0 ... 260) werden nicht für den Kilometerstand gehalten.
-- Ein Foto nur vom kleinen Display geht ebenso.
+- Die Zahl darf irgendwo im Foto stehen, mit oder ohne *km* oder *mi* daneben. Ein Foto nur vom kleinen Display geht ebenso.
+- **Meilen und Kilometer:** Es gilt deine Einstellung **Einheiten** (*Einstellungen → System → Region*). Eine Zahl im Foto wird in dieser Einheit genommen, so wie sie dasteht. Nur wenn das Foto bei dieser Zahl klar die **andere** Einheit zeigt - *mi* oder *miles*, während die App in Kilometern zählt, oder *km*, während sie in Meilen zählt - wird umgerechnet, und die Seite nennt beides, zum Beispiel *Foto: 53.450 mi = 86.019 km*, auch auf den Knöpfen. *km/h*, *mph* und die Zahlen der Anzeigen zählen nicht als Einheit. Es gibt nichts umzuschalten. Wurde die andere Einheit nur einmal gelesen, also nicht sicher genug, bleibt das Feld leer und beides wird angeboten: die Zahl, wie sie dasteht, und die umgerechnete. Eine sehr kleine oder blasse Einheit kann übersehen werden: Sieh dir die Zahl vor dem Speichern an und tippe die richtige, falls sie nicht stimmt.
+- Ist das Lesen nicht sicher, welche Zahl der Kilometerstand ist, füllt es das Feld nicht aus. Es fragt *Welche ist es?* und zeigt die wahrscheinlichen Zahlen, die zu deinem letzten Stand passen, als Knöpfe (höchstens vier). Tippe auf die richtige - sie kommt ins Feld - oder tippe die Zahl selbst. Gespeichert wird erst mit dem Pfeil.
 - Das Foto vom Tacho zeigt denselben ruhigen Balken wie ein Beleg (*Foto wird vorbereitet*, *Foto wird hochgeladen* mit dem echten Prozentwert, *Die Seite wird gelesen*, *Die Werte werden geprüft*, *Abbrechen*, *Erneut versuchen*, wenn die Verbindung abreißt); ist es fertig, macht der Balken dem Hinweis *Aus dem Foto gelesen - bitte prüfe die Zahl* Platz. Ist das Kombiinstrument hell auf dunklem Glas, beginnt das Lesen gleich mit der passenden Ansicht und nutzt mehrere Prozessorkerne gleichzeitig - meist ist es nach wenigen Sekunden fertig.
-- Tipps für das Foto: das Display im Bild, keine Spiegelungen, die Einheit sichtbar.
+- Tipps für das Foto: gerade und nah, die ganze Zahl lesbar, keine Spiegelungen.
 - Solange ein Plugin den Kilometerstand meldet, steht das Feld fest. Es gibt nichts zu tippen.
 
 ![Der Kilometerstand umgedreht: ein Foto vom Tacho wurde gelesen](screenshots/de/odometer-photo.png)
@@ -308,7 +309,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 - Die Fahrten stehen nach Monaten.
 - Oben zeigt eine schlanke Leiste die letzten 30 Tage: *30 Tage · 14 Fahrten · 300 km · 10:30 h*.
-- Die **Lupe** oben rechts öffnet die Suche. Solange eine Suche läuft, bleibt ihr Feld stehen und die Lupe leuchtet. Sie sucht in den Adressen, deinen eigenen Ortsnamen, den Straßen, dem Zweck und dem Datum, so wie es angezeigt wird.
+- Die **Lupe** oben rechts öffnet die Suche. Solange eine Suche läuft, bleibt ihr Feld stehen und die Lupe leuchtet. Sie sucht in den Adressen, deinen eigenen Ortsnamen, den Straßen, den Notizen, dem Fahrer und dem Datum, so wie es angezeigt wird.
 - Tippe auf eine Fahrt, um ihre Karte zu öffnen:
     - Strecke, Dauer, Durchschnitts- und Spitzentempo
     - Verbrauch (eine Schätzung aus dem Durchschnitt des Autos; ein Auto mit zwei Energien zeigt beide, in Litern und in kWh je 100 km)
@@ -317,7 +318,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 - Eine Fahrt, die du von Hand eingetragen hast, zeigt Dauer und Durchschnittstempo aus den Zeiten, die du angegeben hast.
 - Start- und Endzeit kannst du beim Anlegen und beim Bearbeiten einer Fahrt setzen, auch bei einer aufgezeichneten. Eine Zeit oder ein Datum, das du selbst gesetzt hast, bleibt, auch wenn später noch Positionen ankommen.
 - Start und Ende haben je **Datum und Uhrzeit**. Das Enddatum füllt sich selbst und wandert mit dem Startdatum mit, bis du es selbst einträgst; liegt das Ende vor dem Start, gilt es als nächster Tag. Eine Fahrt kann bis zu 30 Tage dauern. Weder Start noch Ende dürfen in der Zukunft liegen (5 Minuten Spielraum für abweichende Uhren).
-- Jede Fahrt in der Liste hat oben rechts einen **Stift**: Er öffnet die Seite der Fahrt. Dort steht in der Karte *Fahrt bearbeiten* alles zusammen – Datum und Uhrzeit, Kategorie, Orte, Kilometerstände, Zweck – mit *Löschen* und *Speichern*; direkt darunter die Ortsnamen. Die Liste ist nach Datum und Startzeit sortiert.
+- Jede Fahrt in der Liste hat oben rechts einen **Stift**: Er öffnet die Seite der Fahrt. Dort steht in der Karte *Fahrt bearbeiten* alles zusammen – Datum und Uhrzeit, Kategorie, Orte, Kilometerstände, Fahrer, Notizen – mit *Löschen* und *Speichern*; direkt darunter die Ortsnamen. Die Liste ist nach Datum und Startzeit sortiert.
+- **Kategorie und Fahrer.** Beide werden aus einer Liste gewählt; der Stift im Feld öffnet sie: neuen Eintrag anlegen, einen umbenennen oder löschen. Die Kategorien beginnen mit *Privat*, *Geschäftlich* und *Arbeitsweg*; sie folgen der Sprache der App, bis du eine umbenennst. Umbenennen ändert den Namen überall, auch an den Fahrten, die ihn tragen. Löschen nimmt den Eintrag nur aus der Liste: Jede Fahrt behält ihn, er wird weiter angezeigt, exportiert und gezählt, und neu eingetragen ist er wieder da. Die letzte Kategorie lässt sich nicht löschen. Umbenennen auf einen Namen, den noch Fahrten aus einer gelöschten Kategorie tragen, geht nicht; dafür diesen Namen neu eintragen. Eine neue Fahrt – aufgezeichnet, importiert oder eingetragen – ist *Privat*; steht *Privat* nicht mehr in der Liste, bekommt sie die erste Kategorie, die es noch gibt. Ein CSV-Import erkennt eigene Kategorien an ihrem genauen Namen. Die Listen gelten für alle Autos. Meldet das Auto, wer fährt (Kanal *Fahrer*, zum Beispiel ein Helfer in Home Assistant), bekommt eine aufgezeichnete Fahrt diesen Namen; ein selbst gesetzter Fahrer bleibt. Ein geleerter Helfer, *None* oder `-` heißt: niemand ist genannt. Unter *Auswertung* zählt *Strecke je Fahrer* die Fahrten je Fahrer zusammen, sobald eine Fahrt des Autos einen Fahrer hat. Der *Zweck* einer Fahrt ist freier Text.
 - **Was nicht stimmen kann, steht schon beim Tippen da**, und *Speichern* bleibt grau, bis es passt: Start oder Ende in der Zukunft, ein Ende vor dem Start, mehr als 30 Tage, ein Endstand unter dem Startstand. Was nur unwahrscheinlich ist, bekommt einen Hinweis und lässt sich speichern: länger als ein Tag, im Schnitt über 250 km/h, eine andere Fahrt zur selben Zeit.
 - *Quelle* sagt, woher die Fahrt kommt: *Manuell*, *Von <Plugin-Name> aus der Position des Autos aufgezeichnet*, *GPX-Import* oder *CSV-Import*.
 
@@ -328,7 +330,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 - *GPX-Import* liest eine GPX-Datei. Eine Datei ist eine Fahrt.
 - *CSV-Import* holt die Fahrten einer Fahrtenbuch-App, einer Tabelle oder eines Exports dieser App herein. Es geht in drei Schritten:
     1. **Datei:** Wähle die Datei. Es wird noch nichts geschrieben.
-    2. **Spalten:** Car Assistant rät, welche Spalte das Datum, das Enddatum (falls die Datei eines hat), die Zeiten, die Orte, die Kilometerstände, die Strecke, die Kategorie und der Zweck ist. Ändere, was nicht stimmt. Gebraucht werden ein Datum und eine Strecke – oder der Kilometerstand bei Start und Ende.
+    2. **Spalten:** Car Assistant rät, welche Spalte das Datum, das Enddatum (falls die Datei eines hat), die Zeiten, die Orte, die Kilometerstände, die Strecke, die Kategorie, die Notizen und der Fahrer ist. Ändere, was nicht stimmt. Gebraucht werden ein Datum und eine Strecke – oder der Kilometerstand bei Start und Ende.
     3. **Importieren:** Die Seite zeigt, was bereit ist, was übersprungen wird (es steht schon im Fahrtenbuch) und welche Zeilen nicht gelesen werden konnten. Vor dem Druck auf *Importieren* wird nichts geschrieben.
 - Dieselbe Datei zweimal fügt nichts hinzu.
 
@@ -652,6 +654,8 @@ Der **Kilometerstand** ist die Zahl der Kilometer, die dein Auto gefahren ist. C
 
 - Das Foto wird wie ein Beleg auf deinem eigenen Server gelesen und nie gespeichert.
 - Die gefundene Zahl ist nur ein Vorschlag. Sie wird mit dem letzten Stand verglichen. Eine Warnung erscheint, wenn sie niedriger oder weit höher ist.
+- Ist das Lesen nicht sicher, erscheinen die wahrscheinlichen Zahlen als Knöpfe. Tippe auf die richtige und speichere dann.
+- Die Zahl zählt in den Einheiten deiner App. Zeigt das Foto klar die andere Einheit (Kilometer oder Meilen), wird umgerechnet, und die Seite sagt es.
 - Ein Auto ohne Stand bekommt dieselbe Eingabe für den ersten.
 - Das Kennzeichen sitzt unter dem Auto – auch unter einer Reichweite. Es ist die Stelle, um den Kilometerstand zu ändern.
 - Die Fahrzeugdaten haben dieselbe Eingabe, als Feld oben in der Karte *Kilometerstände*.
@@ -919,7 +923,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 
 ### Name und Passwort
 
-Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere Geräte abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
+Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
 
 **Passwort vergessen?** Der Administrator setzt ein neues (*Benutzer → Verwalten*). Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
 
@@ -967,7 +971,7 @@ Eine Benachrichtigung trägt den **Namen des Autos** als Titel und eine Zeile f�
 
 ### Schritt 1: für dein Gerät einschalten
 
-- **Mit einem Port oder einer eigenen Adresse** (Direktzugriff, siehe [Handy und Zugriff von außen](web-app.de.md)): Die https-Adresse muss vorher unter *Einstellungen → System* gespeichert sein. Öffne Car Assistant **auf dem Gerät** über diese Adresse, gehe auf *Einstellungen → Benutzer → Benachrichtigungen* und tippe auf *Auf diesem Gerät aktivieren*; der Browser fragt einmal, ob er Mitteilungen zeigen darf - sag ja. Auf einem iPhone oder iPad füge die App zuerst zum Home-Bildschirm hinzu (Safari: *Teilen → Zum Home-Bildschirm*) und öffne sie von dort. *Test senden* zeigt, dass es klappt; die Liste nennt deine Geräte, das Kreuz entfernt eines.
+- **Mit einem Port oder einer eigenen Adresse** (Direktzugriff, siehe [Handy und Zugriff von außen](web-app.de.md)): Die https-Adresse muss vorher unter *Einstellungen → System* gespeichert sein. Öffne Car Assistant **auf dem Gerät** über diese Adresse, gehe auf *Einstellungen → Benutzer → Benachrichtigungen* und tippe auf *Auf diesem Gerät aktivieren*; der Browser fragt einmal, ob er Mitteilungen zeigen darf - sag ja. Auf einem iPhone oder iPad füge die App zuerst zum Home-Bildschirm hinzu (Safari: *Teilen → Zum Home-Bildschirm*) und öffne sie von dort. *Test senden* zeigt, dass es klappt; die Liste nennt deine Geräte, das Kreuz entfernt eines. Der Schalter *Sofort zustellen (dringend)* ist für ein Handy, das Meldungen verspätet zeigt: Ein ruhendes Handy kann eine normale Meldung zurückhalten und erst viel später zeigen, eine dringende zeigt es gleich. Er ist aus, bis du ihn einschaltest.
 - **Nur innerhalb von Home Assistant** (kein Port gesetzt): Trage den Namen des *Benachrichtigungsdienstes* deines Handys ein - mit der Companion App ist es `mobile_app_` und der Name des Handys, zum Beispiel `mobile_app_mein_handy` - und tippe auf *Test senden*.
 
 ### Schritt 2: wählen, was du hörst
@@ -1126,7 +1130,7 @@ Wohin ein Ziel geht, wenn du *Route starten* drückst - auf der Karte, an einer 
 
 - **Karten und Tankpreise aus dem Internet laden** lädt die Kartenkacheln von OpenStreetMap, den Wechselkurs für einen Betrag in anderer Währung und in Polen den amtlichen Höchstpreis. Karte und Tankseite fragen einmal, solange du nicht geantwortet hast.
 - **Adresse für Ortsnamen** (optional) ist ein Nominatim-kompatibler Server (https), der auch die Straße des Autos liefert; leer heißt nur die Offline-Liste der Städte.
-- **Google-Suche neben den Fahrzeugfeldern anbieten** setzt einen Link zur Websuche neben Felder, die man selten auswendig kennt.
+- **Google-Suche neben den Fahrzeugfeldern anbieten** setzt einen Link zur Websuche in Felder, die man selten auswendig kennt (eine Lupe rechts im Feld).
 
 Die Einstellungen der Spritpreise sind auf der Tanken-Seite, hinter dem Zahnrad.
 

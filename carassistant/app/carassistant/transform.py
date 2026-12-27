@@ -28,6 +28,7 @@ TEXT_FIELDS = (
     "charge_fault",
     "place",
     "street",
+    "driver",
     *connectors.DIAG_CHANNELS,
 )  # stay text
 FIXED = ("vin", "measured_at", "position", "warnings")  # never converted

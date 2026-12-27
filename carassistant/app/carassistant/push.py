@@ -94,12 +94,17 @@ def devices(conn: sqlite3.Connection, user_id: int) -> list[dict]:
 
 def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str = "", vehicle_id: int | None = None) -> int:
     """Send to every device of the person (what is sent was chosen in the notification matrix; ``vehicle_id`` is only kept for the callers).
-    Returns how many accepted it. A device the push service no longer knows is forgotten."""
+    Returns how many accepted it. A device the push service no longer knows is forgotten.
+
+    A person who asked for it gets every message as urgent: without the header the push service of the phone may hold a message back and deliver it
+    much later (Apple's does with a resting iPhone)."""
     from pywebpush import WebPushException, webpush
 
     rows = conn.execute("SELECT id, endpoint, p256dh, auth FROM push_devices WHERE user_id = ?", (user_id,)).fetchall()
     if not rows:
         return 0
+    own = conn.execute("SELECT urgent FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    headers = {"Urgency": "high"} if own and own["urgent"] else {}
     key = _vapid(conn)[0]
     tag = hashlib.sha256(f"{title}|{body}".encode()).hexdigest()[:16]  # the same words replace each other on a device instead of piling up
     payload = json.dumps({"title": title[:120], "body": body[:600], "url": url or config.external_url() or "/", "tag": tag})
@@ -114,6 +119,7 @@ def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str
                 vapid_private_key=key,
                 vapid_claims={"sub": SUBJECT},
                 ttl=86400,
+                headers=dict(headers),  # (a copy: the library writes into it)
                 timeout=10,
             )
             sent += 1

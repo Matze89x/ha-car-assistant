@@ -140,6 +140,34 @@ FONTS_READY = (  # the measuring waits for the REAL font: with the stand-in font
 )
 
 
+# The app as somebody sees it who signed in over the own port. The development mode never asks anybody to sign in, so this one runs WITHOUT it: the port is
+# told to be mapped, and the browser carries the cookie of a session that is written into the demo database (no password is typed anywhere).
+SIGNED_IN_SERVER = "import runpy, carassistant.ha as ha; ha.network_port = lambda: (True, 8321); runpy.run_module('carassistant', run_name='__main__')"
+SIGNED_IN_PAGES = ("/settings/user",)  # the pages that show more to a person who signed in (sign out, the passcode, passkeys, the other people)
+
+
+def _sign_in(db_path: Path) -> str:
+    """A session of the demo administrator, and what only then has rows to show: a second person, a passcode and a passkey."""
+    import sqlite3
+
+    from carassistant import accounts
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        uid = conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()["id"]
+        conn.execute(
+            "INSERT INTO users(username, display_name, is_admin, created_at) SELECT 'second', 'Second', 0, created_at FROM users WHERE id = ?",
+            (uid,),
+        )
+        conn.execute("UPDATE users SET pin_hash = 'not-a-code' WHERE id = ?", (uid,))  # a passcode is set: its row and buttons are drawn
+        conn.execute(
+            "INSERT INTO passkeys(user_id, credential_id, public_key, label, rp_id, created_at) "
+            "VALUES(?, 'demo', x'00', 'Phone', 'car.example.com', '2026-01-02T10:00:00')",
+            (uid,),
+        )
+        return accounts.create_session(conn, uid)
+
+
 def sweep(
     script: str,
     *,
@@ -150,10 +178,12 @@ def sweep(
     theme: str = "",
     accent: str = "",
     home: bool = False,
+    signed_in: bool = False,
 ) -> Iterator[tuple[str, object]]:
     """``(page, answer)`` for every page: ``script`` is run in the page and must return a JSON text (``JSON.stringify(...)``).
     ``theme`` / ``accent`` set the design of the whole installation (``light``, ``custom-dark`` ...), ``""`` is the classic one;
-    ``home`` adds the dashboards of the two demo cars (they are not in the More list) and of a car without data (its first steps), the login page and the error page."""
+    ``home`` adds the dashboards of the two demo cars (they are not in the More list) and of a car without data (its first steps), the login page and the error page;
+    ``signed_in`` adds, last, the pages of a person who signed in over the own port (their address ends in ``#signed-in``)."""
     import check_alignment
     import make_screenshots as ms
     from cdp import Browser
@@ -204,6 +234,7 @@ def sweep(
                         "/vehicles/new",  # the form that adds a car: the three demo cars as tiles, the odometer with its camera
                         f"/settings/user?car={ms.PHEV}",  # the messages of a car with two energies (Settings -> User -> Notifications)
                         f"/v/{ms.DIESEL}/trips",
+                        f"/v/{ms.DIESEL}/trips?tab=counters",  # the counters with their edit forms (two fields to a row in a narrow card)
                         f"/v/{ms.DIESEL}/fuel",
                         f"/v/{ms.DIESEL}/invoices/{ms.INVOICE_OPEN}",
                         f"/v/{ms.DIESEL}/service?invoice={ms.INVOICE_OPEN}",
@@ -224,6 +255,27 @@ def sweep(
                     if open_all:
                         b.run(OPEN_ALL)
                     yield page, json.loads(b.run(script))
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+        if not signed_in:
+            return
+        sys.path.insert(0, str(ROOT / "carassistant" / "app"))
+        token = _sign_in(data / "carassistant.db")
+        env = {k: v for k, v in env.items() if k not in ("CARASSISTANT_DEV", "CARASSISTANT_DEV_NETWORK_PORT")}
+        server = subprocess.Popen([sys.executable, "-c", SIGNED_IN_SERVER], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            ms.wait_for(base + "/healthz")
+            with Browser() as b:
+                b.call("Network.setCookie", name="ca_session", value=token, url=base)
+                for page in SIGNED_IN_PAGES:
+                    b.open(base + page, width, height, 1, settle=0.35)
+                    b.run(FONTS_READY)
+                    if not b.run("!!document.querySelector('form[action$=\\'/logout\\']')"):
+                        raise RuntimeError(f"{page}: the browser of the check is not signed in")
+                    if open_all:
+                        b.run(OPEN_ALL)
+                    yield page + "#signed-in", json.loads(b.run(script))
         finally:
             server.terminate()
             server.wait(timeout=10)

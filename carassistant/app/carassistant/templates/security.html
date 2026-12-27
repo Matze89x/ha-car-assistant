@@ -117,7 +117,7 @@
 {%- if view and view.doors %}{% set n = view.doors|selectattr('open')|list|length %}{{ sh_fact('car-door', _('hb.doors'), _('sec.f.open', n=n) if n else _('sec.f.closed'), 'warn' if n else 'ok') }}{% endif %}
 {%- if view and view.windows %}{% set n = view.windows|selectattr('open')|list|length %}{{ sh_fact('window-closed-variant', _('hb.windows'), _('sec.f.open', n=n) if n else _('sec.f.closed'), 'warn' if n else 'ok') }}{% endif %}
 {%- if ign is not none %}{{ sh_fact('key-variant', _('hb.ignition'), _('cd.on') if ign else _('cd.off'), 'ok' if ign else '') }}{% endif %}
-{%- if hb is not none %}{{ sh_fact('car-brake-parking', _('cd.parking_brake'), _('sec.f.hb_on') if hb else _('sec.f.hb_off'), 'ok' if hb else ('warn' if ign is false else '')) }}{% endif %}
+{%- if hb is not none %}{{ sh_fact('car-brake-parking', _('sec.f.hb'), _('sec.f.hb_on') if hb else _('sec.f.hb_off'), 'ok' if hb else ('warn' if ign is false else '')) }}{% endif %}
 {%- if car_msgs or car_reports %}{{ sh_fact('alert-outline', _('sec.f.msgs'), car_msgs|length if car_msgs else _('sec.f.none'), 'warn' if car_msgs else 'ok') }}{% endif %}</ul>{% endset %}
 {% set alarm_tile %}{% call status_tile('warn', _('cd.alarm_state'), _('sec.alarm_triggered'), alarm_since, car_art, 'shield-car', '', 'sh-rich sh-cockpit') %}{{ car_facts }}{% endcall %}{% endset %}
 {% if has_doors and show_car %}

@@ -85,7 +85,7 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `get_scan_status` | read | the diagnosis: phase, what was asked, what the plugin reports, the newest scans, the last requests |
 | `get_scan_history` | read | the stored scans (time, source, numbers - not the codes) |
 | `discard_scan_request` | write | throw away the open request for a diagnosis (nothing is sent to the car) |
-| `list_trips` | read | trips, paged; with `include_track` a summary of the recorded track (points, distance, duration, speeds, gaps); coordinates only with `include_points` (capped) |
+| `list_trips` | read | trips, paged, with category, notes (`purpose`) and driver, and the categories of the installation (key or own name, and what each is called); with `include_track` a summary of the recorded track (points, distance, duration, speeds, gaps); coordinates only with `include_points` (capped) |
 | `get_plugin_settings` | read | the settings of a plugin; secrets show only `***` |
 | `set_plugin_settings` | write | change settings with the checks of the settings page; never passwords, tokens or keys; no token is made; the service restarts as after the page |
 | `set_plugin_active` | write | switch a plugin or integration on or off |

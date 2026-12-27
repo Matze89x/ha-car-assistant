@@ -2,9 +2,7 @@
 /* the log of a live connection to the diagnostic plug (_diag_session.html): a box of fixed height that runs from the bottom up, so the newest line is always in sight */
 .dg-log.dbg-log { display: flex; flex-direction: column-reverse; max-height: max(16rem, 48vh); overscroll-behavior: contain; }
 .dg-send { margin-top: 10px; }  /* the field with its enter key at the right: the joined field of the app (.jin) */
-.dg-send .jin { height: 48px; }
-.dg-send .jin > input { flex: 1 1 0; min-width: 0; height: 100%; min-height: 0; margin: 0; border: 0; background: none; font-family: "Space Mono", monospace; font-size: 16px; }  /* (16 px: a phone does not zoom in on it) */
-.dg-send .jin > .jin-hex > .jin-open { width: 36px; padding: 0; justify-content: center; }  /* a narrow enter key */
+.dg-send .jin > input { font-family: "Space Mono", monospace; }
 .dg-log .dbg-line { flex: 0 0 auto; grid-template-columns: 62px 18px minmax(0, 1fr); }
 .dg-log .dg-app .dbg-msg { color: var(--fg); font-weight: 700; }
 .dg-log .dg-rx .dbg-msg, .dg-log .dg-info .dbg-msg { color: var(--muted); }
@@ -21,7 +19,6 @@
 #diag-seek button { margin-left: auto; }
 #diag .sh-live, #diag .sh-scan, #diag .dg-term { scroll-margin-top: calc(var(--safe-top) + 12px); }
 .sh.sh-live.st-soon .sh-ring::before { background: linear-gradient(90deg, rgba(var(--soon-rgb), .05), rgba(var(--soon-rgb), .17) 50%, rgba(var(--soon-rgb), .05)); }  /* while the tile is amber (reading, clearing, failed) the inside of the ring is too: darker and warm */
-.dg-send .jin > input, .dg-send .jin > input:focus { border: 0; background: none; box-shadow: none; outline: 0; }  /* the frame of the joined field shows the focus; the input inside it draws none of its own */
 .dg-log .dg-help .dbg-msg { display: block; color: var(--text); line-height: 1.45; white-space: normal; }  /* the help is ONE message: headings, then  command - what it does */
 .dg-help .dg-h { display: block; margin: 14px 0 4px; color: var(--strong); font-weight: 700; }
 .dg-help .dg-p { display: block; margin-top: 2px; color: var(--muted); }

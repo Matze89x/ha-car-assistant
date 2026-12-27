@@ -3,6 +3,13 @@
 data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}" data-t-p_size="{{ _('scp.size') }}" data-t-p_reading="{{ _('scp.reading') }}" data-t-p_checking="{{ _('scp.checking') }}" data-t-p_done="{{ _('scp.done') }}" data-t-p_found="{{ _('regjob.found') }}" data-t-p_cancel="{{ _('scp.cancel') }}" data-t-p_cancelled="{{ _('scp.cancelled') }}" data-t-p_retry="{{ _('scp.retry') }}" data-t-p_interrupted="{{ _('scp.interrupted') }}"
 {%- endmacro %}
 
+{# The words of the photo of the odometer (static/receipt.js) and how this page writes a number (web.fnum: the group sign, and from which size on it stands) - for
+   the buttons of an unsure reading, which show each number with the unit the server shows. ONE definition for both places the photo is taken. #}
+{% macro odo_scan_t() -%}
+{%- set million = fnum(1000000) -%}
+data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}" data-t-pick="{{ _('odo.scan_pick') }}" data-t-converted="{{ _('odo.scan_converted') }}" data-unit="{{ units.dist_unit }}" data-group="{{ million[1:(million|length - 7) // 2 + 1] }}" data-group-from="{{ 1000 if fnum(1000)|length > 4 else 10000 }}"
+{%- endmacro %}
+
 {% macro icon(name, size=18) -%}
   <svg class="ico" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{ icons.get(name, '') }}"/></svg>
 {%- endmacro %}
@@ -12,6 +19,19 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {% macro fig_label(ic, colour, text) -%}<i><span class="mi-ic {{ colour }}">{{ icon(ic) }}</span><span>{{ text }}</span></i>{%- endmacro %}
 {# a field with its symbol in a segment of its own at the right, INSIDE the frame (the look of the Jinja field): {% call date_box() %}{% call date_box() %}<input type="date">{% endcall %}{% endcall %} #}
 {% macro date_box(ic='calendar') -%}<span class="jin pick{{ ' is-time' if ic == 'clock' }}">{{ caller() }}<span class="jin-a" aria-hidden="true">{{ icon(ic) }}</span></span>{%- endmacro %}
+{# THE field with its functions (docs/design.md, 4b): a frame (.fld) around the control the caller writes - an input or a select - with none or more segments INSIDE it:
+   ``before`` at its left, ``acts`` at its right (each made with field_act), ``unit`` a word behind the value. ``cls``: .mono for keys and tokens ...; ``tag``: span inside a label.
+   {% call field_box(acts=[field_act('content-copy', _('btn.copy'), copy=address)]) %}<input readonly data-select value="{{ address }}">{% endcall %} #}
+{% macro field_box(acts=[], before=[], unit='', cls='', tag='div') -%}
+<{{ tag }} class="fld{{ ' ' ~ cls if cls }}">{% for a in before %}{{ a }}{% endfor %}{{ caller() }}{% if unit %}<span class="unit">{{ unit }}</span>{% endif %}{% for a in acts %}{{ a }}{% endfor %}</{{ tag }}>
+{%- endmacro %}
+{# One segment with a function (.fld-act): the symbol ``ic`` and / or a ``word``; ``label`` is its name (tooltip and screen reader). What it does: ``open`` the window of that
+   id, ``copy`` a text (``done``: what the tooltip says then), ``href`` a link (``blank``: in a new window), ``submit`` the form - the handlers are in app.js, nothing to add.
+   ``attrs``: more attributes (data-...), ``cls``: more classes. #}
+{% macro field_act(ic, label, open=none, copy=none, done=none, href=none, blank=false, submit=false, word='', cls='', attrs={}) -%}
+{%- set tag = 'button' if href is none else 'a' -%}
+<{{ tag }}{% if href is none %} type="{{ 'submit' if submit else 'button' }}"{% endif %} class="fld-act{{ ' ' ~ cls if cls }}"{% if href is not none %} href="{{ href }}"{% if blank %} target="_blank" rel="noopener noreferrer"{% endif %}{% endif %}{% if open %} data-open="{{ open }}" aria-haspopup="dialog"{% endif %}{% if copy is not none %} data-copy="{{ copy }}" data-done="{{ done or _('btn.copied') }}"{% endif %}{{ attrs|xmlattr }} aria-label="{{ label }}" title="{{ label }}">{% if ic %}{{ icon(ic, 18) }}{% endif %}{% if word %}<span>{{ word }}</span>{% endif %}</{{ tag }}>
+{%- endmacro %}
 {% macro route_btn(url) -%}
 <a class="button small route-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('map-marker-radius', 16) }}<span>{{ _('nav.start') }}</span></a>
 {%- endmacro %}
@@ -329,14 +349,14 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {# The odometer is edited in place. The box to type the number (one box: the number as big digits, a photo button inside it, an enter strip) shows the
    LAST reading as its placeholder - something to go by, nothing to delete. Nothing is saved before the enter; a number that does not fit asks first. #}
 {% macro odo_form(hidden=false) -%}
-<form class="odo-entry"{{ ' hidden' if hidden }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-scanjob="{{ base }}/v/{{ v.slug }}/odometer/scan/job" {{ scan_prog_t() }} data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
+<form class="odo-entry"{{ ' hidden' if hidden }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-scanjob="{{ base }}/v/{{ v.slug }}/odometer/scan/job" {{ scan_prog_t() }} {{ odo_scan_t() }}{% endif %}>
   <div class="odo-box">
     <input type="text" name="odometer" inputmode="numeric" pattern="[0-9\s.,']*" maxlength="9" autocomplete="off" placeholder="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
     {% if odo_scan_on %}<span class="odo-pick"><button type="button" class="odo-cam" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 20) }}</button><input type="file" accept="image/*" data-scan-file hidden></span>{% endif %}
     <button class="odo-go" aria-label="{{ _('btn.save') }}" title="{{ _('btn.save') }}">{{ icon('enter', 18) }}</button>
   </div>
   {% if odo_scan_on %}<div class="upd-prog scan-prog" data-scan-prog hidden></div>{% endif %}
-  <p class="hint scan-note" data-scan-note hidden></p>
+  <p class="hint scan-note" data-scan-note role="status" hidden></p>
   {% if odometer is not none %}<a class="odo-all" href="{{ base }}/v/{{ v.slug }}/odometer">{{ icon('list', 16) }}<span>{{ _('odo.history_link') }}</span></a>{% endif %}
 </form>
 {%- endmacro %}

@@ -56,6 +56,9 @@
       <button type="button" id="push-on" class="primary small" {{ 'disabled' if not ext_set }}>{{ icon('bell', 16) }}<span>{{ _('push.enable') }}</span></button>
     </div>
   </div>
+  <form method="post" action="{{ base }}/settings/notifications/urgent" data-live="1" class="push-urgent">
+    {{ switch_row('urgent', _('notify.urgent'), push_urgent, hint=_('notify.urgent_hint')) }}
+  </form>
   <script src="{{ base }}/static/push.js?v={{ asset_v }}" defer></script>
   {% else %}
   <form method="post" action="{{ base }}/settings/notifications" class="grid" data-live="1">

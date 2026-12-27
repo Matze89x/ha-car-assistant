@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, form_bar, del_form, switch_row with context %}
+{% from "_macros.html" import icon, page_head, form_bar, del_form, switch_row, field_box, field_act with context %}
 {% from "_addon_fields.html" import addon_fields, conv_box with context %}
 {% from "_addon_files.html" import file_rows with context %}
 {# With tabs (settings_tabs) everything that is not a setting belongs to the first tab: the other tabs show their settings only. #}
@@ -74,7 +74,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.tok_hint' if tok_new else 'addon.tok_hint_keep') }}</p>
   <div class="tok-cols">
     {% if tok_show %}<div class="tok-col">
-      {% if kept_token %}<div class="fld mono"><input readonly data-select value="{{ kept_token }}" aria-label="{{ _('addon.tok_title') }}"><button type="button" class="fld-act" data-copy="{{ kept_token }}" data-done="{{ _('mcp.copied') }}" aria-label="{{ _('mcp.copy') }}" title="{{ _('mcp.copy') }}">{{ icon('content-copy', 18) }}</button></div>
+      {% if kept_token %}{% call field_box(acts=[field_act('content-copy', _('mcp.copy'), copy=kept_token, done=_('mcp.copied'))], cls='mono') %}<input readonly data-select value="{{ kept_token }}" aria-label="{{ _('addon.tok_title') }}">{% endcall %}
       {% else %}<p class="tok-fp">{{ _('addon.token_show_none') }} <code>•••• {{ token_fp }}</code></p>{% endif %}
     </div>{% endif %}
     {% if tok_new %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/token" data-confirm="{{ _('addon.confirm_token') }}" class="tok-col tok-new"><button type="submit">{{ icon('refresh', 16) }} {{ _('addon.new_token') }}</button></form>{% endif %}

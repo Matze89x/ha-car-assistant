@@ -17,7 +17,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import config, energy, events, ha, i18n, push, repeat, scans, shorttrips, status, summary, units
+from . import config, energy, events, ha, i18n, push, regional, repeat, scans, shorttrips, status, summary, units
 
 log = logging.getLogger(__name__)
 REPEAT_DAYS = 3
@@ -434,6 +434,19 @@ def save_service(conn: sqlite3.Connection, user_id: int, service: str) -> None:
     )
 
 
+def save_urgent(conn: sqlite3.Connection, user_id: int, urgent: bool) -> None:
+    """Whether this person's messages go out as urgent (web push). A person without a line yet keeps what the page shows as on (``DEFAULT_EVENTS``)."""
+    conn.execute(
+        "INSERT INTO user_notify(user_id, service, events, urgent) VALUES(?, '', ?, ?) ON CONFLICT(user_id) DO UPDATE SET urgent = excluded.urgent",
+        (user_id, json.dumps(DEFAULT_EVENTS), int(urgent)),
+    )
+
+
+def is_urgent(conn: sqlite3.Connection, user_id: int) -> bool:
+    row = conn.execute("SELECT urgent FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    return bool(row and row["urgent"])
+
+
 def send(conn: sqlite3.Connection, title: str, message: str, service: str, url: str = "") -> tuple[bool, str]:
     if not service:
         return False, "no notify service configured"
@@ -602,7 +615,7 @@ def _lines_for(
         trip_ids: list[int] = []
         since = (now - timedelta(days=1)).date().isoformat()
         for trip in conn.execute(
-            "SELECT id, distance_km, end_place FROM trips WHERE vehicle_id = ? AND date >= ? AND source != 'manual' ORDER BY id DESC LIMIT 3",
+            "SELECT id, distance_km, end_place, end_time FROM trips WHERE vehicle_id = ? AND date >= ? AND source != 'manual' ORDER BY id DESC LIMIT 3",
             (vid, since),
         ):
             key = f"{user_key}:trip:{vid}:{trip['id']}"
@@ -611,9 +624,12 @@ def _lines_for(
                 trip_ids.append(trip["id"])
                 distance = trip["distance_km"]
                 driven, place = units.of().dist_str(distance) if distance else "-", _readable_place(trip["end_place"])
-                line = t("notify.trip_end", d=driven, place=place)
+                # when the drive ended: a phone may show a message long after it was sent, and two equal drives must not read the same
+                at = regional.ftime(trip["end_time"])
+                key_of = "notify.trip_end_at" if at else "notify.trip_end"
+                line = t(key_of, at=at, d=driven, place=place).rstrip()
                 if place:  # Home Assistant gets the wording without the place while the position is off there
-                    line = mqtt_ha.Placed(line, t("notify.trip_end", d=driven, place="").rstrip())
+                    line = mqtt_ha.Placed(line, t(key_of, at=at, d=driven, place="").rstrip())
                 lines.append(line)
         if trip_ids:  # one trip: its own page; several: the list
             pages.add(f"/trips/{trip_ids[0]}" if len(trip_ids) == 1 else PAGE_OF["trip_end"])

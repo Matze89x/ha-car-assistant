@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link, field_box, field_act with context %}
 <div class="sys-cols">
 <div class="sys-col">
 {% include "_account.html" %}
@@ -43,9 +43,7 @@
     <div class="wa-list">
       {% for car in vehicle_rows if not car.archived and car.slug %}
       <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
-        <div class="fld"><input readonly data-select value="{{ ext }}/app/{{ car.slug }}" aria-label="{{ car.name }}">
-          <button type="button" class="fld-act" data-copy="{{ ext }}/app/{{ car.slug }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button>
-          <a class="fld-act" href="{{ ext }}/app/{{ car.slug }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('open-in-new', 18) }}</a></div></div>{% endfor %}
+        {% set url = ext ~ '/app/' ~ car.slug %}{% call field_box(acts=[field_act('content-copy', _('btn.copy'), copy=url), field_act('open-in-new', _('addon.open'), href=url, blank=true)]) %}<input readonly data-select value="{{ url }}" aria-label="{{ car.name }}">{% endcall %}</div>{% endfor %}
     </div>{% endif %}
   </div>
 </section>

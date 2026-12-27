@@ -9,9 +9,18 @@
   // the first seconds - is shown. A page without it (an old one) takes the first answer for the start.
   var last = document.body.getAttribute("data-live-v") || null, busy = false;
 
+  // An open odometer box that holds something - a typed or read number, the words of a photo with their buttons, the bar of a reading - is not drawn anew under it.
+  // An open box with nothing in it does not stop the page from following the car.
+  function entering() {
+    return Array.prototype.some.call(document.querySelectorAll(".odo-flip.open .odo-entry, .odo-edit .odo-entry:not([hidden])"), function (form) {
+      var field = form.querySelector("input[name=odometer]");
+      return !!((field && field.value) || form.querySelector("[data-scan-note]:not([hidden]), [data-scan-prog]:not([hidden])"));
+    });
+  }
+
   function idle() {
     var a = document.activeElement;
-    return !document.hidden && !document.querySelector("dialog[open]") && !(a && /^(input|textarea|select)$/i.test(a.tagName)) && !document.querySelector("#wgrid.editing, #wgrid .dragging");
+    return !document.hidden && !document.querySelector("dialog[open]") && !(a && /^(input|textarea|select)$/i.test(a.tagName)) && !document.querySelector("#wgrid.editing, #wgrid .dragging") && !entering();
   }
 
   // Walk both trees together and replace only the smallest parts that differ (the widget grid keeps its element and its handlers).

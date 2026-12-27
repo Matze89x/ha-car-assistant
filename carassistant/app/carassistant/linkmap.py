@@ -42,6 +42,7 @@ AREA_OF_KEY = {
     "car.diag.state": "security", "car.diag.adapter": "security", "car.diag.address": "security", "car.diag.firmware": "security", "car.diag.protocol": "security", "car.diag.error": "security",
     "place": "location",
     "street": "location",
+    "driver": "trips",
     "service_due_days": "service", "service_due_km": "service", "oil_change_due_days": "service", "oil_change_due_km": "service",
     "oil_level_pct": "service", "washer_low": "service", "coolant_low": "service", "brake_fluid_low": "service", "brake_pad_warning": "service", "additive_level_pct": "service", "oil_warning": "service", "adblue_level_pct": "service", "adblue_range_km": "service",
     "dpf_soot_g": "service", "dpf_regen_km_since": "service", "dpf_regen_h_since": "service", "dpf_regen_aborted": "service", "oil_ash_g": "service",

@@ -24,7 +24,7 @@ Dieselbe Seite für ein Elektroauto: Laden, Akku und Reichweite statt Tank.
 
 ## Schnell eintragen: der Kilometerstand per Foto
 
-Tippe auf den Kilometerstand im Dashboard: Er dreht sich zu einem Eingabefeld um. Zahl tippen oder auf die Kamera tippen und den unteren Teil des Tachos fotografieren - der Server liest die Zahl (Tageszähler und Skalenzahlen werden ignoriert), zeigt sie zum Prüfen und speichert erst mit dem Pfeil. Kein Plugin nötig.
+Tippe auf den Kilometerstand im Dashboard: Er dreht sich zu einem Eingabefeld um. Zahl tippen oder auf die Kamera tippen und den Kilometerstand fotografieren - gerade und nah. Der Server liest die Zahl und zeigt sie zum Prüfen (ist er nicht sicher, erscheinen die wahrscheinlichen Zahlen als Knöpfe zum Antippen) und speichert erst mit dem Pfeil. Kein Plugin nötig.
 
 ![Der umgedrehte Kilometerstand, ein Foto vom Tacho wurde gelesen](screenshots/de/odometer-photo.png)
 

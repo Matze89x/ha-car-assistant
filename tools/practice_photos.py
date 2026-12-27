@@ -1,6 +1,7 @@
 """A practice set of made-up photos with their right answers, to practise (and measure) the reading of an odometer and a fuel receipt.
 
-Nothing here is real: invented instrument clusters (analog with two dials, a window in the dial, a digital panel, a light one, miles) and invented
+Nothing here is real: invented instrument clusters (analog with two dials, a window in the dial, a digital panel, a light one, miles), odometer
+displays (seven-segment digits drawn as polygons, the unit above, below or left out, a range or trip line beside them, a dial around them) and invented
 receipts (German, English, French, Polish; with a second product, with gas, a narrow till roll), each drawn with its right answer. ``degrade`` makes them
 as bad as a phone can: blurred, dim, crooked, small, over-compressed. ``tools/ocr_bench.py`` reads every one of them with the real text recognition and
 says how many it got right - the number to look at before and after a change of the reading.
@@ -109,6 +110,136 @@ def cluster(style: str, km: int = 86_020, trip: float = 24.5, unit: str = "km", 
     return dp._photo(img, angle=1.2 + (seed % 3) * 0.4, seed=seed, blur=0.9)
 
 
+# ------------------------------------------------------------------ digits drawn segment by segment, and what stands around an odometer
+
+SEGMENTS = {  # which of the seven bars a digit lights: a (top), b, c (right), d (bottom), e, f (left), g (middle)
+    "0": "abcdef",
+    "1": "bc",
+    "2": "abdeg",
+    "3": "abcdg",
+    "4": "bcfg",
+    "5": "acdfg",
+    "6": "acdefg",
+    "7": "abc",
+    "8": "abcdefg",
+    "9": "abcdfg",
+}
+
+
+def seven_segments(d: ImageDraw.ImageDraw, x: float, y: float, text: str, height: float, ink) -> float:
+    """``text`` (digits, "." and blanks) as a segment display draws it: every bar a pointed polygon, no font - the digits are not connected shapes, which
+    is what makes them hard for a text recognition. ``x, y``: the upper left corner. Returns where the next character would start."""
+    wide, bar = height * 0.52, height * 0.13
+    half = bar / 2
+
+    def across(cx0: float, cx1: float, cy: float) -> None:
+        cx0, cx1 = cx0 + half * 0.35, cx1 - half * 0.35
+        d.polygon(
+            [(cx0, cy), (cx0 + half, cy - half), (cx1 - half, cy - half), (cx1, cy), (cx1 - half, cy + half), (cx0 + half, cy + half)],
+            fill=ink,
+        )
+
+    def down(cx: float, cy0: float, cy1: float) -> None:
+        cy0, cy1 = cy0 + half * 0.35, cy1 - half * 0.35
+        d.polygon(
+            [(cx, cy0), (cx + half, cy0 + half), (cx + half, cy1 - half), (cx, cy1), (cx - half, cy1 - half), (cx - half, cy0 + half)],
+            fill=ink,
+        )
+
+    for char in text:
+        if char == ".":
+            d.rectangle((x - bar * 0.3, y + height - bar, x + bar * 0.7, y + height), fill=ink)
+            x += bar * 1.8
+            continue
+        if char == " ":
+            x += wide * 0.6
+            continue
+        left, right, top, middle, bottom = x + half, x + wide - half, y + half, y + height / 2, y + height - half
+        for name in SEGMENTS[char]:
+            if name in "agd":
+                across(left, right, {"a": top, "g": middle, "d": bottom}[name])
+            else:
+                down(right if name in "bc" else left, top if name in "bf" else middle, middle if name in "bf" else bottom)
+        x += wide + bar * 1.5
+    return x
+
+
+def segments_width(text: str, height: float) -> float:
+    """How wide ``seven_segments`` draws the text."""
+    wide, bar = height * 0.52, height * 0.13
+    return sum(bar * 1.8 if c == "." else wide * 0.6 if c == " " else wide + bar * 1.5 for c in text) - bar * 1.5
+
+
+def display(
+    km: int = 86_020,
+    *,
+    segments: bool = True,
+    unit: str = "below",
+    word: str = "km",
+    line: str = "",
+    light: bool = False,
+    dial: bool = False,
+    seed: int = 3,
+) -> bytes:
+    """An odometer display and what a photo shows around it. ``segments``: digits drawn as seven bars (else printed); ``unit``: ``word`` ("km", "mi")
+    "above", "below", to the "right" of the number or "none"; ``line``: a second line above the number (a range, a trip counter), "" for none; ``light``: dark digits on a light display; ``dial``: the
+    scale of a speedometer around it."""
+    w, h = 1400, 900
+    ground, ink, dim = ((188, 196, 180), (22, 26, 22), (70, 78, 70)) if light else ((12, 13, 16), (255, 186, 60), (170, 174, 182))
+    img = Image.new("RGB", (w, h), (10, 11, 14))
+    d = ImageDraw.Draw(img)
+    if dial:
+        _dial(d, 700, 470, 420, 260, 14, (228, 230, 235), dp.font(36))
+    box = (420, 420, 980, 700) if dial else (260, 260, 1140, 700)
+    d.rounded_rectangle(box, radius=24, fill=ground, outline=(90, 94, 100), width=3)
+    height = 92 if dial else 130
+    text = f"{km:06d}"
+    middle = (box[1] + box[3]) / 2 + (18 if line else 0)
+    if segments:
+        seven_segments(d, 700 - segments_width(text, height) / 2, middle - height / 2, text, height, ink)
+    else:
+        d.text((700, middle), str(km), fill=ink, font=dp.font(int(height * 1.15), True), anchor="mm")
+    if unit == "right":
+        end = 700 + (segments_width(text, height) if segments else d.textlength(str(km), font=dp.font(int(height * 1.15), True))) / 2
+        d.text((end + 22, middle + height / 2), word, fill=ink, font=dp.font(int(height * 0.5)), anchor="ls")  # (units are set in a plain face)
+    elif unit != "none":
+        d.text(
+            (700 + 130, middle + (height / 2 + 36) * (1 if unit == "below" else -1)), word, fill=ink, font=dp.font(44, True), anchor="mm"
+        )
+    if line:
+        d.text((700, box[1] + 36), line, fill=dim, font=dp.font(34, True), anchor="mm")
+    return dp._photo(img, angle=0.8 + (seed % 3) * 0.5, seed=seed, blur=0.9)
+
+
+def table(text: str) -> str:
+    """What Tesseract answers when it is asked where the words stand (TSV), for a faked reading: the words of ``text`` set out line by line, 40 high."""
+    rows = []
+    for number, line in enumerate(text.split("\n")):
+        left = 600
+        for word in line.split():
+            width = 24 * len(word)
+            rows.append(f"5\t1\t1\t1\t{number + 1}\t1\t{left}\t{400 + 60 * number}\t{width}\t40\t90\t{word}")
+            left += width + 16
+    return "\n".join(rows)
+
+
+def display_cases() -> list[Case]:
+    """Displays with and without their unit, with a second line or a dial around them, and seven-segment digits."""
+    spec: list[tuple[str, int, dict]] = [
+        ("segments-dial", 86_020, {"unit": "none", "dial": True}),
+        ("segments-trip", 143_852, {"unit": "below", "line": "TRIP A 318.4 km"}),
+        ("segments-light", 97_364, {"unit": "below", "light": True}),
+        ("segments-small", 2_385, {"unit": "none"}),
+        ("unit-above", 62_975, {"segments": False, "unit": "above", "line": "RANGE 450 km"}),
+        ("no-unit", 118_206, {"segments": False, "unit": "none", "line": "RANGE 520 km"}),
+        ("unit-below", 74_519, {"segments": False, "unit": "below", "dial": True}),
+    ]
+    return [
+        Case(f"display/{name}-{km}", "odometer", display(km, seed=i + 1, **how), {"value": km}, last=km - 640, tags=["display"])
+        for i, (name, km, how) in enumerate(spec)
+    ]
+
+
 def cluster_cases() -> list[Case]:
     cases = []
     spec = [
@@ -131,7 +262,7 @@ def cluster_cases() -> list[Case]:
                 f"cluster/{style}-{km}-{unit}-{fmt}",
                 "odometer",
                 cluster(style, km, 24.5, unit, fmt, seed=i + 1),
-                {"value": km},
+                {"value": km, "unit": unit},  # (a car in miles: the app is set to miles when it is read)
                 last=km - 640,
                 tags=[style, unit],
             )
@@ -280,7 +411,7 @@ def degrade(data: bytes, kind: str) -> bytes:
 
 
 def all_cases() -> list[Case]:
-    return cluster_cases() + receipt_cases()
+    return cluster_cases() + display_cases() + receipt_cases()
 
 
 if __name__ == "__main__":

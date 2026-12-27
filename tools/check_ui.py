@@ -23,6 +23,13 @@
 * **the explanation above a list of rows is the info tile on the grid of those rows** (its symbol centred over their chips, its text where their titles begin - never a bare line
   of text with a symbol; the list groups of the first steps on Home count, too: the page of a car without data is part of the crawl),
 * **a line never sits on the label of a field** (a label stands at least 8 px under the line above it),
+* **a line never touches a field, a button or a switch** (8 px above and under, measured by where they stand, not by who is whose neighbour in the page; a row with a line above AND
+  below counts, hidden fields in between change nothing) - the lines and the form bars of every dialog are measured in the opened dialog, and the user page is drawn once more
+  for a person who signed in over the port (sign out, passcode, passkeys, the other people),
+* **every field with a segment looks like the date field** (the button, symbol or unit inside its frame: width, height, background, line, size of the symbol; the value never
+  runs under it - docs/design.md, 4b),
+* **an explanation or a tab bar never sticks to what follows it** (8 px, whatever wraps the field), **a date or time is not covered by the button of its field**, and the one-line
+  rule holds in list groups, record cards and dialogs too,
 * **no block reaches out of the screen** (not even where a wrapper clips it, so that the page itself does not scroll),
 * **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
 * **a switch is the last thing at the right end of its row** (like the settings of an iPhone; never on the left),
@@ -263,7 +270,7 @@ MEASURE = r"""
 
   /* the blocks of a flow (the column of a page, a section, a stack): two blocks one under the other stand EXACTLY --sp-win apart - the page header, the tab bar and the notice tile are blocks, too.
      A section label has its own distance (--sp-label-top, measured below): a group that opens with its label is skipped here. */
-  var BLOCK = '.page-head, .notice-slot, .seg-tabs, .card, .stn-card, .rec, .tile, .mgroup-wrap, .tp-sec, .rec-grid, .pk-grid, .cards, .rp-bar, .rp-hero, .status-banner, .about-wrap, .vd, .tire-wrap, .za-grid, .eq-panel';
+  var BLOCK = '.page-head, .notice-slot, .seg-tabs, .card, .stn-card, .rec, .tile, .mgroup-wrap, .tp-sec, .rec-grid, .pk-grid, .cards, .rp-bar, .rp-hero, .status-banner, .about-wrap, .vd, .tire-wrap, .za-grid, .eq-panel, .vrestore, .vform';
   var ident = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.'); };
   /* what a person SEES under a block: its first box. A wrapper of cards (a grid) has no box of its own; the card in it carries a margin of its own that does NOT merge with the
      one above (it does in the flow of a page, it does not in a grid or a flex box), so the distance a person sees is the wrapper's plus that margin. A heading first = no box to measure. */
@@ -276,7 +283,7 @@ MEASURE = r"""
     }
     return null;
   };
-  document.querySelectorAll('main, main .tp-sec, main .vd, main .sys-col, main .cards, main .guide-stack').forEach(function (flow) {
+  document.querySelectorAll('main, main .tp-sec, main .vd, main .vform, main .sys-col, main .cards, main .guide-stack').forEach(function (flow) {
     if (!vis(flow) || flow.closest('[hidden], dialog')) { return; }
     var kids = Array.prototype.filter.call(flow.children, inflow);
     for (var i = 1; i < kids.length; i++) {
@@ -368,7 +375,7 @@ MEASURE = r"""
   document.querySelectorAll('.sub-card *').forEach(function (e) {
     if (!vis(e) || e.closest('dialog')) { return; }
     var cs = getComputedStyle(e), top = parseFloat(cs.borderTopWidth) > 0, bottom = parseFloat(cs.borderBottomWidth) > 0, sides = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
-    if (sides > 0 || (top && bottom) || !(top || bottom)) { return; }  /* a box has four sides, a line has one */
+    if (sides > 0 || !(top || bottom)) { return; }  /* a box has four sides, a line has none at its sides (a row may have one above AND one below) */
     var lab = ((e.closest('.sub-card').querySelector('.sub-h') || e).textContent || '').trim().slice(0, 24), what = e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"';
     var p = e.previousElementSibling; while (p && !vis(p)) { p = p.previousElementSibling; }
     var n = e.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; }
@@ -392,13 +399,34 @@ MEASURE = r"""
     var above = top - row.getBoundingClientRect().top, below = next.getBoundingClientRect().top - bottom;
     if (isFinite(top) && Math.abs(below - above) > 5) { out.push('a row of a list has ' + Math.round(above) + ' px above its text and ' + Math.round(below) + ' px below: "' + name(row) + '"'); }
   });
-  /* an explanation and the label of the field under it never stick together */
-  document.querySelectorAll('.card .hint, .sub-card .hint').forEach(function (h) {
-    var n = h.nextElementSibling; if (!vis(h) || !n) { return; }
-    var label = n.matches('label') ? n : n.matches('form') ? n.querySelector(':scope > label:not(.sw-row):not(.check)') : null;
-    if (!label || !vis(label) || label.matches('.sw-row, .check') || (label.previousElementSibling && vis(label.previousElementSibling) && label !== n)) { return; }  /* (a row of a list brings its own line and air) */
-    var air = label.getBoundingClientRect().top - h.getBoundingClientRect().bottom;
-    if (air < 10) { out.push('a field label sticks to the explanation above it (' + Math.round(air) + ' px): "' + name(label) + '"'); }
+  /* an explanation or a tab bar never sticks to what follows it: the field, its label, a list of facts, a button - whatever wraps it (a form, a grid, a panel of the tabs). Measured to the
+     first thing a person sees under it; a line between them is its own separation (measured by the rules of the lines). */
+  var seenTop = function (n) {
+    var tops = [], w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), t;
+    while ((t = w.nextNode())) { if (t.textContent.trim() && vis(t.parentElement) && !t.parentElement.closest('option, .sr, .sr-only')) { var rg = document.createRange(); rg.selectNodeContents(t); var q = rg.getClientRects()[0]; if (q && q.width > 1) { tops.push(q.top); } } }
+    var things = 'input:not([type=hidden]), select, textarea, button, a.button, .fld, .badge';
+    Array.prototype.forEach.call((n.matches(things) ? [n] : []).concat(Array.prototype.slice.call(n.querySelectorAll(things))), function (c) { if (vis(c) && parseFloat(getComputedStyle(c).opacity) > 0.1) { tops.push(c.getBoundingClientRect().top); } });
+    return tops.length ? Math.min.apply(null, tops) : null;
+  };
+  document.querySelectorAll('.card .hint, .sub-card .hint, .card .seg-tabs, .sub-card .seg-tabs').forEach(function (h) {
+    if (!vis(h) || h.closest('dialog, [hidden]')) { return; }
+    var win = h.closest('.sub-card, .card'), cur = h, n = null;
+    while (cur && cur !== win && !n) { n = cur.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; } cur = cur.parentElement; }  /* (a hidden field in between is nothing to see) */
+    if (!n || n.matches('.sw-row, .check') || parseFloat(getComputedStyle(n).borderTopWidth) > 0) { return; }
+    var top = seenTop(n), hr = h.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    if (top === null || top < hr.top + hr.height / 2 || nr.left > hr.right - 10 || hr.left > nr.right - 10) { return; }  /* side by side */
+    var air = top - hr.bottom;
+    if (air < 8) { out.push((h.matches('.seg-tabs') ? 'a tab bar' : 'an explanation') + ' and what follows stick together (' + Math.round(air) + ' px): "' + name(n) + '"'); }
+  });
+
+  /* a date or a time is read whole: beside the button of its field there is room for it */
+  var canvas = document.createElement('canvas').getContext('2d');
+  document.querySelectorAll('.jin.pick > input[type=date], .jin.pick > input[type=time]').forEach(function (i) {
+    var icon = i.parentElement.querySelector(':scope > .jin-a');
+    if (!vis(i) || !icon || i.closest('dialog')) { return; }
+    var cs = getComputedStyle(i); canvas.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    var need = canvas.measureText(i.type === 'date' ? '00.00.0000' : '00:00').width, free = icon.getBoundingClientRect().left - i.getBoundingClientRect().left - parseFloat(cs.paddingLeft);
+    if (need > free + 2) { out.push('a ' + i.type + ' field is too narrow, its value runs under its button (' + Math.round(free) + ' of ' + Math.round(need) + ' px): "' + i.name + '"'); }
   });
 
   /* above the first thing of a window stands only its padding (owner's order): a paragraph's own air once left a wide hole at the top */
@@ -412,52 +440,72 @@ MEASURE = r"""
     if (air > 4) { out.push('a window starts ' + Math.round(air) + ' px below its own padding: "' + name(first) + '" (' + String(win.className).slice(0, 40) + ' / ' + first.tagName + '.' + String(first.className).slice(0, 40) + ')'); }
   });
 
-  /* a button never sits on a line (owner's order): between the foot of a button and the line under it stands air - the test button of the soft tap touched the line of the next switch */
-  document.querySelectorAll('.card button, .card a.button, .card a.ghost-btn').forEach(function (b) {
-    if (!vis(b) || b.closest('dialog, .seg-tabs, table, .facts') || b.matches('.fld-act, .icon-btn')) { return; }
-    var win = b.closest('.sub-card, .card'), r = b.getBoundingClientRect();
-    win.querySelectorAll('*').forEach(function (e) {
-      if (e === b || e.contains(b) || b.contains(e) || !vis(e)) { return; }
-      var cs = getComputedStyle(e);
-      if (parseFloat(cs.borderTopWidth) <= 0 || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0) { return; }
-      var l = e.getBoundingClientRect(), air = l.top - r.bottom;
-      if (l.width > r.width && air > -1 && air < 8 && l.left < r.right && l.right > r.left) { out.push('a button sits on the line under it (' + Math.round(air) + ' px): "' + name(b) + '" (' + String(b.parentElement.className).slice(0, 50) + ' / ' + e.tagName + '.' + String(e.className).slice(0, 40) + ')'); }
+  /* a line never touches a thing you fill in or tap (docs/design.md, 4b / 4c): a field, a button or a switch stands at least 8 px from every hairline above and under it -
+     a line hard against the edge of a select looks like a rendering bug. Measured by GEOMETRY, window by window, never by who stands next to whom in the page: hidden
+     fields, a form or a wrapper in between change nothing, and a row with a line above AND below (every switch row) is two lines. The dialogs are opened for it (below). */
+  var WINDOWS_OF_LINES = '.card, .sub-card, details.eq, .tp-add, .stn-card, .rec';
+  var outermost = function (e) { var w = e.closest(WINDOWS_OF_LINES), up; while (w && (up = w.parentElement.closest(WINDOWS_OF_LINES))) { w = up; } return w; };
+  var THINGS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea, .fld, button, a.button, a.ghost-btn, .switch';
+  function clipped(e, r) {  /* scrolled out of a list, or cut by a closed box: nobody sees it */
+    for (var a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      var cs = getComputedStyle(a); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') { continue; }
+      var q = a.getBoundingClientRect(); if (r.top < q.top - 1 || r.bottom > q.bottom + 1) { return true; }
+    }
+    return false;
+  }
+  function lineAir(dlg, where2) {
+    var winOf = function (e) { return dlg || (e.closest('dialog') ? null : outermost(e)); };
+    var lines = [];
+    (dlg || document.body).querySelectorAll('*').forEach(function (e) {
+      var win = winOf(e);
+      if (!win || e === win || !vis(e) || e.matches('hr, input, select, textarea, table, table *, .seg-tabs, .seg-tabs *')) { return; }
+      var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || r.width < 60) { return; }
+      var t = parseFloat(cs.borderTopWidth), b = parseFloat(cs.borderBottomWidth);
+      if (t > 0 && cs.borderTopStyle !== 'none') { lines.push({e: e, win: win, top: r.top, bottom: r.top + t, l: r.left, r: r.right}); }
+      if (b > 0 && cs.borderBottomStyle !== 'none') { lines.push({e: e, win: win, top: r.bottom - b, bottom: r.bottom, l: r.left, r: r.right}); }
     });
-  });
-
-  /* a line never touches a field (docs/design.md, 4b): the line that begins a row (a switch row, a flat row) stands at least --sp-field - 6 px under the field above it; a hairline hard against the edge of a select looks like a rendering bug */
-  document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
-    if (!vis(e) || e.closest('dialog')) { return; }
-    var cs = getComputedStyle(e);
-    if (!(parseFloat(cs.borderTopWidth) > 0) || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0) { return; }  /* a line has one side */
-    var p = e.previousElementSibling; while (p && !vis(p)) { p = p.previousElementSibling; }
-    if (!p) { return; }
-    var cts = p.matches('input:not([type=hidden]), select, textarea, .fld') ? [p] : Array.prototype.slice.call(p.querySelectorAll('input:not([type=hidden]), select, textarea, .fld')).filter(vis);
-    if (!cts.length) { return; }
-    var bottom = Math.max.apply(null, cts.map(function (x) { return x.getBoundingClientRect().bottom; })), gap = e.getBoundingClientRect().top - bottom;
-    if (gap < 8) { out.push('a line touches the field above it (' + Math.round(gap) + ' px): ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"'); }
-  });
+    var told = {};
+    (dlg || document.body).querySelectorAll(THINGS).forEach(function (c) {
+      var win = winOf(c), cs = getComputedStyle(c), r = c.getBoundingClientRect();
+      if (!win || !vis(c) || parseFloat(cs.opacity) < 0.1 || c.matches('.fld-act') || (c.matches('input, select') && c.closest('.fld, .switch')) || clipped(c, r)) { return; }
+      var field = c.matches('input, select, textarea, .fld'), kind = field ? 'field' : c.matches('.switch') ? 'switch' : 'button';
+      lines.forEach(function (ln) {
+        if (ln.win !== win || ln.e === c || Math.min(r.right, ln.r) - Math.max(r.left, ln.l) < 8) { return; }
+        if (!field && ln.r - ln.l <= r.width + 2) { return; }  /* a button that is the row itself (a row of a menu): the line is its edge */
+        var mid = (r.top + r.bottom) / 2, above = mid < ln.top, gap = above ? ln.top - r.bottom : mid > ln.bottom ? r.top - ln.bottom : null;
+        if (gap === null || gap <= -6 || gap >= 7.5) { return; }
+        var row = ln.e.tagName.toLowerCase() + '.' + String(ln.e.className).split(' ').filter(Boolean).slice(0, 2).join('.');
+        var text = (field ? 'a line touches the field ' + (above ? 'above' : 'under') + ' it' : 'a ' + kind + ' sits on the line ' + (above ? 'under' : 'above') + ' it')
+          + ' (' + Math.round(gap) + ' px' + where2 + '): ' + row + ' "' + (name(c) || c.getAttribute('name') || c.className) + '"';
+        var once = kind + above + row;  /* (the same row of a long list is told once) */
+        if (!told[once]) { told[once] = 1; out.push(text); }
+      });
+    });
+  }
+  lineAir(null, '');
 
   /* a line never sits on the label of a field (docs/design.md, 4b): the label of a field stands at least 8 px (--sp-field - 6) under the line above it - the line under a switch row,
      the line that begins a row - or it reads as glued to it */
-  (function () {
-    var lines = [];
-    document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
-      if (!vis(e) || e.closest('dialog')) { return; }
+  function labelOnLine(dlg) {
+    var lines = [], inside = function (sel) { return (dlg || document).querySelectorAll(dlg ? sel : WINDOWS_OF_LINES.split(', ').map(function (w) { return w + ' ' + sel; }).join(', ')); };
+    inside('*').forEach(function (e) {
+      if (!vis(e) || (!dlg && e.closest('dialog'))) { return; }
       var cs = getComputedStyle(e), r = e.getBoundingClientRect();
       if (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }
       if (parseFloat(cs.borderBottomWidth) > 0) { lines.push([r.bottom, r.left, r.right]); }
       if (parseFloat(cs.borderTopWidth) > 0) { lines.push([r.top, r.left, r.right]); }
     });
-    document.querySelectorAll('.card label, .sub-card label').forEach(function (lab) {
-      if (!vis(lab) || lab.closest('dialog') || lab.matches('.nm-row, .sp, .check, .fn-row, .media-pick, .photo-drop, .switch') || !lab.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')) { return; }
+    inside('label').forEach(function (lab) {
+      if (!vis(lab) || (!dlg && lab.closest('dialog')) || lab.matches('.nm-row, .sp, .check, .fn-row, .media-pick, .photo-drop, .switch') || !lab.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')) { return; }
       var r = lab.getBoundingClientRect();
       lines.forEach(function (ln) {
         var gap = r.top - ln[0];
         if (gap >= -0.5 && gap < 8 && ln[1] <= r.right - 10 && ln[2] >= r.left + 10) { out.push('a line sits on the label of a field (' + Math.round(gap * 10) / 10 + ' px under it): "' + name(lab) + '"'); }
       });
     });
-  })();
+  }
+  labelOnLine(null);
 
   /* an explanation hangs (docs/design.md, 4c): the info symbol is in a column of its own and a line that wraps begins exactly where the first one does */
   document.querySelectorAll('p.hint').forEach(function (h) {
@@ -589,7 +637,7 @@ MEASURE = r"""
     win.querySelectorAll('*').forEach(function (e) {
       if (!vis(e) || e.closest('dialog') || e.closest('.sub-card') !== (win.matches('.sub-card') ? win : e.closest('.sub-card')) && false) { return; }
       var cs = getComputedStyle(e), t = parseFloat(cs.borderTopWidth) > 0, b = parseFloat(cs.borderBottomWidth) > 0;
-      if (t === b || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }
+      if ((!t && !b) || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }
       var r = e.getBoundingClientRect(), what = e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"';
       if (r.width < wr.width * 0.5) { return; }
       var p = e.previousElementSibling; while (p && !vis(p)) { p = p.previousElementSibling; }
@@ -598,7 +646,7 @@ MEASURE = r"""
     });
     win.querySelectorAll('.form-bar').forEach(function (bar) {
       if (!vis(bar) || bar.closest('dialog') || !bar.querySelector('button.primary')) { return; }
-      var host = bar.closest('.sub-card, .card'); if (host !== win) { return; }
+      var rec = bar.closest('.rec'); if (bar.closest('.sub-card, .card') !== win || (rec && win.contains(rec))) { return; }  /* (the form of a record ends its record, not the card around the list) */
       var gap = inner - bar.getBoundingClientRect().bottom;
       if (gap > 6) { out.push('the buttons that save are not at the very bottom of their window ("' + title + '", ' + Math.round(gap) + ' px of other things below): ' + name(bar)); }
     });
@@ -659,11 +707,11 @@ MEASURE = r"""
 
   /* ONE line between two things (docs/design.md, 4c - the owner's rule): the line under a row and the line above the next one are THE SAME line. Two lines with only air between them
      (a strip) or lines that touch (a line of two pixels) are a rendering bug the eye sees at once. */
-  (function () {
+  function oneLine(dlg) {
     function seeThrough(c) { var m = /^rgba\(.*,\s*([0-9.]+)\)$/.exec(c); return m ? parseFloat(m[1]) : 1; }  /* the alpha of a line colour: a see-through line drawn twice on one pixel shows darker */
     var lines = [];
-    document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
-      if (!vis(e) || e.closest('dialog, [hidden]') || e.matches('hr, table, td, th, tr, thead, tbody, summary, .seg-tabs, .seg-tabs *')) { return; }
+    (dlg ? dlg.querySelectorAll('*') : document.querySelectorAll('.card *, .sub-card *, .mgroup *, .rec *, .tp-add *, .eq-edit *')).forEach(function (e) {
+      if (!vis(e) || (!dlg && e.closest('dialog')) || e.closest('[hidden]') || e.matches('hr, table, td, th, tr, thead, tbody, summary, input, select, textarea, .seg-tabs, .seg-tabs *')) { return; }
       var cs = getComputedStyle(e);
       if (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0) { return; }  /* a line has ONE horizontal side and no vertical one */
       var r = e.getBoundingClientRect(), t = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none', b = parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none';
@@ -672,7 +720,9 @@ MEASURE = r"""
       if (b) { lines.push({e: e, y: r.bottom - parseFloat(cs.borderBottomWidth), l: r.left, r: r.right, a: seeThrough(cs.borderBottomColor), i: lines.length}); }
     });
     var seen = {}, scroll0 = window.scrollY;
-    function probe(px, py) {  /* what is at a point of the page: a point below the first screen is brought into view first (elementsFromPoint only sees the screen) */
+    function titleOf(e) { var w = e.closest('.sub-card, .card, .mgroup, .rec, dialog') || document.body; return ((w.querySelector('h2, .sub-h') || w).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24); }
+    function probe(px, py) {
+      if (dlg) { return Array.prototype.filter.call(dlg.querySelectorAll('*'), function (el) { var q = el.getBoundingClientRect(); return q.left <= px && q.right >= px && q.top <= py && q.bottom >= py; }); }  /* (a dialog scrolls in itself: its points are not asked of the screen) */  /* what is at a point of the page: a point below the first screen is brought into view first (elementsFromPoint only sees the screen) */
       window.scrollTo({top: Math.max(0, scroll0 + py - window.innerHeight / 2), behavior: 'instant'});
       var found = document.elementsFromPoint(px, py + scroll0 - window.scrollY);
       window.scrollTo({top: scroll0, behavior: 'instant'});
@@ -686,8 +736,7 @@ MEASURE = r"""
           var ov0 = Math.min(a.r, b.r) - Math.max(a.l, b.l), key0 = 'on|' + Math.round(a.y) + '|' + Math.round(a.l);
           if (ov0 >= 0.5 * Math.min(a.r - a.l, b.r - b.l) && !seen[key0]) {
             seen[key0] = 1;
-            var win0 = a.e.closest('.sub-card, .card'), title0 = ((win0.querySelector('h2, .sub-h') || win0).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
-            out.push('two lines on one pixel, they add up to a darker one ("' + title0 + '"): "' + name(a.e) + '" / "' + name(b.e) + '"');
+            out.push('two lines on one pixel, they add up to a darker one ("' + titleOf(a.e) + '"): "' + name(a.e) + '" / "' + name(b.e) + '"');
           }
           return;
         }
@@ -700,12 +749,13 @@ MEASURE = r"""
           if (d > 2.5) { probe(px, py).forEach(function (el) { if (content(el)) { filled = true; } }); }
         });
         if (filled) { return; }
-        var key = Math.round(a.y) + '|' + Math.round(b.y) + '|' + Math.round(a.l), win = a.e.closest('.sub-card, .card'), title = ((win.querySelector('h2, .sub-h') || win).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+        var key = Math.round(a.y) + '|' + Math.round(b.y) + '|' + Math.round(a.l), title = titleOf(a.e);
         if (seen[key]) { return; } seen[key] = 1;
         out.push('two lines with nothing between them (' + (d > 2.5 ? Math.round(d) + ' px apart' : 'they touch: a line of two pixels') + ') ("' + title + '"): "' + name(a.e) + '" / "' + name(b.e) + '"');
       });
     });
-  })();
+  }
+  oneLine(null);
 
   /* every control is drawn by the design (docs/design.md, "Form controls"): no slider, round choice, tick box or colour in the look of the browser, no field with the browser's own frame */
   document.querySelectorAll('input, select, textarea').forEach(function (e) {
@@ -761,13 +811,16 @@ MEASURE = r"""
   });
   cards.forEach(function (v, c) { if (v.length > 1) { out.push('more than one main action in one card: ' + v.join(' | ')); } });
 
-  document.querySelectorAll('.form-bar').forEach(function (bar) {
+  function barsRight(root) {
+  root.querySelectorAll('.form-bar').forEach(function (bar) {
     var items = Array.prototype.filter.call(bar.querySelectorAll('button, a.button, a.ghost-btn'), vis);
     if (!items.length) { return; }
     var s = getComputedStyle(bar), last = items[items.length - 1].getBoundingClientRect(), br = bar.getBoundingClientRect();
     var right = br.right - (parseFloat(s.paddingRight) || 0);
     if (s.justifyContent !== 'space-between' && Math.abs(right - last.right) > 3) { out.push('the buttons of a form bar are not bottom right: "' + name(items[items.length - 1]) + '" is ' + Math.round(right - last.right) + ' px off'); }
   });
+  }
+  barsRight(document);
 
   document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea').forEach(function (e) {
     if (!vis(e) || e.closest(SKIP)) { return; }
@@ -837,9 +890,96 @@ MEASURE = r"""
     var ps = getComputedStyle(p), inner = p.clientWidth - (parseFloat(ps.paddingLeft) || 0) - (parseFloat(ps.paddingRight) || 0), w = e.getBoundingClientRect().width;
     if (w < inner - 2) { out.push('an empty state fills only ' + Math.round(w) + ' of the ' + Math.round(inner) + ' px of the grid it stands in (it must span every column): ' + where(e)); }
   });
+  /* the lines and the form bars of a dialog are measured in the OPEN dialog (the windows of the account, of a plugin, of a file ...): one after the other */
+  document.querySelectorAll('dialog:not([open])').forEach(function (d) {
+    try { d.showModal(); } catch (err) { return; }
+    var folds = d.querySelectorAll('details:not([open])'); folds.forEach(function (f) { f.open = true; });
+    lineAir(d, ', in the dialog ' + (d.id || d.className));
+    labelOnLine(d);
+    oneLine(d);
+    barsRight(d);
+    folds.forEach(function (f) { f.open = false; });
+    d.close();
+  });
+  /*FIELD_SEGMENTS*/
   return JSON.stringify(out);
 })()
 """
+
+# THE FIELD AND ITS SEGMENTS (docs/design.md, 4b): whatever stands inside the frame of a field beside its value - a button, a link, a symbol, a unit, a brace - looks like the
+# calendar of a date field. The reference IS a date field, drawn for the measuring and taken away again; every field of the page (the opened dialogs, too) is compared with
+# it. The other way round, too: a button or a link LAID OVER a field (positioned on it) that is no segment is a slip. tests/test_field_segments_browser.py runs the same rule
+# over the pages that have such fields; every message begins with "field segment".
+FIELD_SEGMENTS = r"""
+  (function () {
+    var FRAMES = '.fld, .jin, .odo-box, .map-search, .eq-searchbox, .ifp';  /* (.ifp: the pick-from-a-long-list field - its box is the button that opens the list) */
+    var SEGMENTS = '.fld-act, .jin-a, .jin-open, .odo-cam, .odo-go, .map-search > .icon-btn, .eq-searchbox > .sb-ic';
+    var ref = document.createElement('span'); ref.className = 'jin pick'; ref.style.cssText = 'position:absolute;left:0;top:0;width:200px';
+    ref.innerHTML = '<input type="date"><span class="jin-a"><svg class="ico" viewBox="0 0 24 24"></svg></span>';
+    (document.querySelector('main') || document.body).appendChild(ref);
+    var seg = ref.querySelector('.jin-a'), rs = getComputedStyle(seg), R = {w: seg.getBoundingClientRect().width, h: ref.getBoundingClientRect().height, rad: getComputedStyle(ref).borderTopLeftRadius,
+      bg: rs.backgroundColor, line: rs.borderLeftColor, ico: ref.querySelector('.ico').getBoundingClientRect().width};
+    ref.remove();
+    var shown = function (e) { var r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden], template, [inert], dialog:not([open])'); };
+    var frameOf = function (e) { var f = e.parentElement.closest(FRAMES); return f || e.closest('.inp-unit'); };
+    var look = function () {
+      document.querySelectorAll(FRAMES + ', .inp-unit').forEach(function (frame) {
+        if (!shown(frame)) { return; }
+        var segments = Array.prototype.filter.call(frame.querySelectorAll('button, a, .jin-a, .sb-ic, .unit'), function (e) {
+          var d = e.closest('dialog'); return !e.matches('.ifp-btn') && frameOf(e) === frame && !(d && frame.contains(d)) && shown(e); });
+        if (!segments.length) { return; }
+        var box = frame.matches('.ifp') ? frame.querySelector(':scope > .ifp-btn') : frame;
+        var fr = box.getBoundingClientRect(), fs = getComputedStyle(box), own = frame.matches('.odo-box, .map-search'), inner = fr.height - parseFloat(fs.borderTopWidth) - parseFloat(fs.borderBottomWidth);
+        var field = frame.matches('.ifp') ? box : frame.querySelector('input:not([type=hidden]):not([type=file]), select');
+        var called = '"' + ((field && (field.name || field.id || field.getAttribute('aria-label'))) || frame.className) + '" (' + frame.className + ')';
+        var say = function (what) { out.push('field segment: ' + what + ': ' + called); };
+        if (!own && !frame.matches('.raw-jin, .inp-unit') && Math.abs(fr.height - R.h) > 0.6) { say('the field is ' + Math.round(fr.height) + ' px high, the date field ' + Math.round(R.h)); }
+        if (!own && !frame.matches('.inp-unit') && fs.borderTopLeftRadius !== R.rad) { say('the corners of the field are not those of the date field (' + fs.borderTopLeftRadius + ')'); }
+        segments.forEach(function (e) {
+          var r = e.getBoundingClientRect(), s = getComputedStyle(e), icon = e.querySelector(':scope > .ico'), only = icon && e.children.length === 1 && !e.textContent.trim();
+          var what = e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\s+/).join('.');
+          if (only ? Math.abs(r.width - R.w) > 0.6 : r.width < R.w - 0.6) { say(what + ' is ' + (Math.round(r.width * 10) / 10) + ' px wide, the button of a date field ' + R.w); }
+          if (Math.abs(r.height - inner) > 0.6) { say(what + ' is ' + Math.round(r.height) + ' px high in a field of ' + Math.round(inner)); }
+          if (s.backgroundColor !== R.bg && !e.matches(':hover, :focus-visible, :active')) { say(what + ' has another background (' + s.backgroundColor + ')'); }
+          var sides = [s.borderLeftWidth, s.borderRightWidth], at = sides[0] === '1px' ? s.borderLeftColor : s.borderRightColor;
+          if (parseFloat(sides[0]) + parseFloat(sides[1]) !== 1 || parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth) !== 0 || at !== R.line) { say(what + ' is not parted from the value by the one line'); }
+          if (icon && Math.abs(icon.getBoundingClientRect().width - R.ico) > 0.6) { say(what + ' has a symbol of ' + Math.round(icon.getBoundingClientRect().width) + ' px, the date field ' + Math.round(R.ico)); }
+          frame.querySelectorAll('input:not([type=hidden]):not([type=file]), select, .ifp-btn').forEach(function (i) {
+            if (!shown(i)) { return; }
+            var q = i.getBoundingClientRect(), c = getComputedStyle(i), from = q.left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft), to = q.right - parseFloat(c.borderRightWidth) - parseFloat(c.paddingRight);
+            if (Math.min(to, r.right) - Math.max(from, r.left) > 1) { say('the value runs under ' + what); }
+          });
+        });
+        if (field && !frame.matches('.odo-box') && parseInt(getComputedStyle(field).fontWeight, 10) < 600) { say('the value is not bold like a date'); }
+      });
+    };
+    var floats = function (e) { for (; e && e !== document.body; e = e.parentElement) { var p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') { return true; } } return false; };
+    var seen = function (e) { return shown(e) && (!e.checkVisibility || e.checkVisibility()); };  /* (what a closed <details> hides still has a box) */
+    var laid = function () {
+      var fields = Array.prototype.filter.call(document.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea, .ifp-btn'),
+        function (i) { return seen(i) && i.getBoundingClientRect().width > 20; });
+      document.querySelectorAll('button, a[href]').forEach(function (e) {
+        if (e.matches(SEGMENTS + ', .ifp-btn') || !seen(e) || floats(e)) { return; }
+        var r = e.getBoundingClientRect();
+        fields.forEach(function (i) {
+          var q = i.getBoundingClientRect();
+          if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 4 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 4 && e.closest('dialog') === i.closest('dialog')) {
+            out.push('field segment: ' + e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\s+/).join('.') + ' lies over a field and is no segment: "' + (i.name || i.id || i.getAttribute('aria-label') || i.className) + '"');
+          }
+        });
+      });
+    };
+    look(); laid();
+    document.querySelectorAll(SEGMENTS + ', .fld > .unit').forEach(function (e) {  /* (a segment that is switched off takes no room) */
+      if (e.hidden && e.getBoundingClientRect().width > 0) { out.push('field segment: ' + e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\s+/).join('.') + ' is hidden and still drawn'); }
+    });
+    document.querySelectorAll('dialog:not([open])').forEach(function (d) {
+      if (!d.querySelector('input, select, textarea')) { return; }
+      d.setAttribute('open', ''); look(); laid(); d.removeAttribute('open');
+    });
+  })();
+"""
+MEASURE = MEASURE.replace("  /*FIELD_SEGMENTS*/\n", FIELD_SEGMENTS)
 
 
 def run(width: int = 360, lang: str = "de", win: int | None = None) -> list[str]:
@@ -863,7 +1003,9 @@ def run(width: int = 360, lang: str = "de", win: int | None = None) -> list[str]
         )
         pagecheck.FONTS_READY = "(" + inject + ", (" + original + "))"
     try:
-        for page, found in pagecheck.sweep(MEASURE.replace("__INFO_PATH__", INFO_PATH), width=width, lang=lang, open_all=True, home=True):
+        for page, found in pagecheck.sweep(
+            MEASURE.replace("__INFO_PATH__", INFO_PATH), width=width, lang=lang, open_all=True, home=True, signed_in=True
+        ):
             for text in found:
                 if text not in seen:  # the same slip on many pages (a card repeated) is told once
                     seen.add(text)

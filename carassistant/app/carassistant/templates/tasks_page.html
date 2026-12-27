@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import date_box, icon, page_head, page_foot, badge, due_meta, switch_row, status_tile with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, badge, due_meta, switch_row, status_tile, field_box with context %}
 {% block content %}
 {% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set ku = base ~ '/v/' ~ (v.slug or v.id) ~ '/maintenance' %}
@@ -70,7 +70,7 @@
     <div class="za-edit" hidden>
       <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="za-reset" data-confirm-title="{{ _('za.done_title') }}" data-done-tpl='{{ {'head': _('za.done_head'), 'head_none': _('za.done_head_none'), 'next': _('za.done_next'), 'next_km': _('za.done_next_km'), 'next_date': _('za.done_next_date'), 'or': _('za.done_or'), 'unit': d, 'interval_km': (units.d(r['interval_km'])|round|int if r['interval_km'] else 0), 'interval_months': (r['interval_months'] or 0)}|tojson }}'>{# Done: the ONE place of it - at the top of the window of Edit; it also writes the line into the service book. Its dialog says what the reset means, from the km typed in (app.js: doneMessage) #}
         <span class="za-reset-t">{{ _('za.reset_title') }}</span>
-        <input type="text" pattern="[0-9\s.,']*" name="km" inputmode="numeric" value="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
+        {% call field_box(unit=d) %}<input type="text" pattern="[0-9\s.,']*" name="km" inputmode="numeric" value="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}">{% endcall %}
         <button class="primary za-reset-go">{{ icon('check', 20) }}<span>{{ _('za.reset') }}</span></button></form>
       {{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
   </article>

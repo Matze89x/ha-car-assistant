@@ -398,6 +398,7 @@ CATEGORY = {
         "odometer_km",
         "parking_brake",
         "lights",
+        "driver",
         *sorted(c for c in connectors.CLOSURE_CHANNELS if c.startswith("lights.")),
     ),
     "engine": (

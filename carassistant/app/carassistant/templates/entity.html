@@ -58,7 +58,7 @@
   </form>
   <form method="post" enctype="multipart/form-data" class="inline-form" action="{{ base }}/v/{{ v.slug }}/trips-import">
     <label>{{ _('trips.import_gpx') }}<input type="file" name="gpx" accept=".gpx,application/gpx+xml,text/xml" required></label>
-    <label>{{ _('f.category') }}<select name="category">{% for c in ['private', 'business', 'commute'] %}<option value="{{ c }}">{{ _('category.' ~ c) }}</option>{% endfor %}</select></label>
+    <label>{{ _('f.category') }}<select name="category">{% for val, label in trip_names['category'] %}<option value="{{ val }}"{{ ' selected' if val == cat_default }}>{{ label }}</option>{% endfor %}</select></label>
     <button>{{ _('btn.import') }}</button>
   </form>
 </details>

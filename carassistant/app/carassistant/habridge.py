@@ -43,6 +43,7 @@ from . import (
     rowsio,
     summary,
     transform,
+    tripnames,
     trips,
 )
 from . import habridge_slots as cat
@@ -63,6 +64,7 @@ NOT_AN_ATTRIBUTE = frozenset(  # what Home Assistant puts on nearly every entity
 EVERY = (10, 3600, 30)  # seconds between two readings: least, most, default
 MAX_BACKOFF = 600  # when Home Assistant cannot be asked, or a round fails: the longest wait before the next try
 MAX_YES = 12  # states a person may name as "yes"
+NOBODY = frozenset({"", "none", "-"})  # what a helper for the driver says when nobody is named (read_driver)
 SCALE_LIMIT = 1e9
 SOURCE = "bridge"  # what the log lines of the plugin call their source
 ODOMETER_LOW = (
@@ -535,11 +537,35 @@ def read_alarm(slot: cat.Slot, state: dict, opts: dict) -> Reading:
 
 def read_label(slot: cat.Slot, state: dict, opts: dict) -> Reading:
     """A short word as it is: the mode a wallbox is in (a town or a street may be longer)."""
+    if slot.key == "driver":
+        return read_driver(slot, state, opts)
     value, _unit = _source(state, opts)
     text = " ".join(str(value).split())[: connectors.TEXTS[slot.field][1] if slot.field in connectors.TEXTS else 40]
     if not text:
         raise _Problem("unavailable")
     return Reading(ok=True, value=text, raw=text)
+
+
+def _driver_said(state: dict, opts: dict) -> str:
+    """The words of the entity of the driver (of the named attribute), with single blanks."""
+    attrs = state.get("attributes") or {}
+    if opts.get("attribute"):
+        if opts["attribute"] not in attrs:
+            raise _Problem("attribute", opts["attribute"])
+        value = attrs[opts["attribute"]]
+    else:
+        value = state.get("state")
+    return " ".join(str(value if value is not None else "").split())
+
+
+def read_driver(slot: cat.Slot, state: dict, opts: dict) -> Reading:
+    """Who is driving. Unlike with other words, "no value" is news here: an emptied text helper, or a list set to *None* or ``-``, says that NOBODY is named,
+    and the name of before must not stay on the drives that follow. Only ``unavailable`` and ``unknown`` say that nothing is known."""
+    text = _driver_said(state, opts)
+    if text.lower() in ("unavailable", "unknown", "nan", "null"):
+        raise _Problem("unavailable")
+    value = "" if text.lower() in NOBODY else text[: connectors.TEXTS[slot.field][1]]
+    return Reading(ok=True, value=value, raw=value)
 
 
 def read_fault(slot: cat.Slot, state: dict, opts: dict) -> Reading:
@@ -612,7 +638,9 @@ def read(slot: cat.Slot, entity: str, opts: dict, states: dict[str, dict] | None
         return Reading(problem="gone")
     at = connectors.moment(state.get("last_reported") or state.get("last_updated"))
     try:
-        if opts.get("jinja") and slot.kind in JINJA_KINDS:
+        # (an emptied driver helper says "nobody" as it is: a correction of the row has no value to work on)
+        nobody = slot.key == "driver" and not opts.get("attribute") and str(state.get("state")).strip().lower() in NOBODY
+        if opts.get("jinja") and slot.kind in JINJA_KINDS and not nobody:
             state, opts = _corrected(state, opts)
         reading = READERS[slot.kind](slot, state, opts)
     except _Problem as exc:
@@ -1195,6 +1223,17 @@ def _replay(st: dict, bound: dict, history: dict[str, list[dict]], ignition_on: 
     return points, ignition_on
 
 
+def _drivers_said(bound: dict, history: dict[str, list[dict]]) -> list[tuple[str, str]]:
+    """``[(since, name)]``: what the entity of the driver said in a piece of history ("" = nobody). What cannot be read says nothing."""
+    driver = bound.get("driver")
+    said: list[tuple[str, str]] = []
+    for row in history.get(driver["entity"], ()) if driver else ():
+        found = read(cat.BY_KEY["driver"], driver["entity"], driver["options"], {driver["entity"]: row})
+        if found.ok and found.at:
+            said.append((found.at, found.value))
+    return said
+
+
 def _catch_up(addon: dict, st: dict, bound: dict, readings: dict[str, Reading], now: float) -> None:
     """Drives that were missed - the app was off or being updated, Home Assistant could not be reached for a while, the live connection was away - are
     read from the history Home Assistant keeps (the recorder) and put through the same rules as a report that comes live. It is tried when the tracker's
@@ -1216,10 +1255,11 @@ def _catch_up(addon: dict, st: dict, bound: dict, readings: dict[str, Reading], 
     if since is None or newest - since <= trips.TRIP_GAP:
         return
     st["catchup"] = now
-    entities = [position["entity"], *([bound["ignition"]["entity"]] if bound.get("ignition") else [])]
+    entities = [bound[key]["entity"] for key in ("position", "ignition", "driver") if key in bound]
     begin, end = max(since, newest - CATCHUP_MAX), datetime.now(UTC)
     deadline = time.monotonic() + CATCHUP_BUDGET
     points: list[dict] = []
+    drivers: list[tuple[str, str]] = []
     ignition_on: bool | None = None
     reached, failed = begin, False
     while reached < end and time.monotonic() < deadline:
@@ -1230,15 +1270,22 @@ def _catch_up(addon: dict, st: dict, bound: dict, readings: dict[str, Reading], 
             break
         kept, ignition_on = _replay(st, bound, got, ignition_on)
         points += kept
+        drivers += _drivers_said(bound, got)
         reached = upto
     unfinished = reached < end
     st["catchup_again"] = (
         {"since": reached, "until": (again["until"] if again else now + CATCHUP_PATIENCE)} if (failed or unfinished) else None
     )
+    vid = addon["vehicle_id"]
+    driver = readings.get("driver")  # who is said now, with its time (a history that does not keep the entity says nothing about it)
+    if driver is not None and driver.ok and driver.at:
+        drivers.append((driver.at, driver.value))
+    if drivers:  # BEFORE the positions are stored: each one takes who was said at its time
+        with db.tx() as conn:
+            tripnames.note_history(conn, vid, drivers)
     if not points:
         log.debug("catching up %s: nothing found in the history since %s", addon["addon_id"], begin.isoformat(timespec="seconds"))
         return
-    vid = addon["vehicle_id"]
     with db.tx() as conn:
         have = {
             r["ts"]
@@ -1582,6 +1629,8 @@ def describe(slot: cat.Slot, reading: Reading | None, t) -> dict:
         origin = t("hab.state", raw=reading.raw) if reading.raw and reading.value else ""
     else:
         text, origin = str(reading.raw), ""
+        if slot.key == "driver" and not reading.value:
+            text = t("hab.nodriver")
     return {"level": "ok", "text": text, "from": origin}
 
 
@@ -1749,6 +1798,9 @@ def save(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> tuple
 
 def _store(conn, addon: dict, rows: dict[str, dict]) -> None:
     """Write the bindings (all of them: what is not in ``rows`` is gone) and take the interfaces they fill."""
+    before = bindings(conn, addon["id"]).get("driver")
+    if before and (rows.get("driver") or {}).get("entity") != before["entity"]:  # nobody says it any more (until the new entity is read)
+        tripnames.end_driver(conn, addon["vehicle_id"])
     conn.execute("DELETE FROM ha_bindings WHERE addon_pk = ?", (addon["id"],))
     for key, row in rows.items():
         conn.execute(
@@ -1816,6 +1868,7 @@ NAME_HINT = {  # slot: (words that point to it, words that speak against it)
         ("trip", "service", "range", "remaining", "reichweite", "until", "inspection", "last", "average", "avg", "fahrt"),
     ),
     "range_km": (("range", "reichweite", "remaining"), ("trip", "odometer", "mileage", "service", "adblue", "kilometerstand")),
+    "driver": (("driver", "fahrer", "conducteur", "kierowca"), ()),
 }
 TRACKER_SOURCES = {
     "gps": 1,

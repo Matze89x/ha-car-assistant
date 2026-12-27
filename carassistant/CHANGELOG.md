@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.15 Beta
+- **Log book:** your own categories (add, rename, delete in a window inside the field; Private, Business and Commute stay until you change them) and a driver for every trip, typed in or reported by the car (new channel Driver), with the distance per driver in the analysis. The field Purpose is now called Notes.
+- **Odometer from a photo:** reads real instrument clusters and seven-segment displays, needs no unit behind the number and fills the field only when sure; otherwise it offers the likely numbers as buttons. A photo counts in the unit of your settings and is converted only when it clearly shows the other one (km or mi).
+- **Inputs and choices** look the same everywhere, like the date field: height, buttons, symbols and units inside the field, values bold. On the trips, manual and integration table search the magnifier starts the search.
+- **Notifications:** a switch *Send at once (urgent)* per person (web push), off unless you turn it on; the message about a finished drive says when it ended.
+- **Fixed:** the distances around fields, switch rows and lines on many pages; the parking brake tile breaks between the two words.
+
 ## 0.9.14 Beta
 - **Home Assistant:** a car you add from now on shows a short list there (ten sensors and five diagnostics), everything else is there too but switched off; cars you already have keep what they had. New sensor *Last trip* (from → to). *Place*, *Street* and *Speed* no longer disappear and come back while you drive. The lock sensor has a clearer name in German, French and Polish.
 - **GPS:** leaps of the recorded position that no car can drive no longer count as top speed, hard braking or sporty driving; older drives are worked out again step by step.

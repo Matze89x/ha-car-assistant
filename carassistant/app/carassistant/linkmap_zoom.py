@@ -106,6 +106,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "dpf_regen_l_since": ("Fuel since regeneration", "Kraftstoff seit Regeneration", "L"),
     "place": ("Place (town)", "Ort", ""),
     "street": ("Street", "Straße", ""),
+    "driver": ("Driver", "Fahrer", ""),
 }
 
 # the interfaces: key -> (area, directions, English label, German label, English explanation, German explanation)

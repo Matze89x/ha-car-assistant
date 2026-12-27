@@ -496,13 +496,20 @@ def test_a_field_with_a_function_carries_it_inside_and_names_it():
     """A function of a field (open, copy, change, scan) sits IN the field as an icon action (docs/design.md, 4b) - one definition, no pair of a field and a
     button next to it (``cp-row`` is gone), and an icon action always has a name for a screen reader and as the tip."""
     css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
-    assert len(re.findall(r"\n\.fld \{", css)) == 1 and len(re.findall(r"\n\.fld-act \{", css)) == 1, "one definition each"
-    assert "cp-row" not in css
-    hover = re.search(r"\n\.fld-act:hover, \.fld-act:focus-visible \{([^}]*)\}", css)
+    frames = re.findall(r"\n\.fld, \.jin, \.eq-searchbox, [^{]*\{([^}]*)\}", css)
+    segments = re.findall(r"\n:is\(\.fld-act, [^{]*\) \{\n([^}]*)\}", css)
+    assert len(frames) == 1 and len(segments) == 1, "one definition of the frame of a field and one of its segments"
+    assert not re.findall(r"\n\.(?:fld|fld-act|jin|jin-a\.jin-open) \{[^}]*(?:width|background|border)", css), "no second look beside it"
+    assert "height: var(--h-field)" in frames[0]
+    assert "width: var(--w-infield)" in segments[0] and "background: rgba(var(--fg-rgb), .06)" in segments[0], (
+        "a button in a field looks like the calendar in a date field: the same width, the same background"
+    )
+    hover = re.search(r"\n:is\(button\.fld-act, [^{]*:is\(:hover, :focus-visible\) \{([^}]*)\}", css)
     assert hover and "border-color: var(--glass-b)" in hover.group(1), (
         "hovering an action in a field lightens its surface only, the line stays as it was (button:hover would lighten it)"
     )
-    assert re.search(r"\n\.fld-act:active \{[^}]*transform: none", css), "no press-shrink inside a field"
+    assert re.search(r"\n:is\(button\.fld-act, [^{]*:active \{[^}]*transform: none", css), "no press-shrink inside a field"
+    assert "cp-row" not in css
     for path in _files():
         text = path.read_text(encoding="utf-8")
         assert "cp-row" not in text, f"{path.name}: cp-row - the function sits in the field (.fld / .fld-act)"

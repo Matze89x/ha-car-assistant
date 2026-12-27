@@ -18,7 +18,7 @@ from carassistant import odometer_scan, receipt
 def test_the_clean_practice_photos_are_read_right():
     import practice_photos as pp
 
-    cluster_ok = [odometer_scan.read(c.data, c.last)["value"] == c.truth["value"] for c in pp.cluster_cases()]
+    cluster_ok = [odometer_scan.read(c.data, c.last, unit=c.truth["unit"])["value"] == c.truth["value"] for c in pp.cluster_cases()]
     assert sum(cluster_ok) >= len(cluster_ok) - 1, cluster_ok  # every cluster but (at most) one of the twelve
     good = 0
     cases = pp.receipt_cases()

@@ -35,6 +35,7 @@ from . import (
     scans,
     status,
     summary,
+    tripnames,
     widgets,
 )
 from . import mcp as core
@@ -527,7 +528,10 @@ def _map_of(conn: sqlite3.Connection, vid: int) -> dict:
             }
         )
     live = {
-        r["key"]: r["updated"] for r in conn.execute("SELECT key, updated FROM live WHERE vehicle_id = ? ORDER BY key LIMIT 300", (vid,))
+        r["key"]: r["updated"]
+        for r in conn.execute(
+            "SELECT key, updated FROM live WHERE vehicle_id = ? AND key <> ? ORDER BY key LIMIT 300", (vid, tripnames.LOG_KEY)
+        )
     }
     return {
         "vehicle": vid,

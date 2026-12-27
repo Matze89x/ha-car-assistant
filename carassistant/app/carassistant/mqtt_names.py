@@ -103,6 +103,7 @@ _ROWS: tuple[tuple[str, str, str], ...] = (
     ("Diagnosis fault", "Błąd diagnostyki", "Erreur de diagnostic"),
     ("Place", "Miejscowość", "Lieu"),
     ("Street", "Ulica", "Rue"),
+    ("Driver", "Kierowca", "Conducteur"),
     ("Days until service", "Dni do serwisu", "Jours avant l'entretien"),
     ("Days until oil change", "Dni do wymiany oleju", "Jours avant la vidange"),
     ("Distance to oil change", "Dystans do wymiany oleju", "Distance avant la vidange"),

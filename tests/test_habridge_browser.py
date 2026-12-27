@@ -124,8 +124,10 @@ def test_a_row_is_added_step_by_step_and_save_waits_until_nothing_is_missing(pag
     _set(b, "input[name=jinja]", "value | float * 2")
     b.wait_for(f"!document.querySelector({json.dumps(ROW + ' [data-hb-save]')}).disabled", seconds=10)
     b.run(f"document.querySelector({json.dumps(ROW + ' [data-hb-save]')}).click()")
-    b.wait_for(
-        "document.querySelector('[data-hb-rows] [data-hb-row=range_km]') && !document.querySelector('[data-hb-row].is-open')", seconds=15
+    b.wait_for(  # the page loads again after saving: its script must have run before a row can be opened
+        "document.readyState === 'complete' && document.querySelector('[data-hb-rows] [data-hb-row=range_km]')"
+        " && !document.querySelector('[data-hb-row].is-open')",
+        seconds=15,
     )
     assert "562 km" in b.run("document.querySelector('[data-hb-row=range_km] [data-hb-status]').textContent.replace(/\\u00a0/g, ' ')")
     # opened again: nothing changed, nothing to save; its channel cannot be taken by a second row
@@ -168,7 +170,9 @@ def test_the_arrow_opens_and_closes_a_row_and_another_channel_and_back_loses_not
     b.wait_for(f"!document.querySelector({json.dumps(ROW + ' [data-hb-save]')}).disabled", seconds=10)
     b.run(f"document.querySelector({json.dumps(ROW + ' [data-hb-save]')}).click()")
     b.wait_for(
-        "document.querySelector('[data-hb-rows] [data-hb-row=odometer_km]') && !document.querySelector('[data-hb-row].is-open')", seconds=15
+        "document.readyState === 'complete' && document.querySelector('[data-hb-rows] [data-hb-row=odometer_km]')"
+        " && !document.querySelector('[data-hb-row].is-open')",
+        seconds=15,
     )
     # the one window distance between the last row and the button below it
     gap = "document.querySelector('[data-hb-add]').getBoundingClientRect().top - document.querySelector('[data-hb-rows]').getBoundingClientRect().bottom"

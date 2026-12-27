@@ -85,7 +85,7 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `get_scan_status` | Lesen | die Diagnose: Phase, was angefragt wurde, was das Plugin meldet, die neuesten Scans, die letzten Anfragen |
 | `get_scan_history` | Lesen | die gespeicherten Scans (Zeit, Quelle, Zahlen – nicht die Codes) |
 | `discard_scan_request` | Schreiben | die offene Diagnose-Anfrage verwerfen (ans Auto wird nichts gesendet) |
-| `list_trips` | Lesen | Fahrten, seitenweise; mit `include_track` eine Zusammenfassung der aufgezeichneten Strecke (Punkte, Strecke, Dauer, Geschwindigkeiten, Lücken); Koordinaten nur mit `include_points` (begrenzt) |
+| `list_trips` | Lesen | Fahrten, seitenweise, mit Kategorie, Notizen (`purpose`) und Fahrer, dazu die Kategorien der Installation (Schlüssel oder eigener Name, und wie jede heißt); mit `include_track` eine Zusammenfassung der aufgezeichneten Strecke (Punkte, Strecke, Dauer, Geschwindigkeiten, Lücken); Koordinaten nur mit `include_points` (begrenzt) |
 | `get_plugin_settings` | Lesen | die Einstellungen eines Plugins; Geheimnisse zeigen nur `***` |
 | `set_plugin_settings` | Schreiben | Einstellungen ändern mit den Prüfungen der Einstellungsseite; nie Passwörter, Tokens oder Schlüssel; es wird kein Token erzeugt; der Dienst startet neu wie nach der Seite |
 | `set_plugin_active` | Schreiben | ein Plugin oder eine Integration ein- oder ausschalten |

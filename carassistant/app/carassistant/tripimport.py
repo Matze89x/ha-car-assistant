@@ -16,7 +16,7 @@ import re
 import sqlite3
 from datetime import date
 
-from . import entities, i18n, trips
+from . import csvtext, entities, i18n, tripnames, trips
 from .fuelimport import (  # noqa: F401 (web module)
     MAX_PROBLEMS,
     MILE_KM,
@@ -43,6 +43,7 @@ TARGETS = (
     "end_place",
     "category",
     "purpose",
+    "driver",
 )
 REQUIRED = ("date",)
 MAX_TEXT = 120
@@ -85,8 +86,12 @@ _PATTERNS: dict[
         r"\b(destination|zielort|zieladresse|zielpunkt)\b",
     ),
     "purpose": (
-        r"^(purpose|zweck|fahrtzweck|reason|grund|reisezweck|anlass|notes|note|notiz|notizen|bemerkung|comment|comments|kommentar|description|beschreibung)$",
+        r"^(purpose|cel|motif|notatka|zweck|fahrtzweck|reason|grund|reisezweck|anlass|notes|note|notiz|notizen|bemerkung|comment|comments|kommentar|description|beschreibung)$",
         r"\b(purpose|zweck|reason|grund|anlass)\b",
+    ),
+    "driver": (
+        r"^(driver|driver name|fahrer|fahrerin|fahrer name|fahrername|conducteur|conductrice|kierowca)$",
+        r"\b(driver|fahrer|conducteur|kierowca)\b",
     ),
 }
 
@@ -103,6 +108,7 @@ _OWN: dict[str, tuple[str, ...]] = {  # the columns of this app's own export (tr
     "distance_km": ("f.distance",),
     "category": ("f.category",),
     "purpose": ("f.purpose",),
+    "driver": ("f.driver",),
 }
 
 
@@ -154,6 +160,7 @@ def guess(columns: list[str], rows: list[list[str]] | None = None) -> dict[str, 
         "start_place",
         "end_place",
         "purpose",
+        "driver",
     ):
         for pattern in _PATTERNS[target] if out[target] is None else ():
             hit = next((i for i, name in enumerate(plain) if i not in taken and re.search(pattern, name)), None)
@@ -209,10 +216,15 @@ _CATEGORY_WORDS = {
 _CATEGORY_LETTERS = {"p": "private", "b": "business", "g": "business", "d": "business", "w": "commute", "c": "commute", "a": "commute"}
 
 
-def category_of(text: str) -> str:
-    """The category of a trip by the word in the file (the app's own names in every language, then common words; ``private`` when it says nothing the app
-    knows)."""
+def category_of(text: str, known: tripnames.Known | None = None) -> str:
+    """The category of a trip by the word in the file: a category of one's own by its whole name (or a built-in by the name it was given), then the app's
+    own names in every language, then common words; what a new drive is here (``private``) when it says nothing the app knows."""
     word = text.strip().lower()
+    if known is not None:
+        for spelled in (text, csvtext.unsafe(text.strip())):  # (the export of this app guards a name like "=Club" with a quote)
+            name = tripnames.clean(spelled).casefold()
+            if found := known.own.get(name) or known.renamed.get(name):
+                return found
     for category in entities.TRIP_CATEGORIES:  # what an export of this app writes, in any of its languages
         if word and any(word == catalog.get("category." + category, "").lower() for catalog in i18n.CATALOGS.values()):
             return category
@@ -221,7 +233,7 @@ def category_of(text: str) -> str:
     for category in ("commute", "business", "private"):  # (a *Geschäftlicher Arbeitsweg* is a commute: the narrower word first)
         if any(part in word for part in _CATEGORY_WORDS[category]):
             return category
-    return "private"
+    return known.default if known is not None else "private"
 
 
 def known(conn: sqlite3.Connection, vehicle_id: int) -> tuple[set[tuple[str, str, float]], set[tuple[str, int, int]]]:
@@ -238,7 +250,13 @@ def known(conn: sqlite3.Connection, vehicle_id: int) -> tuple[set[tuple[str, str
     return by_time, by_km
 
 
-def convert(table: Table, mapping: dict[str, int | None], options: dict, have: tuple[set, set] | None = None) -> Result:
+def convert(
+    table: Table,
+    mapping: dict[str, int | None],
+    options: dict,
+    have: tuple[set, set] | None = None,
+    categories: tripnames.Known | None = None,
+) -> Result:
     """Every row of the table as a trip of the trip log, in the units that are stored (km). ``mapping`` says which column is what, ``options`` the unit of
     the file (``dist``: km / mi), the order of the date (``order``: auto / ymd / dmy / mdy) and ``skip`` (leave out what is in the log already). A row
     with a missing or unreadable date, or without any distance, is a problem, not a trip."""
@@ -334,8 +352,9 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
             "distance_km": distance,
             "start_place": cell(row, "start_place")[:MAX_TEXT] or None,
             "end_place": cell(row, "end_place")[:MAX_TEXT] or None,
-            "category": category_of(cell(row, "category")) if col["category"] is not None else "private",
+            "category": category_of(cell(row, "category") if col["category"] is not None else "", categories),
             "purpose": cell(row, "purpose")[:MAX_TEXT] or None,
+            "driver": csvtext.unsafe(cell(row, "driver"))[: tripnames.MAX_NAME] or None,
         }
         if options.get("skip", True) and (
             (day, entry["start_time"] or "", round(distance, 1)) in by_time
@@ -350,8 +369,8 @@ def convert(table: Table, mapping: dict[str, int | None], options: dict, have: t
 def insert(conn: sqlite3.Connection, vehicle_id: int, rows: list[dict]) -> int:
     """Write the trips to the trip log (one statement for all of them). Returns how many."""
     conn.executemany(
-        "INSERT INTO trips(vehicle_id, date, end_date, start_time, end_time, start_km, end_km, start_place, end_place, category, purpose, source, distance_km) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,'csv',?)",
+        "INSERT INTO trips(vehicle_id, date, end_date, start_time, end_time, start_km, end_km, start_place, end_place, category, purpose, driver, source, distance_km) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'csv',?)",
         [
             (
                 vehicle_id,
@@ -365,6 +384,7 @@ def insert(conn: sqlite3.Connection, vehicle_id: int, rows: list[dict]) -> int:
                 r["end_place"],
                 r["category"],
                 r["purpose"],
+                r.get("driver"),
                 r["distance_km"],
             )
             for r in rows

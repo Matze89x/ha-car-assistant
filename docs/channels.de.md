@@ -102,6 +102,7 @@ Jeder Kanal (jedes Feld) der Plugin-API an einem Ort: Typ, Grenzen und wie ein W
 | `charge_fault` | ≤ 120 |  |
 | `charge_mode` | ≤ 40 |  |
 | `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
+| `driver` | ≤ 200 |  |
 | `place` | ≤ 120 |  |
 | `street` | ≤ 120 |  |
 

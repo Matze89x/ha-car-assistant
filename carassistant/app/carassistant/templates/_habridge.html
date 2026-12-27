@@ -1,5 +1,5 @@
 {% from "_addon_fields.html" import pick_menu with context %}
-{% from "_macros.html" import icon, help_link with context %}
+{% from "_macros.html" import icon, help_link, field_box, field_act with context %}
 {% from "_habridge_macros.html" import options, status with context %}
 {# The page of a plugin with ``bridge`` (habridge_rows.py, docs/home-assistant.md): a list of rows. A row says which entity of Home Assistant fills which
    channel of the car; it opens in place and is saved by itself. The script habridge.js does the list of entities, the values and the saving. #}
@@ -11,7 +11,7 @@
   <form class="it-in hb-edit" data-hb-edit autocomplete="off" novalidate>
     <input type="hidden" name="old" value="{{ r.key }}">
     <label class="it-f">{{ _('hab.f_name') }}<input type="text" name="name" value="{{ r.name }}" maxlength="60"></label>
-    <div class="it-f hb-pickf"><span>{{ _('hab.f_entity') }}</span><span class="fld hb-fld"><input type="text" name="entity" value="{{ r.entity }}" placeholder="{{ _('hab.f_search') }}" maxlength="120" autocapitalize="none" spellcheck="false" aria-label="{{ _('hab.f_entity') }}" data-hb-entity data-slot="{{ r.slot.key if r.slot else '' }}"><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose') }}" title="{{ _('hab.choose') }}">{{ icon('magnify', 18) }}</button></span></div>
+    <div class="it-f hb-pickf"><span>{{ _('hab.f_entity') }}</span>{% call field_box(acts=[field_act('magnify', _('hab.choose'), attrs={'data-hb-pick': ''})], cls='hb-fld', tag='span') %}<input type="text" name="entity" value="{{ r.entity }}" placeholder="{{ _('hab.f_search') }}" maxlength="120" autocapitalize="none" spellcheck="false" aria-label="{{ _('hab.f_entity') }}" data-hb-entity data-slot="{{ r.slot.key if r.slot else '' }}">{% endcall %}</div>
     <div class="hb-io"><span class="raw-cap">{{ _('hab.f_raw') }}</span><div class="jin raw-jin"><div class="raw-val" data-hb-raw>{{ r.raw or '–' }}</div></div></div>
     <div class="conv hb-conv" data-hb-jinjaf{{ ' hidden' if r.slot and not r.slot.jinja }}>
       <div class="conv-h"><span class="conv-t">{{ _('hab.f_jinja') }}</span><a class="jin-help" href="https://jinja.palletsprojects.com/en/stable/templates/#expressions" target="_blank" rel="noopener noreferrer" title="{{ _('rules.help') }}">{{ _('rules.help_short') }} {{ icon('open-in-new', 14) }}</a></div>

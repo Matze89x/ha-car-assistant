@@ -24,7 +24,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime
 from urllib.parse import urlparse
 
-from . import STAGE, accounts, addons, config, db, entities, events, fuelstats, ha, pagemods, slugs, summary, units
+from . import STAGE, accounts, addons, config, db, entities, events, fuelstats, ha, pagemods, slugs, summary, tripnames, units
 
 LEVELS = ("off", "read", "write")
 SETTING = "mcp.level"
@@ -316,7 +316,7 @@ def t_get_vehicle(conn, args):
     row = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
     live = {
         r["key"]: {"value": r["value"], "updated": r["updated"]}
-        for r in conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ?", (vid,))
+        for r in conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ? AND key <> ?", (vid, tripnames.LOG_KEY))
     }
     return {
         "vehicle": _clean(row),
@@ -558,9 +558,9 @@ def _values(args: dict) -> dict:
     return values
 
 
-def _checked(entity, form):
+def _checked(entity, form, choices=None):
     try:
-        return entities.parse_form(entity, form)
+        return entities.parse_form(entity, form, choices=choices)
     except entities.FormError as exc:
         raise ToolError(f"Invalid value: {' / '.join(str(a) for a in exc.args)}") from None
 
@@ -568,7 +568,10 @@ def _checked(entity, form):
 def t_add_entry(conn, args):
     vid = _vehicle(conn, args.get("vehicle"))
     entity = _entity(str(args.get("kind", "")))
-    row_id = entities.insert(conn, entity, vid, _checked(entity, _form_of(entity, None, _values(args))))
+    form, choices = _form_of(entity, None, _values(args)), None
+    if entity.table == "trips":  # its categories are the person's list
+        form, choices = tripnames.trip_form(conn, form)
+    row_id = entities.insert(conn, entity, vid, _checked(entity, form, choices))
     events.changed()
     return {"ok": True, "id": row_id}
 
@@ -580,7 +583,10 @@ def t_update_entry(conn, args):
     row = conn.execute(f"SELECT * FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
     if row is None:
         raise ToolError("No such entry for this vehicle.")
-    entities.update(conn, entity, vid, row_id, _checked(entity, _form_of(entity, dict(row), _values(args))))
+    form, choices = _form_of(entity, dict(row), _values(args)), None
+    if entity.table == "trips":
+        form, choices = tripnames.trip_form(conn, form, row["category"])
+    entities.update(conn, entity, vid, row_id, _checked(entity, form, choices))
     events.changed()
     return {"ok": True, "id": row_id}
 

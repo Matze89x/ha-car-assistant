@@ -10,7 +10,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import date, timedelta
 
-from . import trips
+from . import tripnames, trips
 
 PERIODS = {"30": 30, "90": 90, "365": 365, "all": None}  # the choices: days (None = everything)
 DEFAULT_PERIOD = "90"
@@ -44,6 +44,19 @@ def length_bucket(shown_km: float) -> int:
     return len(LENGTH_EDGES)
 
 
+def per_driver(rows: list[sqlite3.Row]) -> list[dict]:
+    """Distance and trips per driver, the furthest first; the trips without one (``name`` None) last. One name whatever the case, written as on the newest trip."""
+    found: dict[str, dict] = {}
+    for r in rows:
+        name = tripnames.clean(r["driver"])
+        entry = found.setdefault(name.casefold(), {"name": name or None, "km": 0.0, "n": 0})
+        entry["km"] += trips.trip_distance(r) or 0.0
+        entry["n"] += 1
+    out = sorted(found.values(), key=lambda e: (e["name"] is None, -e["km"], (e["name"] or "").casefold()))
+    top = max((e["km"] for e in out), default=0)
+    return [{**e, "pct": e["km"] / top * 100 if top else 0} for e in out]
+
+
 def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Callable[[float], float], today: date | None = None) -> dict:
     """The analysis of the trips in ``period`` (a key of PERIODS). ``shown`` turns kilometres into the units shown."""
     today = today or date.today()
@@ -64,7 +77,7 @@ def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Calla
     for r in rows:
         km = trips.trip_distance(r) or 0.0
         km_total += km
-        cat = cats.setdefault(r["category"], {"n": 0, "km": 0.0})
+        cat = cats.setdefault(str(r["category"]).casefold(), {"key": r["category"], "n": 0, "km": 0.0})
         cat["n"] += 1
         cat["km"] += km
         if longest is None or km > longest["km"]:
@@ -86,16 +99,16 @@ def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Calla
             heat[weekday][next(i for i, (a, b) in enumerate(BLOCKS) if a <= hour < b)] += 1
 
     n = len(rows)
+    named = conn.execute("SELECT 1 FROM trips WHERE vehicle_id = ? AND COALESCE(driver, '') <> '' LIMIT 1", (vehicle_id,)).fetchone()
     return {
+        "drivers": per_driver(rows) if named else [],  # (only once any trip of the car has a driver)
         "n": n,
         "km": km_total,
         "avg_km": km_total / n if n else None,
         "longest": longest if longest and longest["km"] else None,
         "minutes": minutes_total,
         "avg_kmh": timed_km / (minutes_total / 60) if minutes_total else None,
-        "cats": [
-            {"key": k, **v, "pct": v["km"] / km_total * 100 if km_total else 0} for k, v in sorted(cats.items(), key=lambda i: -i[1]["km"])
-        ],
+        "cats": [{**v, "pct": v["km"] / km_total * 100 if km_total else 0} for v in sorted(cats.values(), key=lambda v: -v["km"])],
         "buckets": buckets,
         "heat": heat,
         "heat_max": max((c for row in heat for c in row), default=0),

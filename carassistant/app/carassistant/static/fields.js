@@ -66,11 +66,13 @@
   function enhance(select) {
     if (select._pk) { return; }
     select._pk = true;
-    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear", "\u00d7"), pop = el("dialog", "vsw ifp-pop"), list = el("div", "ifp-list");
+    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear fld-act"), pop = el("dialog", "vsw ifp-pop"), list = el("div", "ifp-list");
     var head = el("div", "vsw-head"), x = el("button", "vsw-x ifp-x"), field = select.closest("label");
     btn.type = "button"; clear.type = "button"; clear.setAttribute("aria-label", select.getAttribute("data-clear") || ""); pop.hidden = true;
     x.type = "button"; x.setAttribute("aria-label", select.getAttribute("data-close") || "");
     var cross = document.querySelector("template[data-ico-close]"); if (cross) { x.innerHTML = cross.innerHTML; } else { x.textContent = "\u00d7"; }
+    if (cross) { clear.innerHTML = cross.innerHTML; } else { clear.textContent = "\u00d7"; }  // (the segment's symbol: its size is the style's)
+    clear.title = clear.getAttribute("aria-label");
     head.appendChild(el("h2", "", field && field.firstChild ? field.firstChild.textContent.trim() : "")); head.appendChild(x);
     pop.appendChild(head); pop.appendChild(list);
     select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear);

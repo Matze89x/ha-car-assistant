@@ -3,6 +3,7 @@ invoice_web.py), the faster reading of the odometer, and the one shared flow of 
 picture need Tesseract."""
 
 import io
+import sys
 import threading
 import time
 from datetime import date
@@ -12,7 +13,11 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
-from carassistant import db, invoice, odometer_scan, receipt, scanjobs, summary, web
+from carassistant import db, invoice, odometer_ocr, odometer_scan, receipt, scanjobs, summary, web
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+import practice_photos as pp
 
 STATIC = Path(receipt.__file__).parent / "static"
 TODAY = date(2026, 11, 23)
@@ -56,7 +61,7 @@ def test_an_odometer_job_goes_from_reading_through_checking_to_done(car, monkeyp
     go = threading.Event()
     seen = {}
 
-    def read(data, last=None, progress=None):
+    def read(data, last=None, progress=None, unit="km"):
         seen.update(data=data, last=last)
         progress("checking", {})
         go.wait(5)
@@ -80,7 +85,7 @@ def test_an_odometer_job_goes_from_reading_through_checking_to_done(car, monkeyp
 
 def test_a_reading_without_a_number_is_a_done_job_with_an_empty_answer(car, monkeypatch):
     monkeypatch.setattr(receipt, "available", lambda: True)
-    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None: {"value": None, "plausible": False})
+    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None, unit="km": {"value": None, "plausible": False})
     client = _http()
     key = client.post(f"/v/{car}/odometer/scan/job", content=b"x", headers=JPEG).json()["id"]
     done = _until(client, f"/v/{car}/odometer/scan/job/{key}", "done")
@@ -90,7 +95,7 @@ def test_a_reading_without_a_number_is_a_done_job_with_an_empty_answer(car, monk
 def test_the_job_of_a_new_car_has_no_last_reading_and_a_file_that_is_no_photo_is_an_error(client, monkeypatch):
     seen = {}
 
-    def read(data, last=None, progress=None):
+    def read(data, last=None, progress=None, unit="km"):
         seen["last"] = last
         if data == b"not a photo":
             raise ValueError("not a photo")
@@ -112,7 +117,7 @@ def test_the_odometer_job_needs_text_recognition_and_belongs_to_its_own_kind(car
     assert client.post(f"/v/{car}/odometer/scan/job", content=b"x").status_code == 501
     assert client.post("/odometer/scan/job", content=b"x").status_code == 501
     monkeypatch.setattr(receipt, "available", lambda: True)
-    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None: {"value": 1234, "plausible": True})
+    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None, unit="km": {"value": 1234, "plausible": True})
     monkeypatch.setattr(receipt, "scan_file", lambda data, today=None, progress=None: receipt.parse("", TODAY))
     mine = client.post(f"/v/{car}/odometer/scan/job", content=b"x", headers=JPEG).json()["id"]
     other = client.post(f"/v/{car}/fuel/scan/job", content=b"x", headers=JPEG).json()["id"]
@@ -120,7 +125,7 @@ def test_the_odometer_job_needs_text_recognition_and_belongs_to_its_own_kind(car
     assert client.get(f"/v/{car}/fuel/scan/job/{mine}").status_code == 404  # a counter job is no receipt job
     assert client.get(f"/v/{car}/odometer/scan/job/{other}").status_code == 404
     assert client.get(f"/v/{car}/odometer/scan/job/{mine}").status_code == 200
-    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None: {"value": 4321, "plausible": True})
+    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, unit="km": {"value": 4321, "plausible": True})
     old = client.post(f"/v/{car}/odometer/scan", content=b"x", headers=JPEG)  # the synchronous route is as it was
     assert old.status_code == 200 and old.json() == {"odometer": "4321", "plausible": True, "last": 52000}
 
@@ -129,7 +134,7 @@ def test_an_odometer_job_of_one_person_is_not_found_by_another(car, monkeypatch)
     from carassistant import accounts, auth_web
 
     monkeypatch.setattr(receipt, "available", lambda: True)
-    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None: {"value": 1234, "plausible": True})
+    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, progress=None, unit="km": {"value": 1234, "plausible": True})
     with db.tx() as conn:
         a = accounts.create_session(conn, accounts.create_user(conn, "owner", "a-long-pass-123", "Owner", True))
         b = accounts.create_session(conn, accounts.create_user(conn, "second", "another-long-pass-1", "Second", False))
@@ -157,13 +162,16 @@ def _photo(ground: int) -> bytes:
 
 
 def _fake_reader(monkeypatch, seen):
-    from PIL import Image, ImageStat
+    from PIL import ImageStat
 
-    def read_text(image, psm=6, digits=False):
-        seen.append((round(ImageStat.Stat(Image.open(io.BytesIO(image)).convert("L")).mean[0]), psm, digits))
-        return "86020\n" if digits else "86 020 km\n24.5 km\n"
+    def read_text(image, psm, until, digits=False, tsv=False):
+        seen.append((round(ImageStat.Stat(image.convert("L")).mean[0]), psm, digits))
+        text = "86020\n" if digits else "86 020 km\n24.5 km\n"
+        if not tsv:
+            return text
+        return pp.table(text) if image.width == odometer_scan.PAGE_SIDE else ""  # (a whole view is that wide; a sheet is not)
 
-    monkeypatch.setattr(receipt, "read_text", read_text)
+    monkeypatch.setattr(odometer_ocr, "read_text", read_text)
 
 
 @pytest.mark.parametrize("workers", [1, 4])
@@ -172,7 +180,7 @@ def test_the_readings_of_a_view_give_the_same_answer_one_after_the_other_or_at_t
     _fake_reader(monkeypatch, seen)
     monkeypatch.setattr(odometer_scan, "WORKERS", workers)
     got = odometer_scan.read(_photo(30), 85000, progress=lambda phase, info: steps.append(phase))
-    assert got == {"value": 86020, "plausible": True}
+    assert got == {"value": 86020, "plausible": True, "candidates": [86020]}
     assert steps and set(steps) == {"checking"}  # (a job is told after every view that was read)
     assert odometer_scan.read(_photo(30), 85000) == got  # (without a callback: the same answer)
 
@@ -184,7 +192,7 @@ def test_light_digits_on_dark_glass_are_read_inverted_first_and_dark_ones_as_the
         monkeypatch.setattr(odometer_scan, "WORKERS", 1)
         assert odometer_scan.read(_photo(ground), 85000)["value"] == 86020
         assert seen[0][0] > 128, (ground, seen)
-        assert len(seen) == 4  # the unit as text, then three layouts of digits: four agreeing readings end the search
+        assert len(seen) == 2  # the lower half and the whole photo show the number with its unit: that ends the reading
 
 
 def test_ahead_gives_the_results_in_order_stops_early_and_makes_nothing_unasked_with_one_worker():

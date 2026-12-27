@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.15 Beta
+- **Fahrtenbuch:** eigene Kategorien (anlegen, umbenennen, löschen in einem Fenster im Feld; Privat, Geschäftlich und Arbeitsweg bleiben, bis du sie änderst) und ein Fahrer je Fahrt, selbst eingetragen oder vom Auto gemeldet (neuer Kanal Fahrer), mit der Strecke je Fahrer in der Auswertung. Das Feld Zweck heißt jetzt Notizen.
+- **Kilometerstand vom Foto:** liest echte Instrumente und Siebensegment-Anzeigen, braucht keine Einheit hinter der Zahl und trägt nur bei Sicherheit etwas ein; sonst bietet es die wahrscheinlichen Zahlen als Knöpfe an. Ein Foto zählt in der Einheit deiner Einstellungen und wird nur umgerechnet, wenn es klar die andere zeigt (km oder mi).
+- **Eingabefelder und Auswahlen** sehen überall gleich aus, wie das Datumsfeld: Höhe, Knöpfe, Symbole und Einheiten im Feld, Werte fett. Bei der Suche in Fahrten, Handbuch und Integrationstabellen startet die Lupe die Suche.
+- **Benachrichtigungen:** ein Schalter *Sofort zustellen (dringend)* je Person (Web-Push), aus, bis du ihn einschaltest; die Meldung über eine beendete Fahrt nennt die Uhrzeit.
+- **Behoben:** die Abstände um Felder, Schalterzeilen und Linien auf vielen Seiten; die Kachel Feststellbremse trennt zwischen den beiden Wörtern.
+
 ## 0.9.14 Beta
 - **Home Assistant:** Ein Auto, das du ab jetzt anlegst, zeigt dort eine kurze Liste (zehn Sensoren und fünf Diagnosen), alles Weitere ist ebenfalls da, aber ausgeschaltet; Autos, die schon da sind, behalten, was sie hatten. Neuer Sensor *Letzte Fahrt* (von → nach). *Ort*, *Straße* und *Geschwindigkeit* verschwinden während der Fahrt nicht mehr und kommen nicht mehr neu. Der Sensor „Entriegelt“ heißt jetzt „Verriegelung“.
 - **GPS:** Sprünge der aufgezeichneten Position, die kein Auto fahren kann, zählen nicht mehr als Spitzentempo, harte Bremsung oder sportliches Fahren; ältere Fahrten werden nach und nach neu berechnet.

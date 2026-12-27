@@ -1,5 +1,31 @@
 {# The form of a trip: without a trip it adds one (the list of trips), with one it changes it (the page of the trip). #}
 {% from "_macros.html" import date_box, icon with context %}
+{# The category and the driver of a trip: a choice from the list (tripnames.py) with the window that edits the list INSIDE the field (.fld / .fld-act). The trip's own
+   value is always a choice, also when it is not on the list. A built-in category holds its key and shows its name (cat_names). #}
+{% macro named_field(kind, value, uid) %}
+  {% set open = _('tn.open_driver') if kind == 'driver' else _('tn.open_category') %}
+  <div class="tn-field"><label for="{{ uid }}">{{ _('f.' ~ kind) }}</label>
+    <div class="fld"><select id="{{ uid }}" name="{{ kind }}" data-tn="{{ kind }}">{% if kind == 'driver' %}<option value="">–</option>{% endif %}{% for val, label, chosen in name_options(trip_names[kind], value, cat_names if kind == 'category' else none) %}<option value="{{ val }}"{{ ' selected' if chosen }}>{{ label }}</option>{% endfor %}</select><button type="button" class="fld-act" data-open="tn-{{ kind }}" data-tn-open="{{ uid }}" aria-haspopup="dialog" aria-label="{{ open }}" title="{{ open }}">{{ icon('pencil', 18) }}</button></div></div>
+{% endmacro %}
+{% macro name_row(value, name) %}<li class="nm-row" data-value="{{ value }}" data-name="{{ name }}"><span class="nm-t">{{ name }}</span><button type="button" class="button ib small" data-tn-rename aria-label="{{ _('tn.rename', name=name) }}" title="{{ _('tn.rename', name=name) }}">{{ icon('pencil', 18) }}</button><button type="button" class="button ib small" data-tn-delete aria-label="{{ _('tn.delete', name=name) }}" title="{{ _('tn.delete', name=name) }}">{{ icon('delete-outline', 18) }}</button></li>{% endmacro %}
+{# ONE window for both lists (static/tripnames.js); it stands outside of the forms of the trips, so what was typed there stays #}
+{% macro names_window(kind) %}
+  {% set sym = 'account' if kind == 'driver' else 'briefcase' %}
+  {% set title = _('tn.title_driver') if kind == 'driver' else _('tn.title_category') %}
+  {% set new = _('tn.new_driver') if kind == 'driver' else _('tn.new_category') %}
+  <dialog id="tn-{{ kind }}" class="vsw addon-dlg tn-dlg" aria-label="{{ title }}" data-tn-dlg="{{ kind }}" data-post="{{ base }}/trip-names/{{ kind }}" data-ask="{{ _('tn.ask_delete', name='{name}') }}" data-rename="{{ _('tn.rename', name='{name}') }}" data-delete="{{ _('tn.delete', name='{name}') }}" data-yes="{{ _('btn.delete') }}" data-failed="{{ _('tn.failed') }}">
+    <div class="vsw-head"><h2>{{ icon(sym, 20) }} {{ title }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+    <div class="addon-dlg-body">
+      <p class="hint">{{ icon('info', 14) }} {{ _('tn.hint') }}</p>
+      <ul class="tn-list">{% for val, name in trip_names[kind] %}{{ name_row(val, name) }}{% endfor %}</ul>
+      <div class="empty-state es-in tn-none" {{ 'hidden' if trip_names[kind] }}>{{ icon(sym, 32) }}<p>{{ _('tn.none') }}</p></div>
+      <form class="tn-add" method="post" action="{{ base }}/trip-names/{{ kind }}"><input type="hidden" name="action" value="add"><div class="fld"><input type="text" name="name" maxlength="200" required autocomplete="off" aria-label="{{ new }}" placeholder="{{ new }}"><button class="fld-act" aria-label="{{ _('tn.add') }}" title="{{ _('tn.add') }}">{{ icon('plus', 20) }}</button></div></form>
+      <p class="tn-msg" role="status" aria-live="polite"></p>
+    </div>
+    <template data-tn-row>{{ name_row('', '') }}</template>
+    <template data-tn-edit><li class="nm-row"><form class="tn-edit"><div class="fld"><input type="text" name="name" maxlength="200" required autocomplete="off"><button class="fld-act" aria-label="{{ _('tn.save') }}" title="{{ _('tn.save') }}">{{ icon('check', 18) }}</button><button type="button" class="fld-act" data-tn-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 18) }}</button></div></form></li></template>
+  </dialog>
+{% endmacro %}
 {% macro tripform(r, url) %}
   {% set typed = form if r and form else none %}
   {% set others = [] %}{% for w in windows or [] %}{% set _none = others.append([w[0], w[1], fdate(w[0][:10]) ~ ' ' ~ ftime(w[0][11:])]) %}{% endfor %}
@@ -8,13 +34,14 @@
         data-m-long="{{ _('trips.chk_long') }}" data-m-speed="{{ _('trips.chk_speed', n='{n}', unit=units.speed_unit) }}" data-m-overlap="{{ _('trips.chk_overlap', when='{when}') }}"
         {{ 'data-end-typed' if form and form.get('end_typed') else '' }} data-trip-when="{{ trip_days_over(r['date'], r['start_time'], r['end_time'], r['end_date']) if r and r['end_date'] else '' }}">
     {% if not r %}<h2 class="tp-add-h">{{ icon('pencil', 16) }} {{ _('trips.add_manual') }}</h2>{% endif %}
-    {# what the four date and time fields showed when the page was drawn: an untouched one is not written back (late positions may have moved it on since) #}
-    {% if r %}{% for name, shown in [('date', r['date']), ('start_time', r['start_time']), ('end_date', trip_end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])), ('end_time', r['end_time'])] %}<input type="hidden" name="was_{{ name }}" value="{{ (typed.get('was_' ~ name) if typed else shown) or '' }}">{% endfor %}{% endif %}
+    {# what these fields showed when the page was drawn: an untouched one is not written back (late positions, or a name renamed, may have changed it since) #}
+    {% if r %}{% for name, shown in [('date', r['date']), ('start_time', r['start_time']), ('end_date', trip_end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])), ('end_time', r['end_time']), ('category', r['category']), ('driver', r['driver'])] %}<input type="hidden" name="was_{{ name }}" value="{{ (typed.get('was_' ~ name) if typed else shown) or '' }}">{% endfor %}{% endif %}
     <div class="eq-two"><label>{{ _('f.start_date') }}{% call date_box() %}<input type="date" name="date" value="{{ ((typed.get('date') if typed else r['date']) if r else form.get('date') or counter_today) or '' }}" max="{{ today_iso() }}" required>{% endcall %}</label>
       <label>{{ _('f.start_time') }}{% call date_box('clock') %}<input type="time" name="start_time" value="{{ ((typed.get('start_time') if typed else r['start_time']) if r else form.get('start_time')) or '' }}">{% endcall %}</label></div>
     <div class="eq-two"><label>{{ _('f.end_date') }}{% call date_box() %}<input type="date" name="end_date" value="{{ ((typed.get('end_date') if typed else trip_end_day(r['date'], r['start_time'], r['end_time'], r['end_date'])) if r else (form.get('end_date') if 'end_date' in form else counter_today)) or '' }}" max="{{ today_iso() }}">{% endcall %}</label>
       <label>{{ _('f.end_time') }}{% call date_box('clock') %}<input type="time" name="end_time" value="{{ ((typed.get('end_time') if typed else r['end_time']) if r else form.get('end_time')) or '' }}">{% endcall %}</label></div>
-    <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}" {{ 'selected' if (((typed.get('category') if typed else r['category']) if r else form.get('category')) or 'private') == c }}>{{ _('category.' ~ c) }}</option>{% endfor %}</select></label>
+    {{ named_field('category', ((typed.get('category') if typed else r['category']) if r else form.get('category')) or cat_default, 'tn-f-category') }}
+    {{ named_field('driver', (typed.get('driver') if typed else r['driver']) if r else form.get('driver'), 'tn-f-driver') }}
     <div class="eq-two tf-places"><label>{{ _('f.start_place') }}<input type="text" name="start_place" maxlength="200" value="{{ ((typed.get('start_place') if typed else r['start_place']) if r else form.get('start_place')) or '' }}"></label>
       <label>{{ _('f.end_place') }}<input type="text" name="end_place" maxlength="200" value="{{ ((typed.get('end_place') if typed else r['end_place']) if r else form.get('end_place')) or '' }}"></label></div>
     {% if r %}<input type="hidden" name="back" value="trip">{% else %}<div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.manage') }}</span></a></div>{% endif %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import fig_label, icon,page_head,start_estimate,help_link with context %}
-{% from "_tripform.html" import tripform with context %}
+{% from "_tripform.html" import tripform, names_window with context %}
+{% block scripts %}<script src="{{ base }}/static/tripnames.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {% set over = trip_days_over(trip.date, trip.start_time, trip.end_time, trip.end_date) %}
 {% set trip_title %}{{ fdate(trip.date) }} {{ ftime(trip.start_time) }}{% if trip.end_time %} – {{ ftime(trip.end_time) }}{% if over %} <small class="trip-over">{{ _('trips.over_one') if over == 1 else _('trips.over_n', n=over) }}</small>{% endif %}{% endif %}{% endset %}
@@ -22,7 +23,8 @@
     {% for side, label, address, street in (('start', 'f.start_place', trip.start_place, trip.start_street), ('end', 'f.end_place', trip.end_place, trip.end_street)) %}
     <dt>{{ _(label) }}</dt><dd>{% if spots.get(side) %}<b>{{ spots[side].name }}</b>{% if street or address %} · {% endif %}{% endif %}{% if street %}{{ street }}{% if address %}, {% endif %}{% endif %}{{ address or ('' if street or spots.get(side) else '–') }}</dd>
     {% endfor %}
-    <dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ trip.category) }}</dd>
+    <dt>{{ _('f.category') }}</dt><dd>{{ cat_names.get(trip.category, trip.category) }}</dd>
+    {% if trip.driver %}<dt>{{ _('f.driver') }}</dt><dd>{{ trip.driver }}</dd>{% endif %}
     {% if trip.purpose %}<dt>{{ _('f.purpose') }}</dt><dd>{{ trip.purpose }}</dd>{% endif %}
     <dt>{{ _('trips.source') }}</dt><dd>{{ (trip_via(trip.via) if trip.via else _('trips.src_track')) if trip.source == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(trip.source, _('trips.src_manual')) }}</dd>
   </dl>
@@ -32,6 +34,7 @@
   {% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
   {{ tripform(trip, tu ~ '/' ~ trip.id) }}
 </section>
+{{ names_window('category') }}{{ names_window('driver') }}
 {% if spots %}<section class="card" id="trip-names">
   <h2>{{ icon('map-marker-radius', 16) }} {{ _('trips.names_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('trips.names_hint') }}</p>

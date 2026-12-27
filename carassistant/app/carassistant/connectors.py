@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import db, diag, messages, redact, status, summary
+from . import db, diag, messages, redact, status, summary, tripnames
 from . import vin as vin_info
 
 log = logging.getLogger(__name__)
@@ -302,6 +302,8 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
             conn.execute(
                 "INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?, 'alarm_since', ?, ?)", (vehicle_id, stamp, stamp)
             )
+    if key == "driver":  # the positions of a drive keep who was said at their time (tripnames)
+        tripnames.note_driver(conn, vehicle_id, value, stamp)
     if key in WATCHED:
         _watch(conn, vehicle_id, key, before, value, at)  # (only a time the sender MEASURED; an arrival is dated by the detector itself)
     if key in ENERGY_KEYS and value != before:
@@ -476,6 +478,7 @@ TEXTS = {
     "charge_fault": ("charge_fault", 120, None),  # what is wrong, in the wallbox's own words; empty = nothing
     "place": ("place", 120, None),  # the town the car is in, on its own (the car also may send it inside ``position``)
     "street": ("street", 120, None),  # the street (with house number), on its own
+    "driver": ("driver", 200, None),  # who is driving, in a name (as long as on a trip, tripnames.MAX_NAME); empty = nobody is named
     # the diagnosis (owner, 2026-12-24): official channels, the same for every plugin - about the plug that reads the car, not about the car (not car data
     # in the widget). Their names hold dots and are ONE field: never split them like ``doors.trunk`` (``channel_parts``)
     "car.diag.state": ("car.diag.state", 40, None),  # the connection to the plug, in a word (connected, closed ...)
@@ -828,9 +831,10 @@ def ingest_track(
         if not fresh:
             return 0
         rows = fresh
+    who = tripnames.drivers_at(conn, vehicle_id, [row[1] for row in rows])
     conn.executemany(
-        "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh, src) VALUES(?,?,?,?,?,?)",
-        [(*row, src[:SRC_MAX] if src else None) for row in rows],
+        "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh, src, driver) VALUES(?,?,?,?,?,?,?)",
+        [(*row, src[:SRC_MAX] if src else None, name) for row, name in zip(rows, who, strict=True)],
     )
     if (
         conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE vehicle_id = ?", (vehicle_id,)).fetchone()[0] > MAX_TRACK_KEEP + 500

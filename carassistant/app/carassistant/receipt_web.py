@@ -7,6 +7,7 @@ rest is still read. The page uses this one; the synchronous route stays as it wa
 from __future__ import annotations
 
 import asyncio
+import itertools
 import re
 
 from fastapi import HTTPException, Request
@@ -117,14 +118,33 @@ async def _read_odometer(request: Request, last: int | None) -> JSONResponse:
         raise HTTPException(501, "text recognition is not installed")
     data = await read_limited(request, receipt.MAX_BYTES)  # counted while it arrives: a streamed body has no Content-Length
     try:
-        result = await asyncio.to_thread(odometer_scan.read, data, last)
+        result = await asyncio.to_thread(odometer_scan.read, data, last, unit=units.of().dist_unit)
     except ValueError:
         raise HTTPException(400, "not a photo") from None
     return JSONResponse(_odometer_answer(result, last), headers={"Cache-Control": "no-store"})
 
 
+MAX_CHOICES = 4  # of the likely numbers of an unsure reading, the page offers this many to tap
+
+
 def _odometer_answer(result: dict, last: int | None) -> dict:
-    return {"odometer": str(result["value"]) if result["value"] is not None else "", "plausible": result["plausible"], "last": last}
+    """What the page gets of a reading (odometer_scan.read), every number in the unit shown. An unsure one - no ``value`` - also carries ``candidates``, the
+    likely numbers that fit this car (best first): the person taps the right one. When the photo showed the OTHER unit, the number was converted and the page
+    says both: ``photo`` = ``{"value", "unit"}`` for ``odometer``, ``candidates_photo`` the same beside every candidate (null: not converted). Each of the
+    three keys is absent when it has nothing to say."""
+    out = {"odometer": str(result["value"]) if result["value"] is not None else "", "plausible": result["plausible"], "last": last}
+    if result["value"] is not None:
+        if result.get("photo"):
+            out["photo"] = result["photo"]
+        return out
+    stands = result.get("candidates_photo") or itertools.repeat(None)
+    pairs = zip(result.get("candidates") or [], stands, strict=False)
+    choices = [(n, photo) for n, photo in pairs if odometer_scan.plausible(n, last)][:MAX_CHOICES]
+    if choices:
+        out["candidates"] = [n for n, _photo in choices]
+        if any(photo for _n, photo in choices):
+            out["candidates_photo"] = [photo for _n, photo in choices]
+    return out
 
 
 async def _odometer_job(request: Request, last: int | None) -> JSONResponse:
@@ -132,6 +152,7 @@ async def _odometer_job(request: Request, last: int | None) -> JSONResponse:
     if not receipt.available():
         raise HTTPException(501, "text recognition is not installed")
     data = await read_limited(request, receipt.MAX_BYTES)
+    unit = units.of().dist_unit  # the setting decides: a number is taken in this unit unless the photo shows the other one
 
     def work(photo: bytes, progress) -> dict:
         views = 0
@@ -141,7 +162,7 @@ async def _odometer_job(request: Request, last: int | None) -> JSONResponse:
             views += 1
             progress(phase, {"readings": views})
 
-        out = _odometer_answer(odometer_scan.read(photo, last, progress=partial), last)
+        out = _odometer_answer(odometer_scan.read(photo, last, progress=partial, unit=unit), last)
         return {"result": out, "found": ["odometer"] if out["odometer"] else [], "readings": max(views, 1)}
 
     try:

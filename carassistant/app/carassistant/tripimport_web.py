@@ -13,7 +13,7 @@ import secrets
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 
-from . import db, events, fuelimport, tripimport, units
+from . import config, db, events, fuelimport, i18n, tripimport, tripnames, units
 from .fuelimport_web import PREVIEW, _folder, _load, _purge, _save
 from .web import app, clean_filename, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
@@ -33,7 +33,7 @@ def _result(conn, vehicle, table: fuelimport.Table, state: dict) -> fuelimport.R
     options = state.get("options") or {}
     mapping = {t: state.get("mapping", {}).get(t) for t in tripimport.TARGETS}
     have = tripimport.known(conn, vehicle["id"]) if options.get("skip", True) else None
-    return tripimport.convert(table, mapping, options, have)
+    return tripimport.convert(table, mapping, options, have, tripnames.for_import(conn))
 
 
 def _page(request: Request, conn, vehicle, step: int, status: int = 200, **ctx):
@@ -165,6 +165,7 @@ def trip_import_check(request: Request, vid: int, token: str):
             3,
             token=token,
             result=result,
+            cat_names=tripnames.category_labels(conn, i18n.translator(config.language())),
             preview=sorted(result.rows, key=lambda r: (r["date"], r["start_time"] or ""), reverse=True)[:PREVIEW],
             filename=state.get("name", ""),
         )

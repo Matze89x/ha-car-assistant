@@ -50,6 +50,7 @@ _GROUP_OF = {
             "odometer_km",
             "ignition",
             "parking_brake",
+            "driver",
             "lights",
             "place",
             "street",
@@ -299,7 +300,7 @@ def _channels(s: _Sheet) -> None:
     ):
         if (number := s.num(key)) is not None:
             add(name, write(number))
-    for name in ("vin", "charge_mode", "charge_fault", "place", "street"):
+    for name in ("vin", "charge_mode", "charge_fault", "place", "street", "driver"):
         if s.raw(name):
             add(name, s.raw(name))
     if s.raw("charge_state"):

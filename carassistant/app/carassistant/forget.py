@@ -8,7 +8,7 @@ import json
 import sqlite3
 from datetime import datetime, timedelta
 
-from . import connectors, linkmap, rawdata
+from . import claims, connectors, linkmap, rawdata, tripnames
 
 KEPT_VALUES = ("odometer_km", "position", "vin")  # the reading that only rises, where the car stands, what the car is
 # a value this much newer than what the plugin said last was written by someone else (the connection map notes a repeated value only every 30 s)
@@ -68,6 +68,8 @@ def channels(
             ).fetchone()[0]
             if live and not _written_since(live["updated"], said):
                 conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key))
+                if key == "driver":  # (and what was said before it: tripnames)
+                    conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, tripnames.LOG_KEY))
     if not bases:
         return
     linkmap.forget_names(conn, vehicle_id, addon_id, sorted(bases))
@@ -79,6 +81,22 @@ def channels(
     if any(field in kept for field in bases):
         left = {k: v for k, v in kept.items() if k not in bases}
         conn.execute("UPDATE plugin_raw SET data = ? WHERE addon_pk = ?", (json.dumps(left, ensure_ascii=False), addon_pk))
+
+
+def switched_off(conn: sqlite3.Connection, addon: dict) -> None:
+    """A plugin is switched off. Its values stay - except that it no longer says who drives: the drives from now on must not be given the last name. The
+    driver another plugin sends as well (and this one has not taken for itself) stays."""
+    vehicle_id, addon_id = addon["vehicle_id"], addon["addon_id"]
+    if "driver" not in claims.held_by(conn, vehicle_id, addon["id"]):
+        senders = {
+            r["addon_id"]
+            for r in conn.execute(
+                "SELECT addon_id FROM signal_state WHERE vehicle_id = ? AND direction = 'set' AND name = 'driver'", (vehicle_id,)
+            )
+        }
+        if senders != {addon_id}:
+            return
+    tripnames.end_driver(conn, vehicle_id)
 
 
 PARTS = ("log", "points", "raw", "values", "settings")  # the five boxes of the delete window of the log page
@@ -136,6 +154,8 @@ def drop_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> Non
         "DELETE FROM live WHERE vehicle_id = ? AND key = 'alarm_since' AND NOT EXISTS (SELECT 1 FROM live WHERE vehicle_id = ? AND key = 'alarm_state')",
         (vehicle_id, vehicle_id),
     )
+    if "driver" in keys:  # (the changes of before go with the value: tripnames)
+        conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, tripnames.LOG_KEY))
     for table, column in (("series_samples", "series"), ("vehicle_signals", "name")):  # (constant names)
         conn.executemany(f"DELETE FROM {table} WHERE vehicle_id = ? AND {column} = ?", [(vehicle_id, name) for name in names])
     connectors.forget_own_signals(conn, vehicle_id, addon_id)

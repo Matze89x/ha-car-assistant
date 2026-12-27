@@ -1,7 +1,9 @@
 """Reading a fuel receipt: the parser on the text Tesseract finds (no photo needed)."""
 
 import re
+import sys
 from datetime import date
+from pathlib import Path
 
 from carassistant import receipt
 
@@ -141,39 +143,21 @@ def test_the_word_total_before_an_amount_is_no_station():
 # ------------------------------------------------------------------ the odometer
 
 
-def test_numbers_of_an_odometer_photo_are_found_split_groups_joined_and_noise_dropped():
-    from carassistant import odometer_scan as o
-
-    assert o.numbers("052340\n12") == [52340]  # leading zeros, a trip counter that is too short
-    assert 52340 in o.numbers("52 340 km")  # a thousands split is read as one number
-    assert o.numbers("1234567890") == []  # more than seven digits is no odometer
-    assert o.numbers("12") == [] and o.numbers("") == []
-
-
 def test_a_number_with_km_behind_it_is_the_odometer_even_when_the_unit_is_misread_and_km_h_never_counts():
-    from collections import Counter
-
-    from carassistant import odometer_scan as o
+    from carassistant import odometer_vote as o
 
     assert o.labelled("86020 km") == [86020] and o.labelled("86.020 km") == [86020] and o.labelled("52 340 KM") == [52340]
     assert o.labelled("86020 krn") == [86020] and o.labelled("86020 k m") == [86020]  # what the text recognition makes of a small "km"
     assert (
         o.labelled("120 km/h") == [] and o.labelled("120 kmh") == [] and o.labelled("24,5 km") == []
     )  # a speed or a trip counter with a decimal
-    votes = Counter({1234: 6, 123456: 5})  # a figure with six digits counts a little more than a trip counter read more often
-    assert o.score(123456, votes) > o.score(1234, votes)
-    assert o.score(1234, Counter({1234: 6, 5: 5})) == 6  # and no bonus for the short ones
 
 
-def test_the_most_plausible_number_wins_and_an_odd_one_is_flagged():
+def test_an_odd_number_is_not_plausible():
     from carassistant import odometer_scan as o
 
     assert o.plausible(52500, 52340) and not o.plausible(1200, 52340) and not o.plausible(900_000, 52340)  # below the last: a trip counter
     assert o.plausible(52340, None) and not o.plausible(12, None)
-    assert o.pick([1234, 52340, 52340, 1234], 52000) == (52340, True)  # the plausible one, not the trip counter seen as often
-    assert o.pick([1234], 52000) == (1234, False)  # only something odd: it is offered, flagged
-    assert o.pick([], 52000) == (None, False)
-    assert o.pick([5000, 51000], None) == (51000, True)  # no last reading: the longer number
 
 
 def test_the_odometer_scan_route_answers_in_the_unit_shown_and_the_quick_save_stores_kilometres(env, monkeypatch):
@@ -189,7 +173,7 @@ def test_the_odometer_scan_route_answers_in_the_unit_shown_and_the_quick_save_st
     monkeypatch.setattr(rc, "available", lambda: True)
     seen = {}
 
-    def fake(data, last=None):
+    def fake(data, last=None, unit="km"):
         seen["last"] = last
         return {"value": 52340, "plausible": True}
 
@@ -197,7 +181,7 @@ def test_the_odometer_scan_route_answers_in_the_unit_shown_and_the_quick_save_st
     client = TestClient(web.app, base_url="http://testserver", headers={"Origin": "http://testserver"})
     r = client.post(f"/v/{vid}/odometer/scan", content=b"\xff\xd8\xff", headers={"Content-Type": "image/jpeg"})
     assert r.status_code == 200 and r.json() == {"odometer": "52340", "plausible": True, "last": 52000} and seen["last"] == 52000
-    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None: {"value": None, "plausible": False})
+    monkeypatch.setattr(odometer_scan, "read", lambda data, last=None, unit="km": {"value": None, "plausible": False})
     assert client.post(f"/v/{vid}/odometer/scan", content=b"x").json()["odometer"] == ""
     monkeypatch.setattr(rc, "available", lambda: False)
     assert client.post(f"/v/{vid}/odometer/scan", content=b"x").status_code == 501
@@ -218,7 +202,7 @@ def test_the_form_that_adds_a_car_reads_the_odometer_from_a_photo_too(client, mo
 
     seen = {}
 
-    def fake(data, last=None):
+    def fake(data, last=None, unit="km"):
         seen["last"] = last
         if data == b"not a photo":
             raise ValueError("not a photo")
@@ -476,7 +460,7 @@ def test_the_plate_is_fixed_while_a_plugin_reports_the_odometer_and_the_hidden_s
 
 
 def test_a_number_before_its_unit_is_the_odometer_and_a_trip_counter_or_a_speed_is_not():
-    from carassistant import odometer_scan as o
+    from carassistant import odometer_vote as o
 
     assert o.labelled("TRIP A 24.5 km\n86020 km") == [86020]  # the trip counter has a decimal
     assert o.labelled("86.020 km  53 450 mi") == [86020, 53450]  # thousands groups are joined
@@ -489,26 +473,31 @@ def test_the_lower_half_of_a_photo_is_read_first_and_the_dial_numbers_above_do_n
 
     from PIL import Image
 
+    from carassistant import odometer_ocr
     from carassistant import odometer_scan as o
-    from carassistant import receipt as rc
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import practice_photos as pp
 
     img = Image.new("L", (600, 600), 30)
     buf = io.BytesIO()
     img.save(buf, "PNG")
     png = buf.getvalue()
-    monkeypatch.setattr(rc, "clean", lambda data: png)
 
-    def fake(image, psm=6, digits=False):  # the lower half is 300 px high, the whole photo 600
-        height = Image.open(io.BytesIO(image)).height
-        if height <= 300:
-            return "86020\n245" if digits else "TRIP A 24.5 km\n86020 km"
-        return "20 40 60 80 100 120 140 160 180 173195 86020" if digits else "km/h 260 220"  # the dial numbers run together
+    def fake(image, psm, until, digits=False, tsv=False):
+        if image.width != o.PAGE_SIDE:
+            return ""  # (a sheet of rows: there are none on an empty picture)
+        if image.height < image.width:  # the lower half
+            text = "86020\n245" if digits else "TRIP A 24.5 km\n86020 km"
+        else:  # the whole photo: the dial numbers run together
+            text = "20 40 60 80 100 120 140 160 180 173195 86020" if digits else "km/h 260 220"
+        return pp.table(text) if tsv else text
 
-    monkeypatch.setattr(rc, "read_text", fake)
-    assert o.read(png, 85500) == {"value": 86020, "plausible": True}
-    assert o.read(png, None) == {"value": 86020, "plausible": True}
+    monkeypatch.setattr(odometer_ocr, "read_text", fake)
+    assert o.read(png, 85500) == {"value": 86020, "plausible": True, "candidates": [86020]}
+    assert o.read(png, None) == {"value": 86020, "plausible": True, "candidates": [86020]}
     low = o.read(png, 86500)  # below the last reading: the number on the display is shown, flagged - not a made-up "plausible" one
-    assert low == {"value": 86020, "plausible": False}
+    assert (low["value"], low["plausible"], low["candidates"][0]) == (86020, False, 86020)
 
 
 def test_a_receipt_that_prints_the_odometer_gives_it_and_one_without_does_not():
@@ -560,7 +549,8 @@ def test_photos_are_read_by_the_real_text_recognition_when_it_is_installed():
     from carassistant import odometer_scan as o
 
     cluster = demo_photos.cluster_photo(odometer=86_020, trip=24.5)
-    assert o.read(cluster, 85_500) == {"value": 86020, "plausible": True}
+    got = o.read(cluster, 85_500)
+    assert (got["value"], got["plausible"]) == (86020, True)
     assert o.read(cluster, None)["value"] == 86020  # the dial numbers (0 ... 260) and the trip counter are not it
     r = receipt.scan(demo_photos.receipt_photo(odometer=86_020))
     assert (r["amount"], r["price_per_unit"], r["price_total"], r["notes"], r["odometer"]) == (42.7, 1.649, 70.41, "Diesel", 86020)

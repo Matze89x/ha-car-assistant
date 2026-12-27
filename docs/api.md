@@ -30,6 +30,7 @@ Content-Type: application/json
 | `position` | `{"lat": .., "lon": .., "street": "..", "place": ".."}` | valid coordinates; `street` (with house number) and `place` (town) are optional text, up to 120 characters: when the car knows them itself they replace the address lookup for that spot (nothing is asked from a server) and name the place of trips | Home: location card |
 | `place` | text | up to 120 characters: the town the car is in, on its own (it names the current spot and the trips; `position.place` in the same packet wins) | names of places |
 | `street` | text | up to 120 characters: the street (with house number) on its own; `position.street` in the same packet wins | names of places |
+| `driver` | text | up to 200 characters: who is driving, as a name (empty = nobody). A recorded drive gets the name that was reported while it was driven, also when it has changed before the trip is made; a driver a person set on a trip is never replaced | Log book: driver of a trip |
 | `ignition` | boolean | `true` = on | Home plaque, "parked since" |
 | `doors` | object `name → boolean/null` | `true` = open, `false` = closed, `null` = remove the name | Home plaque, Security page |
 | `windows` | object `name → boolean/null` | same as `doors` | Home plaque, Security page |

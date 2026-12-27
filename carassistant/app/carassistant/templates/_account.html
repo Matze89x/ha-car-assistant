@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, sub_h, form_bar, help_link with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, help_link, field_box, field_act with context %}
 {% set pwmin = 12 if acct_strict else 10 %}
 <section class="card acct" id="account">
   {% if not acct_has_users %}
@@ -22,9 +22,9 @@
       </div>
       <div class="acct-fields">
         <div class="mk-field"><span class="mk-fl">{{ _('account.name') }}</span>
-          <div class="fld"><input type="text" value="{{ acct_me.username }}" disabled aria-label="{{ _('account.name') }}"><button type="button" class="fld-act" data-open="acct-name-dlg" aria-label="{{ _('account.edit') }}" title="{{ _('account.edit') }}">{{ icon('pencil', 18) }}</button></div></div>
+          {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-name-dlg')]) %}<input type="text" value="{{ acct_me.username }}" disabled aria-label="{{ _('account.name') }}">{% endcall %}</div>
         <div class="mk-field"><span class="mk-fl">{{ _('account.pw') }}</span>
-          <div class="fld"><input type="text" value="••••••••••" disabled aria-label="{{ _('account.pw') }}"><button type="button" class="fld-act" data-open="acct-pw-dlg" aria-label="{{ _('account.edit') }}" title="{{ _('account.edit') }}">{{ icon('pencil', 18) }}</button></div></div>
+          {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-pw-dlg')]) %}<input type="text" value="••••••••••" disabled aria-label="{{ _('account.pw') }}">{% endcall %}</div>
       </div>
       {% if acct_signed_in %}<div class="form-bar">
         <form method="post" action="{{ base }}/account/signout-all" class="inline"><button class="small">{{ _('account.signout_all') }}</button></form>

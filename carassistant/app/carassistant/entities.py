@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from . import docfiles, lists, regional, repeat, trips
+from . import docfiles, lists, regional, repeat, tripnames, trips
 
 
 class FormError(ValueError):
@@ -64,6 +64,7 @@ WIDE_TEXT = (
     "manufacturer",
     "station",
     "purpose",
+    "driver",
     "provider",
     "start_place",
     "end_place",
@@ -165,8 +166,9 @@ def _to_base(f: Field, number: float, units, base: str) -> float:
     return units.from_price_vol(number, base)
 
 
-def parse_form(entity: Entity, form: dict[str, str], units=None, base: str = "L") -> dict:
-    """Validate and convert posted form values (typed in the units shown: ``units``). Unknown keys are ignored."""
+def parse_form(entity: Entity, form: dict[str, str], units=None, base: str = "L", choices: dict[str, list[str]] | None = None) -> dict:
+    """Validate and convert posted form values (typed in the units shown: ``units``). Unknown keys are ignored. ``choices`` replaces the fixed choices of a
+    field that has a list of its own in this installation (the category of a trip: tripnames.trip_form)."""
     values: dict = {}
     for f in entity.fields:
         raw = (form.get(f.name) or "").strip()
@@ -197,7 +199,7 @@ def parse_form(entity: Entity, form: dict[str, str], units=None, base: str = "L"
                 raise FormError("err.negative", f.label)
             values[f.name] = round(_to_base(f, number, units, base), 6)
         elif f.kind == "choice":
-            if raw not in f.choices:
+            if raw not in (choices or {}).get(f.name, f.choices):
                 raise FormError("err.choice", f.label)
             values[f.name] = raw
     if entity.prepare:
@@ -372,23 +374,26 @@ def _check_trip_when(values: dict) -> None:
 
 
 def drop_untouched_times(form: dict, values: dict) -> None:
-    """A date or time field of the trip page that still says what it showed when the page was drawn (``was_<name>``) was not edited: it is not written."""
-    for name in ("date", "start_time", "end_time", "end_date"):
+    """A date, time, category or driver field of the trip page that still says what it showed when the page was drawn (``was_<name>``) was not edited: it is
+    not written."""
+    for name in ("date", "start_time", "end_time", "end_date", "category", "driver"):
         if f"was_{name}" in form and str(form.get(name, "")) == str(form[f"was_{name}"]):
             values.pop(name, None)
 
 
 def _trip_hand_times(conn: sqlite3.Connection, vehicle_id: int, row_id: int, values: dict) -> dict:
     """A date or time a person changes is theirs from then on: late positions of the drive never write over it (trips.py), and a suggested start is done with.
-    The marks are no fields of the form (a form would reset them); they come with the values of the save."""
+    The same for the driver. The marks are no fields of the form (a form would reset them); they come with the values of the save."""
     old = conn.execute(
-        "SELECT date, start_time, end_time, end_date FROM trips WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)
+        "SELECT date, start_time, end_time, end_date, driver FROM trips WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)
     ).fetchone()
     changed = {k for k in ("date", "start_time", "end_time", "end_date") if old is not None and k in values and values[k] != old[k]}
     if changed & {"date", "start_time"}:  # (the date of a trip is that of its start)
         values = {**values, "start_manual": 1, "start_est": None}
     if changed & {"end_time", "end_date"}:
         values = {**values, "end_manual": 1}
+    if old is not None and "driver" in values and (values["driver"] or "") != (old["driver"] or ""):
+        values = {**values, "driver_manual": 1}
     return values
 
 
@@ -405,7 +410,7 @@ def _counter_prepare(values: dict) -> dict:
 
 COUNTER_KINDS = ("tax", "business", "private", "other")
 SEASONS = ("summer", "winter", "allseason")
-TRIP_CATEGORIES = ("private", "business", "commute")
+TRIP_CATEGORIES = tripnames.BUILTIN  # the categories every installation begins with; the list itself is the person's (tripnames.py)
 KINDS = ("inspection", "service", "insurance", "tax", "contract", "other")
 FUEL_TYPES = ("petrol", "diesel", "lpg", "cng", "hybrid", "electric")
 # The energies of a car. FUEL_CHOICES is what the form offers as the FIRST energy; "hybrid" is an older choice (a hybrid is a petrol or diesel car - and a plug-in hybrid has
@@ -582,6 +587,7 @@ TRIPS = Entity(
         Field("end_place", "text", "f.end_place"),
         Field("category", "choice", "f.category", choices=TRIP_CATEGORIES, default="private"),
         Field("purpose", "text", "f.purpose"),
+        Field("driver", "text", "f.driver"),
     ),
     prepare=_trip_prepare,
     order="date DESC, start_time DESC, id DESC",  # (a corrected time moves the trip to where it belongs)

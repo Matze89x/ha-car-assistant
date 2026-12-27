@@ -1103,7 +1103,8 @@ def test_the_address_is_typed_without_the_scheme_and_always_https(client):
 
     assert config.external_url() == "https://auto.example.com"
     page = client.get("/settings/system").text
-    assert 'class="affix-pre"' in page and 'value="auto.example.com"' in page
+    # the scheme is a segment of the field
+    assert '<span class="unit" aria-hidden="true">https://</span>' in page and 'value="auto.example.com"' in page
     for bad in ("http://auto.example.com", "auto.example.com/path"):
         r = client.post("/settings/external-url", data={"host": bad}, follow_redirects=False)
         assert "err.ext_url" in r.headers["location"] or "error" in r.headers["location"].lower()

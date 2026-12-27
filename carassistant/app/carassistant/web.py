@@ -96,6 +96,7 @@ from . import (
     summary,
     themes,
     traffic,
+    tripnames,
     trips,
     tripstats,
     units,
@@ -287,6 +288,7 @@ templates.env.globals["asset_v"] = _asset_version()
 templates.env.globals["trip_via"] = trips.via_names  # the plugin that recorded a trip: its name, not its version
 templates.env.globals["trip_minutes"] = trips.minutes_between  # the duration of a trip, also over midnight
 templates.env.globals["trip_end_day"] = trips.end_day
+templates.env.globals["name_options"] = tripnames.options  # the choices of a trip's category / driver: the list and the trip's own value
 templates.env.globals["today_iso"] = lambda: date.today().isoformat()  # (the latest day a date field takes)
 templates.env.globals["trip_days_over"] = trips.days_over
 templates.env.globals["now_iso"] = lambda: datetime.now().strftime("%Y-%m-%dT%H:%M")  # (for the checks of a form while it is typed)
@@ -2445,7 +2447,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 counter_odo=odo,
                 counter_entity=ENTITIES["counters"],
                 counter_kinds=entities.COUNTER_KINDS,
-                trip_categories=entities.TRIP_CATEGORIES,
+                **tripnames.context(conn, say),
                 windows=entities.trip_windows(conn, vid, None, date.today().isoformat()),
             )
             if tab == "trips":
@@ -2463,7 +2465,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                     vid,
                     request,
                     "trips",
-                    ("start_place", "end_place", "start_street", "end_street", "purpose", "date"),
+                    ("start_place", "end_place", "start_street", "end_street", "purpose", "driver", "date"),
                     "date DESC, start_time DESC, id DESC",
                     also=_trip_search(conn, vid),
                 )
@@ -3035,7 +3037,12 @@ async def entity_add(request: Request, vid: int, key: str):
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
-            values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))  # typed in the units shown
+            choices = None
+            if key == "trips":
+                form, choices = tripnames.trip_form(conn, form)
+            values = entities.parse_form(
+                entity, form, units.of(vehicle), entry_base(vehicle, key, form), choices
+            )  # typed in the units shown
             paid = from_abroad(values, rate) if key == "fuel" else {}
             if key == "fuel" and not vehicle["fuel2_type"]:
                 values["fuel_kind"] = "main"  # a car with one energy has no second one to book on
@@ -3068,7 +3075,11 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
-            values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))
+            choices = None
+            if key == "trips":  # the category it has stays valid, also when it was taken off the list
+                old_trip = conn.execute("SELECT category FROM trips WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
+                form, choices = tripnames.trip_form(conn, form, old_trip["category"] if old_trip else None)
+            values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form), choices)
             if key == "fuel" and not vehicle["fuel2_type"]:
                 values["fuel_kind"] = "main"
             if key == "fuel":
@@ -3290,7 +3301,7 @@ def _trip_page(request: Request, vid: int, trip_id: int, error=None, status: int
             status=status,
             error=error,
             **vehicle_ctx(conn, vehicle, "trips"),
-            trip_categories=entities.TRIP_CATEGORIES,
+            **tripnames.context(conn, i18n.translator(config.language())),
             form=typed or {},
             windows=entities.trip_windows(conn, vid, trip_id, trip["date"]),
             trip=trip,
@@ -3308,6 +3319,45 @@ def _trip_spots(conn, vid: int, trip_id: int) -> dict:
     """What the card "name this place" needs: per side the own name, if one holds the point."""
     known = aliases.rows(conn, vid)
     return {side: aliases.match(known, *point) for side, point in aliases.ends(conn, [trip_id]).get(trip_id, {}).items()}
+
+
+@app.post("/trip-names/{kind}")
+async def trip_names_change(request: Request, kind: str):
+    """The window of the categories / drivers (``static/tripnames.js``): add, rename or take off the list, for the whole installation. Answers in JSON, so what
+    was typed into the form of the trip behind the window stays. ``old`` and the ``name`` of a delete are the VALUE of an entry (tripnames.items)."""
+    if kind not in tripnames.KINDS:
+        raise HTTPException(404)
+    form = await form_dict(request)
+    say = i18n.translator(config.language())
+    action, name, old = (str(form.get(k) or "") for k in ("action", "name", "old"))
+    changed = 0
+    try:
+        with db.tx() as conn:
+            if action == "add":
+                value, message = tripnames.add(conn, kind, name, say), say("tn.added")
+            elif action == "rename":
+                value, changed = tripnames.rename(conn, kind, old, name, say)
+                message = say("tn.renamed_label") if value in tripnames.BUILTIN and kind == "category" else say("tn.renamed", n=changed)
+            elif action == "delete":
+                tripnames.remove(conn, kind, name)
+                value, message = name, say("tn.deleted")
+            else:
+                raise HTTPException(400)
+            listed = tripnames.items(conn, kind, say)
+            default = tripnames.default_category(conn) if kind == "category" else ""
+    except tripnames.NameRefused as exc:
+        return JSONResponse({"message": say(str(exc))}, status_code=400)
+    if action != "add":  # (the pages and Home Assistant may show the name)
+        events.changed()
+    return {
+        "value": value,
+        "name": dict(listed).get(value, value),
+        "names": [label for _value, label in listed],
+        "items": listed,
+        "default": default,
+        "changed": changed,
+        "message": message,
+    }
 
 
 @app.post("/v/{vid}/trips/{trip_id}/place")
@@ -3394,11 +3444,12 @@ async def trips_import(request: Request, vid: int):
     upload = form.get("gpx")
     if upload is None or not getattr(upload, "filename", ""):
         return go(request, f"/v/{vid}/trips", "err.required")
-    category = form.get("category") if form.get("category") in entities.TRIP_CATEGORIES else "private"
     try:
         data = await upload.read(trips.MAX_GPX_BYTES + 1)
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
+            posted, choices = tripnames.trip_form(conn, {"category": form.get("category")})
+            category = posted["category"] if posted["category"] in choices["category"] else None
             trips.import_gpx(conn, vid, data, category)
     except trips.GpxError as exc:
         return go(request, f"/v/{vid}/trips", exc.args[0])
@@ -3406,16 +3457,16 @@ async def trips_import(request: Request, vid: int):
     return go(request, f"/v/{vid}/trips", "saved")
 
 
-def _trip_labels() -> dict[str, str]:
+def _trip_labels(conn: sqlite3.Connection) -> dict[str, str]:
     t = i18n.translator(config.language())
     keys = {
         "title": "trips.logbook", "period": "exp.period", "total": "exp.total",
         "date": "f.date", "start": "f.start_time", "end": "f.end_time", "end_date": "f.end_date", "from": "f.start_place", "to": "f.end_place",
-        "start_km": "f.start_km", "end_km": "f.end_km", "distance": "f.distance", "category": "f.category", "purpose": "f.purpose",
+        "start_km": "f.start_km", "end_km": "f.end_km", "distance": "f.distance", "category": "f.category", "purpose": "f.purpose", "driver": "f.driver",
     }  # fmt: skip
     labels = {k: t(v) for k, v in keys.items()}
-    for cat in entities.TRIP_CATEGORIES:
-        labels["cat." + cat] = t("category." + cat)
+    for cat, label in tripnames.category_labels(conn, t).items():  # a category of one's own is its own name
+        labels["cat." + cat] = label
     return labels
 
 
@@ -3433,9 +3484,9 @@ def trips_export(vid: int, fmt: str, start: str | None = None, end: str | None =
         rows = aliases.named(conn, vid, rows)
         shown = units.of()  # in the distance unit of the server (miles where it shows miles)
         if fmt == "csv":
-            data, media = trips.csv_bytes(rows, _trip_labels(), shown.d, shown.dist_unit), "text/csv; charset=utf-8"
+            data, media = trips.csv_bytes(rows, _trip_labels(conn), shown.d, shown.dist_unit), "text/csv; charset=utf-8"
         else:
-            data, media = trips.pdf_bytes(vehicle, rows, start, end, _trip_labels(), shown.d, shown.dist_unit), "application/pdf"
+            data, media = trips.pdf_bytes(vehicle, rows, start, end, _trip_labels(conn), shown.d, shown.dist_unit), "application/pdf"
     return Response(data, media_type=media, headers={"Content-Disposition": f'attachment; filename="logbook-{start}-{end}.{fmt}"'})
 
 
@@ -3748,7 +3799,7 @@ def _settings_section(request: Request, section: str):
         calfeed = (
             calendar_feed.state(conn) if section == "system" and auth_web._admin_ok(request) else None
         )  # the calendar to subscribe to: its secret address is for administrators (None: also while the function is off)
-        log_rows = conn.execute("SELECT * FROM notify_log ORDER BY id DESC LIMIT 5").fetchall()
+        push_urgent = bool(me) and notify.is_urgent(conn, me["id"])
         tidy = cleanup.info(conn) if section == "system" else None
         vehicle_rows = conn.execute(
             "SELECT id, name, slug, plate, archived FROM vehicles ORDER BY archived, name COLLATE NOCASE"
@@ -3798,7 +3849,7 @@ def _settings_section(request: Request, section: str):
         has_users=has_users,
         direct_state=_direct_state(has_users),
         published_port=ha.published_port(),
-        log_rows=log_rows,
+        push_urgent=push_urgent,
         vehicle_rows=vehicle_rows,
         map_tiles=map_tiles,
         nav_providers=[(k, n) for k, n, _t in navproviders.PROVIDERS],
@@ -4391,6 +4442,20 @@ async def settings_notifications_matrix(request: Request):
     if form.get("ajax"):
         return Response(status_code=204)
     return go(request, "/settings/user#notify-matrix", "saved")
+
+
+@app.post("/settings/notifications/urgent")
+async def settings_notifications_urgent(request: Request):
+    """The signed-in person's switch: send my messages as urgent (web push)."""
+    form = await request.form()
+    with db.tx() as conn:
+        me = auth_web._acting_user(request, conn)
+        if me is None:
+            return go(request, "/settings/user", "acct.need_admin")
+        notify.save_urgent(conn, me["id"], bool(form.get("urgent")))
+    if form.get("ajax"):
+        return Response(status_code=204)
+    return go(request, "/settings/user#notifications", "saved")
 
 
 @app.post("/settings/notifications/test")

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_macros.html" import date_box, icon, page_head, page_foot, warm_line, rec_bar, start_estimate, fig_label with context %}
-{% from "_tripform.html" import tripform with context %}
+{% from "_macros.html" import date_box, icon, page_head, page_foot, warm_line, rec_bar, start_estimate, fig_label, field_act with context %}
+{% from "_tripform.html" import tripform, names_window with context %}
 {% block head %}{% if map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
-{% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if trips_tab == 'trips' %}<script src="{{ base }}/static/tripnames.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
@@ -33,9 +33,10 @@
 
 {% if trips_tab == 'trips' %}
 <div class="tp-search" id="trip-search" {{ 'hidden' if not q }}>
-  <form method="get" action="{{ tu }}"><label class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('tp.search') }}" autocomplete="off" enterkeyhint="search" data-autofocus></label>{% if q %}<a class="icon-btn" href="{{ tu }}" aria-label="{{ _('tp.search_clear') }}" title="{{ _('tp.search_clear') }}">{{ icon('close', 18) }}</a>{% endif %}</form>
+  <form method="get" action="{{ tu }}"><div class="eq-searchbox"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('tp.search') }}" aria-label="{{ _('tp.search') }}" autocomplete="off" enterkeyhint="search" data-autofocus>{% if q %}{{ field_act('close', _('tp.search_clear'), href=tu, cls='icon-btn') }}{% endif %}{{ field_act('magnify', _('btn.search'), submit=true, cls='sb-ic') }}</div></form>
 </div>
 <div class="eq-panel tp-add" id="trip-add" {{ 'hidden' if not (form and not edit_id) }}>{{ tripform(none, tu) }}</div>
+{{ names_window('category') }}{{ names_window('driver') }}
 <div class="eq-panel tp-add" id="trip-export" hidden>
   <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('btn.export') }}</b> {{ _('trips.io_export') }}</span></p>
   <form method="get" class="eq-edit tp-form fx-form" action="{{ tu }}-export.pdf">
@@ -47,7 +48,7 @@
   <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('trips.import_gpx_btn') }}</b> {{ _('trips.io_import') }}</span></p>
   <form method="post" enctype="multipart/form-data" class="eq-edit tp-form" action="{{ base }}/v/{{ v.slug }}/trips-import">
     <div class="eq-two"><label>{{ _('trips.import_gpx') }}<input type="file" name="gpx" accept=".gpx,application/gpx+xml,text/xml" required></label>
-      <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}">{{ _('category.' ~ c) }}</option>{% endfor %}</select></label></div>
+      <label>{{ _('f.category') }}<select name="category" data-tn="category">{% for val, label in trip_names['category'] %}<option value="{{ val }}"{{ ' selected' if val == cat_default }}>{{ label }}</option>{% endfor %}</select></label></div>
     <div class="eq-acts"><button class="ghost-btn small">{{ icon('upload', 16) }} <span>{{ _('trips.import_gpx_btn') }}</span></button></div>
   </form>
   <hr class="tp-io-hr">
@@ -107,7 +108,8 @@
           </div>
           {% endif %}
           <dl class="rec-facts">
-            <div><dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ r['category']) }}</dd></div>
+            <div><dt>{{ _('f.category') }}</dt><dd>{{ cat_names.get(r['category'], r['category']) }}</dd></div>
+            {% if r['driver'] %}<div><dt>{{ _('f.driver') }}</dt><dd>{{ r['driver'] }}</dd></div>{% endif %}
             <div><dt>{{ _('trips.src') }}</dt><dd>{{ (trip_via(r['via']) if r['via'] else _('trips.src_track')) if r['source'] == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
             {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
             {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
@@ -130,7 +132,6 @@
 {% set pnames = {'30': _('ta.p30'), '90': _('ta.p90'), '365': _('ta.p365'), 'all': _('ta.pall')} %}
 {% set wd = [_('ta.mo'), _('ta.tu'), _('ta.we'), _('ta.th'), _('ta.fr'), _('ta.sa'), _('ta.su')] %}
 {% set blocks = [_('ta.night'), _('ta.morning'), _('ta.afternoon'), _('ta.evening')] %}
-{% set catn = {'commute': _('category.commute'), 'private': _('category.private'), 'business': _('category.business')} %}
 <section class="card ta" id="analysis">
   <nav class="seg-tabs ta-tabs" aria-label="{{ _('ta.title') }}">{% for p in ta_periods %}<a href="{{ tu }}?tab=analysis&amp;ap={{ p }}" class="{{ 'on' if p == ta_period }}"{% if p == ta_period %} aria-current="page"{% endif %}>{{ icon({'30': 'timer-outline', '90': 'clock', 'year': 'calendar', 'all': 'chart'}.get(p|string, 'calendar'), 18) }}<span>{{ pnames[p] }}</span></a>{% endfor %}</nav>
   {% if not ta.n %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('ta.none') }}</p></div>{% else %}
@@ -200,8 +201,15 @@
 {% endif %}
 <section class="card ta">
   <h2 class="ta-h">{{ icon('chart') }}{{ _('ta.cats') }}</h2>
-  <div class="rp-share" role="img" aria-label="{{ _('ta.cats') }}">{% for c in ta.cats %}<i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}" style="width: {{ c.pct|round(1) }}%"></i>{% endfor %}</div>
-  <div class="rp-legend">{% for c in ta.cats %}<span><i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}"></i>{{ icon({'commute': 'briefcase', 'private': 'account', 'business': 'account-group'}.get(c.key, 'route'), 15) }} {{ catn.get(c.key, c.key) }} <b>{{ fnum(units.d(c.km), 0) }} {{ units.dist_unit }}</b> · {{ c.n }}×</span>{% endfor %}</div>
+  <div class="rp-share" role="img" aria-label="{{ _('ta.cats') }}">{% for c in ta.cats %}<i class="b{{ [1, 3, 4, 2, 5, 6][loop.index0 % 6] }}" style="width: {{ c.pct|round(1) }}%"></i>{% endfor %}</div>
+  <div class="rp-legend">{% for c in ta.cats %}<span><i class="b{{ [1, 3, 4, 2, 5, 6][loop.index0 % 6] }}"></i>{{ icon({'commute': 'briefcase', 'private': 'account', 'business': 'account-group'}.get(c.key, 'route'), 15) }} {{ cat_names.get(c.key, c.key) }} <b>{{ fnum(units.d(c.km), 0) }} {{ units.dist_unit }}</b> · {{ c.n }}×</span>{% endfor %}</div>
+
+  {% if ta.drivers %}
+  <h2 class="ta-h">{{ icon('account') }}{{ _('ta.drivers') }}</h2>
+  <div class="ta-bars ta-who" id="ta-drivers">{% for d in ta.drivers %}
+    <div class="ta-bar{{ ' zero' if not d.km }}"><span class="ta-l">{{ d.name or _('ta.no_driver') }}</span><span class="ta-t"><i style="width: {{ d.pct|round(1) }}%"></i></span><b>{{ fnum(units.d(d.km), 0) }} {{ units.dist_unit }} <small class="muted">· {{ d.n }}×</small></b></div>{% endfor %}
+  </div>
+  {% endif %}
 
   <h2 class="ta-h">{{ icon('ruler') }}{{ _('ta.length') }} <small class="muted">{{ units.dist_unit }}</small></h2>
   {% set top = ta.buckets|max %}

@@ -32,6 +32,7 @@ from . import (
     routes,
     scans,
     sources,
+    tripnames,
     trips,
     units,
 )
@@ -431,7 +432,9 @@ def t_list_trips(conn, args):
                     step = max(1, -(-len(keep) // cap))
                     item["track"]["points_lat_lon_kmh"] = keep[::step][:cap]
         out.append(item)
-    return {"total": total, "offset": offset, "rows": out}
+    say = i18n.translator(config.language())  # what a trip holds in "category" (key or own name) and what it is called here
+    categories = [{"key": k, "name": name} for k, name in tripnames.items(conn, "category", say)]
+    return {"total": total, "offset": offset, "rows": out, "categories": categories}
 
 
 # ------------------------------------------------------------------ R6: plugin settings
@@ -706,7 +709,7 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     ),
     _tool(
         "list_trips",
-        "The trips of a vehicle, newest first (paged, optionally from / until a date). With include_track every trip with a recorded track gets a summary: "
+        "The trips of a vehicle, newest first (paged, optionally from / until a date), each with its category, purpose and driver; 'categories' names the choice of this installation. With include_track every trip with a recorded track gets a summary: "
         "points, distance, duration, average / maximum speed and the gaps in the recording. Coordinates only with include_points (capped by max_points).",
         {
             "vehicle": _VEHICLE,

@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
-from . import __version__, appicon, backupsecrets, config, db, routes, seriesdata, slugs, userprefs, vault, zipsource
+from . import __version__, appicon, backupsecrets, config, db, routes, seriesdata, slugs, tripnames, userprefs, vault, zipsource
 
 log = logging.getLogger(__name__)
 
@@ -146,11 +146,11 @@ SKIPPED_TABLES = {
     "charge_samples": "the power curve of a running charge (a point a minute, kept for two weeks): the energy of a charge is in charge_sessions",
     "trip_style": "the driving style of a recorded drive, worked out from its positions (drivestyle.py): it is made again by itself after a restore",
 }
-SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of the backup of the whole system only (what a person chose for ONE car also travels with it: ``_people``)
+SYSTEM_TABLES = frozenset(  # people, devices, the packages' sources and the lists of drivers and categories: part of the backup of the whole system only (what a person chose for ONE car also travels with it: ``_people``; the names on a car's drives: ``_names_restore``)
     {
         "auth_challenges", "mcp_keys", "mcp_log", "notify_energy", "notify_log", "notify_state", "passkeys", "place_names",
         "push_devices", "sessions", "source_cache", "source_packages", "sources", "user_notify",
-        "user_notify_vehicle", "user_prefs", "users", "traffic_server",
+        "user_notify_vehicle", "user_prefs", "users", "traffic_server", "trip_names",
     }
 )  # fmt: skip
 SCALARS = (str, int, float, type(None))
@@ -252,6 +252,8 @@ def export(
             for p in got
         ]
     )
+    if parts is None or "trips" in parts:
+        data["trip_names"] = tripnames.stored(conn)  # the categories and drivers to pick from
     if parts is None or "settings" in parts:
         data["log_limits"] = (
             True  # this file says how many log lines the car keeps (no key = the default); an older file says nothing about it
@@ -676,9 +678,10 @@ def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "
         values["name"] = name
         values["uid"] = secrets.token_hex(8)  # a copy is a new car
         values.setdefault("created_at", datetime.now(UTC).isoformat(timespec="seconds"))
+        fresh = tripnames.untouched(conn)
         new_id = _insert(conn, "vehicles", values)
         conn.execute("UPDATE vehicles SET slug = ? WHERE id = ?", (slugs.unique(conn, name, new_id), new_id))
-        _fill(conn, zf, data, new_id, secrets_found)
+        _fill(conn, zf, data, new_id, secrets_found, fresh=fresh)
         _tidy(conn)
     log.info("Vehicle %s created from a backup", new_id)
     return new_id
@@ -800,11 +803,12 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
             refuels = _refuels(conn, vid)
             catalog = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vid,)).fetchone()
         lines, days = db.get_setting(conn, f"loglines.{vid}", ""), db.get_setting(conn, f"logdays.{vid}", "")
+        fresh = tripnames.untouched(conn)  # (before the car's own trips are taken away)
         _wipe(conn, vid, files=wipes_files, held=held)
         if not data.get("log_limits"):  # a file from before these settings cannot put them back: the car keeps its own (and its log lines)
             db.set_setting(conn, f"loglines.{vid}", lines or None)
             db.set_setting(conn, f"logdays.{vid}", days or None)
-        _fill(conn, zf, data, vid, secrets_found, own)
+        _fill(conn, zf, data, vid, secrets_found, own, fresh)
         if "plugins" not in held:
             from . import pagemods
 
@@ -878,6 +882,23 @@ def _own_file(conn: sqlite3.Connection, vid: int, paper: dict) -> int | None:
     return paper["file_id"] if same else None
 
 
+def _names_restore(conn: sqlite3.Connection, new_id: int, saved, fresh: bool = False) -> None:
+    """The lists of categories and drivers: those of the file are added to what this system has, and the drivers on the drives it brought. The categories
+    on the drives are added only for a file without a list of them (made by hand): a saved list is the choice as it was, without what was taken off it.
+    The new names and deletions of the three built-in categories are taken over only by a ``fresh`` installation (tripnames.untouched, asked before anything
+    was written). A kind of list this version does not know is left out."""
+    saved = saved if isinstance(saved, dict) else {}
+    if fresh:
+        tripnames.merge_builtins(conn, saved.get("builtin"))
+    for kind in tripnames.KINDS:
+        listed = saved.get(kind)
+        names = [n for n in listed if isinstance(n, str)] if isinstance(listed, list) else []
+        if kind == "driver" or not isinstance(listed, list):
+            names += tripnames.used(conn, kind, new_id)
+        tripnames.merge(conn, kind, names)
+    tripnames.keep_one(conn)
+
+
 def _fill(
     conn: sqlite3.Connection,
     zf: zipfile.ZipFile,
@@ -885,9 +906,10 @@ def _fill(
     new_id: int,
     secret: dict | None = None,
     own: dict | None = None,
+    fresh: bool = False,
 ) -> None:
     """The lists, files, settings, tokens, integrations and plugins of a backup into car ``new_id``. ``secret`` is what its secrets block held; ``own``
-    the packages the car had before a replace (addons.restore_all)."""
+    the packages the car had before a replace (addons.restore_all); ``fresh``: see _names_restore."""
     secret = secret or {}
     from . import addons, manual, media
 
@@ -952,6 +974,7 @@ def _fill(
             conn.execute(
                 "UPDATE appointments SET series_id = ? WHERE id = ?", (ids["appointments"][old_series], ids["appointments"][old_row])
             )
+    _names_restore(conn, new_id, data.get("trip_names"), fresh)
     point_cols = _columns(conn, "trip_points")
     for row in tables.get("trip_points") or []:
         if isinstance(row, dict) and row.get("trip_id") in ids["trips"]:
