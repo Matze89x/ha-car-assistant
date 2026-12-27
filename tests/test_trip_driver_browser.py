@@ -28,7 +28,11 @@ STATE = """JSON.stringify((function () {
   };
 })())"""
 
-NAMES = "import sys; from carassistant import db, tripnames\nwith db.tx() as conn:\n    tripnames.add(conn, 'driver', 'Driver A')\n"
+
+# the account of the demo data is on the list of drivers like every account; the tests of the window below look at their own names only
+NO_ACCOUNT = "    tripnames.remove(conn, 'driver', 'demo')\n"
+
+NAMES = "from carassistant import db, tripnames\nwith db.tx() as conn:\n    tripnames.add(conn, 'driver', 'Driver A')\n" + NO_ACCOUNT
 
 
 def _state(b) -> dict:
@@ -79,7 +83,7 @@ def test_a_rename_in_the_window_reaches_a_name_written_with_double_blanks():
 SAVED = (
     "from carassistant import db, tripnames\nwith db.tx() as conn:\n    tripnames.add(conn, 'driver', 'Driver A')\n    tripnames.add(conn, 'driver', 'Driver X')\n"
     '    conn.execute("INSERT INTO trips(id, vehicle_id, date, category, driver, source) '
-    "SELECT 9001, MIN(id), '2026-01-05', 'private', 'Driver X', 'manual' FROM vehicles\")\n"
+    "SELECT 9001, MIN(id), '2026-01-05', 'private', 'Driver X', 'manual' FROM vehicles\")\n" + NO_ACCOUNT
 )
 
 
@@ -171,3 +175,49 @@ def test_the_window_in_the_field_adds_renames_and_deletes_without_losing_the_for
         assert got["typed"] == "Typed before" and got["url"] == page, got
         bad = [e for e in b.drain() if e["kind"] in ("exception", "console", "csp", "failed", "http")]
         assert not bad, bad
+
+
+# two drives with a driver each, for the choice "who drove"
+DRIVEN = (
+    "from carassistant import db\nwith db.tx() as conn:\n"
+    "    conn.execute(\"UPDATE trips SET driver = CASE WHEN id % 2 = 0 THEN 'Driver A' ELSE 'Driver B' END\")\n"
+)
+
+
+def test_the_choice_of_the_driver_counts_at_once_also_after_an_instant_page_change():
+    from cdp import Browser, find_chrome
+
+    from browser_app import click, running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(prepare=DRIVEN) as (base, slug, _pk), Browser() as b:
+        b.open(f"{base}/v/{slug}/trips", 900, 900, 1, settle=0.8)
+
+        def until(script):
+            end = time.monotonic() + 8
+            while not b.run(script) and time.monotonic() < end:
+                time.sleep(0.15)
+            assert b.run(script), (script, b.run("location.search"))
+
+        def choose(name):
+            until("!!document.querySelector('select[data-who]')")
+            b.run(
+                "var p = document.getElementById('trip-search'); if (p.hidden) { document.querySelector('[data-toggle-panel=\"#trip-search\"]').click(); }"
+            )
+            there = f"location.search.indexOf('who={name.replace(' ', '+')}') >= 0 && !!document.querySelector('.tp-who .fld-act')"
+            pick = f"var s = document.querySelector('select[data-who]'); if (s) {{ s.value = '{name}'; s.dispatchEvent(new Event('change', {{bubbles: true}})) }}"
+            end = time.monotonic() + 8
+            while not b.run(there) and time.monotonic() < end:  # (the page's scripts run a moment after the new body stands)
+                b.run(pick)
+                time.sleep(0.6)
+            assert b.run(there), (there, b.run("location.search"))
+
+        b.run("window.__stayed = true")
+        click(b, 'a[href$="tab=analysis"]')  # an instant page change: the document stays
+        until("location.search.indexOf('tab=analysis') >= 0 && !!document.querySelector('select[data-who]')")
+        assert b.run("window.__stayed === true"), "the test is about the instant page change"
+        choose("Driver A")
+        click(b, ".tp-who .fld-act")  # the cross, again an instant page change
+        until("!document.querySelector('.tp-who .fld-act')")
+        choose("Driver B")

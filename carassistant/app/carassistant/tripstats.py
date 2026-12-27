@@ -57,13 +57,23 @@ def per_driver(rows: list[sqlite3.Row]) -> list[dict]:
     return [{**e, "pct": e["km"] / top * 100 if top else 0} for e in out]
 
 
-def analyse(conn: sqlite3.Connection, vehicle_id: int, period: str, shown: Callable[[float], float], today: date | None = None) -> dict:
-    """The analysis of the trips in ``period`` (a key of PERIODS). ``shown`` turns kilometres into the units shown."""
+def analyse(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    period: str,
+    shown: Callable[[float], float],
+    today: date | None = None,
+    drivers: list[str] | None = None,
+) -> dict:
+    """The analysis of the trips in ``period`` (a key of PERIODS). ``shown`` turns kilometres into the units shown. ``drivers``: only the trips that
+    carry one of these as their driver."""
     today = today or date.today()
     days = PERIODS.get(period, PERIODS[DEFAULT_PERIOD])
     since = (today - timedelta(days=days - 1)).isoformat() if days else "0000-00-00"
+    theirs = f" AND driver IN ({', '.join('?' * len(drivers))})" if drivers else ""
     rows = conn.execute(
-        "SELECT * FROM trips WHERE vehicle_id = ? AND date >= ? ORDER BY date DESC, start_time DESC, id DESC", (vehicle_id, since)
+        f"SELECT * FROM trips WHERE vehicle_id = ? AND date >= ?{theirs} ORDER BY date DESC, start_time DESC, id DESC",
+        (vehicle_id, since, *(drivers or ())),
     ).fetchall()
 
     km_total = 0.0

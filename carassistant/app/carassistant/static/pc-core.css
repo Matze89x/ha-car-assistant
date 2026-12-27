@@ -2206,8 +2206,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-search { margin: 0 0 var(--sp-col); }
 .tp-search[hidden] { display: none; }
 .tp-search form { display: flex; align-items: center; gap: 8px; margin: 0; }
-.tp-search .eq-searchbox { flex: 1; margin: 0; }
-.icon-btn.on { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.tp-search .eq-searchbox, .tp-search .tp-who { flex: 1 1 0; min-width: 0; margin: 0; }  /* the search and, beside it, who drove */
 .tp-ctr .tp-hint { margin: 0 2px 12px; }
 
 .tp-form label { display: grid; gap: 4px; }

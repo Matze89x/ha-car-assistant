@@ -2791,6 +2791,8 @@
   "tp.last30": "Ostatnie 30 dni",
   "tp.last30_short": "30 dni",
   "tp.search_clear": "Wyczyść wyszukiwanie",
+  "tp.who": "Kierowca",
+  "tp.who_clear": "Pokaż wszystkich kierowców",
   "trips.src": "Źródło",
   "trips.src_manual": "Ręcznie",
   "trips.src_track": "Zapisane przez wtyczkę na podstawie pozycji samochodu",

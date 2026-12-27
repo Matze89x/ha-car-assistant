@@ -15,7 +15,7 @@ from fastapi.responses import RedirectResponse
 
 from . import config, db, events, fuelimport, i18n, tripimport, tripnames, units
 from .fuelimport_web import PREVIEW, _folder, _load, _purge, _save
-from .web import app, clean_filename, form_dict, go, render, vehicle_ctx, vehicle_or_404
+from .web import _show_new_trips, app, clean_filename, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 KIND = "trips"  # what the state of a chosen file says it is for: a file of the fill-ups does not open here
 
@@ -188,7 +188,9 @@ def trip_import_run(request: Request, vid: int, token: str):
     _save(token, {**state, "done": {"imported": written, "duplicates": result.duplicates, "problems": result.problem_count}})
     (_folder() / f"{token}.csv").unlink(missing_ok=True)  # the file is not kept
     events.changed()
-    return go(request, f"/v/{vid}/trips-csv/{token}/done")
+    response = go(request, f"/v/{vid}/trips-csv/{token}/done")
+    _show_new_trips(response, request, vid)
+    return response
 
 
 @app.get("/v/{vid}/trips-csv/{token}/done")

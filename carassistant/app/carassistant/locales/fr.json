@@ -1304,6 +1304,8 @@
   "trips.title": "Trajets",
   "tp.search": "Rechercher des trajets",
   "tp.search_clear": "Effacer la recherche",
+  "tp.who": "Conducteur",
+  "tp.who_clear": "Afficher tous les conducteurs",
   "trips.import_gpx": "Importer une trace GPX",
   "trips.import_gpx_btn": "Importer GPX",
   "trips.import_csv": "Importer CSV",

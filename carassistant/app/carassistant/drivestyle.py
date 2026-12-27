@@ -315,14 +315,17 @@ def refresh(conn: sqlite3.Connection, vehicle_id: int, budget: int = 60) -> int:
     return len(todo)
 
 
-def _drives(conn: sqlite3.Connection, vehicle_id: int, since: str, until: str = "9999-12-31") -> list[dict]:
+def _drives(
+    conn: sqlite3.Connection, vehicle_id: int, since: str, until: str = "9999-12-31", drivers: list[str] | None = None
+) -> list[dict]:
     from . import trips
 
+    theirs = f"AND t.driver IN ({', '.join('?' * len(drivers))}) " if drivers else ""
     rows = conn.execute(
         "SELECT s.*, t.id AS tid, t.date, t.consumption_l100, t.consumption_kwh100, t.avg_kmh AS own_kmh, t.bc_minutes AS own_min, "
         "t.distance_km AS trip_km FROM trip_style s JOIN trips t ON t.id = s.trip_id "
-        "WHERE t.vehicle_id = ? AND s.valid = 1 AND t.date >= ? AND t.date <= ? ORDER BY t.date DESC, t.id DESC",
-        (vehicle_id, since, until),
+        f"WHERE t.vehicle_id = ? AND s.valid = 1 AND t.date >= ? AND t.date <= ? {theirs}ORDER BY t.date DESC, t.id DESC",
+        (vehicle_id, since, until, *(drivers or ())),
     ).fetchall()
     out = [dict(r) for r in rows]
     for r in out:  # the trip computer's consumption of another drive is nobody's
@@ -363,12 +366,19 @@ def saving(rows: list) -> float | None:
     return round(pct) if pct >= 3 else None
 
 
-def report(conn: sqlite3.Connection, vehicle_id: int, days: int | None = 30, today: date | None = None, budget: int = 60) -> dict:
+def report(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    days: int | None = 30,
+    today: date | None = None,
+    budget: int = 60,
+    drivers: list[str] | None = None,
+) -> dict:
     """What the drives of the last ``days`` days say (None: all of them). ``ready`` is False while there are too few drives to say anything."""
     today = today or date.today()
     refresh(conn, vehicle_id, budget)
     since = (today - timedelta(days=days - 1)).isoformat() if days else "0000-00-00"
-    rows = _drives(conn, vehicle_id, since)
+    rows = _drives(conn, vehicle_id, since, drivers=drivers)
     km = sum(r["km"] for r in rows)
     out: dict = {"ready": False, "n": len(rows), "km": km, "need_drives": MIN_DRIVES, "need_km": MIN_KM, "days": days}
     fig = _figure(rows)
@@ -381,14 +391,20 @@ def report(conn: sqlite3.Connection, vehicle_id: int, days: int | None = 30, tod
     trend = None
     if days:
         before = _figure(
-            _drives(conn, vehicle_id, (today - timedelta(days=2 * days - 1)).isoformat(), (today - timedelta(days=days)).isoformat())
+            _drives(
+                conn,
+                vehicle_id,
+                (today - timedelta(days=2 * days - 1)).isoformat(),
+                (today - timedelta(days=days)).isoformat(),
+                drivers=drivers,
+            )
         )
         if before and abs(fig["score"] - before["score"]) >= TREND_STEP:
             trend = fig["score"] - before["score"]
         elif before:
             trend = 0
     streak = 0
-    for r in _drives(conn, vehicle_id, "0000-00-00")[:60]:
+    for r in _drives(conn, vehicle_id, "0000-00-00", drivers=drivers)[:60]:
         if r["score"] is None or r["score"] < STREAK_MIN:
             break
         streak += 1

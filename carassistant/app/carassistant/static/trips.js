@@ -1,5 +1,9 @@
 /* Trips page: tap a trip to open its card (distance, duration, speeds, route on the map / drawn); the data comes from track.json when first opened. */
 (function () {
+  document.addEventListener("change", function (e) {  // who drove: a choice counts at once (an instant page change takes this listener away and runs the file again)
+    var s = e.target, f = s && s.matches && s.matches("select[data-who]") && s.form;
+    if (f) { if (f.requestSubmit) { f.requestSubmit(); } else { f.submit(); } }
+  });
   function colour(kmh) {
     if (!kmh) { return "#4f86ff"; }  /* blue (slow) -> green -> yellow -> red (130+ km/h) */
     var t = Math.max(0, Math.min(1, kmh / 130)), hue = 220 - t * 220;

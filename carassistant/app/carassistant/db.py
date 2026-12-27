@@ -356,6 +356,14 @@ def migrate() -> int:
                 _keep_copy(conn, conn.execute("PRAGMA user_version").fetchone()[0])
             connectors.migrate_signals(conn)
             set_setting(conn, "migr.signals_official", "1")
+        if not get_setting(
+            conn, "migr.account_drivers"
+        ):  # who signs in can be picked as driver - ONCE (and after a restore of an older backup)
+            from . import tripnames
+
+            rows = conn.execute("SELECT username, display_name FROM users ORDER BY id").fetchall()
+            tripnames.merge(conn, "driver", [r["display_name"] or r["username"] for r in rows])
+            set_setting(conn, "migr.account_drivers", "1")
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         from . import filestore
 

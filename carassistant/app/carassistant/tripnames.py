@@ -23,7 +23,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from . import i18n
+from . import db, i18n
 
 KINDS = ("category", "driver")  # also the names of the columns of ``trips``
 BUILTIN = ("private", "business", "commute")  # the categories the list begins with: their keys are what a trip holds
@@ -31,6 +31,7 @@ MAX_NAME = 200  # as long as the purpose of a trip may be
 MAX_ENTRIES = 200  # of one list: more is no choice any more
 LOG_KEY = "driver_log"  # live row: [[since, name], ...], oldest first
 LOG_KEEP = 30
+ALIAS_KEY = "driver_alias"  # setting: what a name that was renamed or taken off the list of drivers stands for now ("" = nobody)
 
 Say = Callable[..., str]  # a translator (i18n.translator)
 
@@ -155,6 +156,61 @@ def trip_form(conn: sqlite3.Connection, form: dict, current: str | None = None) 
     return {**form, "category": value}, {"category": [*BUILTIN, *(r["name"] for r in _rows(conn, "category")), *kept]}
 
 
+# ---------------------------------------------------------------- the person who is signed in
+
+
+def _aliases(conn: sqlite3.Connection) -> dict[str, str]:
+    try:
+        got = json.loads(db.get_setting(conn, ALIAS_KEY) or "{}")
+    except ValueError:
+        return {}
+    return {str(k): str(v) for k, v in got.items()} if isinstance(got, dict) else {}
+
+
+def _keep_aliases(conn: sqlite3.Connection, aliases: dict[str, str]) -> None:
+    kept = dict(list(aliases.items())[-MAX_ENTRIES:])
+    db.set_setting(conn, ALIAS_KEY, json.dumps(kept, ensure_ascii=False) if kept else "")
+
+
+def _moved(conn: sqlite3.Connection, old: str, new: str) -> None:
+    """The driver ``old`` is called ``new`` from now on ("": taken off the list) - also for whoever signs in under that name."""
+    aliases = {key: new if value and same(value, old) else value for key, value in _aliases(conn).items()}
+    aliases.pop(clean(new).casefold(), None)
+    aliases[clean(old).casefold()] = new
+    _keep_aliases(conn, aliases)
+
+
+def _wanted_again(conn: sqlite3.Connection, name: str) -> None:
+    aliases = _aliases(conn)
+    if aliases.pop(clean(name).casefold(), None) is not None:
+        _keep_aliases(conn, aliases)
+
+
+def mine(conn: sqlite3.Connection, me: str) -> str:
+    """The driver that stands for the signed-in ``me``: that name - or what somebody who renamed it on the list calls it now, "" once it was taken off."""
+    me = clean(me)
+    return _aliases(conn).get(me.casefold(), me) if me else ""
+
+
+# ---------------------------------------------------------------- the log book of one driver
+
+
+def driven(conn: sqlite3.Connection, vehicle_id: int) -> list[str]:
+    """The drivers that stand on trips of this car, by name: what the log book can be narrowed to."""
+    return sorted(used(conn, "driver", vehicle_id), key=str.casefold)
+
+
+def driven_by(conn: sqlite3.Connection, vehicle_id: int, asked: object) -> tuple[str, list[str]]:
+    """``(the name, every way the trips of this car write it)``; ``("", [])`` when no trip of the car carries ``asked``."""
+    name = clean(asked)
+    if not name:
+        return "", []
+    rows = conn.execute("SELECT DISTINCT driver FROM trips WHERE vehicle_id = ? AND COALESCE(driver, '') <> ''", (vehicle_id,))
+    written = [r["driver"] for r in rows if same(r["driver"], name)]
+    shown = next((n for n in driven(conn, vehicle_id) if same(n, name)), "")  # (the spelling the choice offers, so it stays selected)
+    return (shown, written) if written else ("", [])
+
+
 # ---------------------------------------------------------------- the lists
 
 
@@ -166,18 +222,25 @@ def items(conn: sqlite3.Connection, kind: str, say: Say) -> list[tuple[str, str]
     return [(value, labels.get(value, value)) for value in _offered(conn)]
 
 
-def context(conn: sqlite3.Connection, say: Say) -> dict:
-    """What the pages of the log book need: the two choices, how the built-ins are called, and what a new drive is."""
+def context(conn: sqlite3.Connection, say: Say, me: str = "") -> dict:
+    """What the pages of the log book need: the two choices, how the built-ins are called, what a new drive is, and ``me``: the name of the person who is
+    signed in (their choice on a drive typed by hand)."""
     return {
         "trip_names": {kind: items(conn, kind, say) for kind in KINDS},
         "cat_names": category_labels(conn, say),
         "cat_default": default_category(conn),
+        "driver_me": me,
     }
 
 
-def options(listed: list[tuple[str, str]], value: object, labels: dict[str, str] | None = None) -> list[tuple[str, str, bool]]:
+def options(
+    listed: list[tuple[str, str]], value: object, labels: dict[str, str] | None = None, also: str = ""
+) -> list[tuple[str, str, bool]]:
     """The choices of the field of a trip: ``[(value, label, chosen)]``. The trip's own value is the chosen one and stays as it is written on the trip -
-    also when it is not (or no longer) in the list, so that saving never loses it."""
+    also when it is not (or no longer) in the list, so that saving never loses it. ``also``: a name that is offered even if it is not on the list (the
+    person who is signed in)."""
+    if also and not any(same(v, also) for v, _label in listed):
+        listed = [*listed, (also, also)]
     own = str(value or "").strip()
     if not own:
         return [(v, label, False) for v, label in listed]
@@ -212,8 +275,10 @@ def add(conn: sqlite3.Connection, kind: str, name: object, say: Say | None = Non
             return key
         if key or _found(conn, kind, name):
             raise NameRefused("tn.taken")
-    elif row := _found(conn, kind, name):
-        return row["name"]
+    else:
+        _wanted_again(conn, name)
+        if row := _found(conn, kind, name):
+            return row["name"]
     _insert(conn, kind, name)
     return name
 
@@ -254,6 +319,7 @@ def rename(conn: sqlite3.Connection, kind: str, old: object, new: object, say: S
     ]
     conn.executemany(f"UPDATE trips SET {kind} = ? WHERE id = ?", carried)
     if kind == "driver":
+        _moved(conn, row["name"], new)
         waiting = conn.execute("SELECT DISTINCT driver FROM vehicle_track WHERE driver IS NOT NULL AND trip_id IS NULL").fetchall()
         conn.executemany(
             "UPDATE vehicle_track SET driver = ? WHERE driver = ? AND trip_id IS NULL",
@@ -276,13 +342,30 @@ def remove(conn: sqlite3.Connection, kind: str, value: object) -> None:
     row = _found(conn, kind, str(value or ""))
     if row:
         conn.execute("DELETE FROM trip_names WHERE id = ?", (row["id"],))
+        if kind == "driver":
+            _moved(conn, row["name"], "")
 
 
-def stored(conn: sqlite3.Connection) -> dict:
-    """The lists as they are written down, for a backup of a car - without the built-ins nobody has touched (a backup must not carry words into an
-    installation of another language)."""
+def account_gone(conn: sqlite3.Connection, name: str) -> None:
+    """An account was deleted or signs in under another name: its old name leaves the list of drivers, unless a trip carries it or another account
+    is called so (a backup holds no user names)."""
+    row = _found(conn, "driver", name) if clean(name) else None
+    if row is None or any(same(n, row["name"]) for n in used(conn, "driver")):
+        return
+    accounts = conn.execute("SELECT username, display_name FROM users")
+    if not any(n and same(n, row["name"]) for account in accounts for n in account):
+        conn.execute("DELETE FROM trip_names WHERE id = ?", (row["id"],))
+
+
+def stored(conn: sqlite3.Connection, vehicle_id: int) -> dict:
+    """The lists as they are written down, for the backup of the car ``vehicle_id`` - without the built-ins nobody has touched (a backup must not carry
+    words into an installation of another language), and without the name of an account that no trip of this car carries: the file holds no user names."""
     changed = {key: {"name": name, "off": off} for key, (name, off) in _builtins(conn).items() if name or off}
-    return {**{kind: [r["name"] for r in _rows(conn, kind)] for kind in KINDS}, "builtin": changed}
+    lists = {kind: [r["name"] for r in _rows(conn, kind)] for kind in KINDS}
+    accounts = {clean(n).casefold() for row in conn.execute("SELECT username, display_name FROM users") for n in row if n}
+    its_own = {name.casefold() for name in used(conn, "driver", vehicle_id)}
+    lists["driver"] = [n for n in lists["driver"] if n.casefold() not in accounts or n.casefold() in its_own]
+    return {**lists, "builtin": changed}
 
 
 def merge(conn: sqlite3.Connection, kind: str, found: list[str]) -> None:
@@ -299,9 +382,9 @@ def merge(conn: sqlite3.Connection, kind: str, found: list[str]) -> None:
 
 
 def untouched(conn: sqlite3.Connection) -> bool:
-    """Nobody has used the log book here: no entry of a list and no trip. Only such an installation takes over what a backup of a car says about the
+    """Nobody has used the log book here: no category of their own, none of the three changed, and no trip (drivers come with the accounts, they say nothing). Only such an installation takes over what a backup of a car says about the
     built-in categories - anywhere else one car's file would rename or delete them for all the other cars."""
-    return not any(conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in ("trip_names", "trips"))
+    return not any(conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in ("trip_names WHERE kind = 'category'", "trips"))
 
 
 def merge_builtins(conn: sqlite3.Connection, saved: object) -> None:

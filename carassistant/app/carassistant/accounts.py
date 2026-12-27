@@ -12,6 +12,7 @@ Emergency (locked out): stop the app, delete the rows of table ``users`` from th
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import itertools
@@ -21,7 +22,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import config
+from . import config, tripnames
 
 PBKDF2_ITER = 600_000
 SESSION_DAYS = 400
@@ -200,6 +201,12 @@ def list_users(conn: sqlite3.Connection):
     ).fetchall()
 
 
+def _a_driver(conn: sqlite3.Connection, name: str) -> None:
+    """Whoever signs in can be picked as the driver of a trip."""
+    with contextlib.suppress(tripnames.NameRefused):  # (a full list)
+        tripnames.add(conn, "driver", name)
+
+
 def create_user(conn: sqlite3.Connection, username: str, password: str, display_name: str = "", admin: bool = False) -> int:
     username = check_username(username)
     check_new_password(password, username)
@@ -212,6 +219,7 @@ def create_user(conn: sqlite3.Connection, username: str, password: str, display_
         "INSERT INTO users (username, display_name, pw_salt, pw_iter, pw_hash, is_admin, handle, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (username, (display_name or "").strip()[:40] or None, salt, iters, digest, 1 if admin else 0, secrets.token_hex(32), _iso(_now())),
     )
+    _a_driver(conn, (display_name or "").strip()[:40] or username)
     return int(cur.lastrowid)
 
 
@@ -237,6 +245,7 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
     if user["is_admin"]:
         raise AccountError("acct.no_admin_delete")
     conn.execute("DELETE FROM users WHERE id = ?", (int(uid),))  # sessions, passkeys, codes, preferences cascade
+    tripnames.account_gone(conn, user["display_name"] or user["username"])
     conn.execute("DELETE FROM user_notify_vehicle WHERE user_id = ?", (int(uid),))  # (these two have no link to the users)
     conn.execute("DELETE FROM notify_energy WHERE user_id = ?", (int(uid),))
     conn.execute(
@@ -278,7 +287,11 @@ def change_username(conn: sqlite3.Connection, uid: int, current: str, new: str, 
     new = check_username(new)
     if conn.execute("SELECT 1 FROM users WHERE lower(username) = lower(?) AND id <> ?", (new, int(uid))).fetchone():
         raise AccountError("acct.name_taken")
+    row = conn.execute("SELECT username, display_name FROM users WHERE id = ?", (int(uid),)).fetchone()
     conn.execute("UPDATE users SET username = ? WHERE id = ?", (new, int(uid)))
+    if row and not row["display_name"] and not tripnames.same(row["username"], new):
+        _a_driver(conn, new)  # (the sign-in name is what they are called; the old one stays on its drives, not on the list for nothing)
+        tripnames.account_gone(conn, row["username"])
     return new
 
 

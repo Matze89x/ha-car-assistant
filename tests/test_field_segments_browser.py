@@ -81,6 +81,7 @@ def test_every_button_in_a_field_looks_like_the_one_of_the_date_field(light):
     import design_variants
 
     from browser_app import running_app
+    from carassistant.receipt import available as reads_photos
 
     package = design_variants.manifest()
     for field in package["settings"]:
@@ -99,7 +100,7 @@ def test_every_button_in_a_field_looks_like_the_one_of_the_date_field(light):
                 (f"{car}/fuel", ["jin pick"]),
                 (f"{car}/maintenance", ["jin pick", "fld"]),
                 (f"{car}/manual", []),
-                ("/vehicles/new", ["fld"]),
+                ("/vehicles/new", ["fld"] if reads_photos() else []),  # (its one segment is the camera of the odometer: text recognition)
                 (f"{car}/plugins/{pk}/settings", ["jin", "inp-unit", "jin is-plain", "lf-tpl fld"]),
             ],
             light,

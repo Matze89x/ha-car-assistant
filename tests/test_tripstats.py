@@ -83,8 +83,8 @@ def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
     assert 'id="trip-search" hidden' in page  # (closed until a search is on)
     searched = client.get(url + "?q=zzz").text
     assert (
-        'id="trip-search" >' in searched and 'class="icon-btn on"' in searched
-    )  # a search that is on: the box stays and the magnifier is lit
+        'id="trip-search" >' in searched and "icon-btn on" not in searched
+    )  # a search that is on: the box stays; the magnifier keeps its colour
     counters = client.get(url + "?tab=counters").text
     assert 'id="counters"' in counters and 'id="trips"' not in counters
     assert (

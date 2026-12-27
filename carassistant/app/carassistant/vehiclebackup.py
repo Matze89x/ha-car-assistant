@@ -253,7 +253,7 @@ def export(
         ]
     )
     if parts is None or "trips" in parts:
-        data["trip_names"] = tripnames.stored(conn)  # the categories and drivers to pick from
+        data["trip_names"] = tripnames.stored(conn, vid)  # the categories and drivers to pick from
     if parts is None or "settings" in parts:
         data["log_limits"] = (
             True  # this file says how many log lines the car keeps (no key = the default); an older file says nothing about it

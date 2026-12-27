@@ -12,7 +12,7 @@ import sqlite3
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote, urlparse, urlsplit
+from urllib.parse import quote, unquote, urlparse, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -736,6 +736,47 @@ def _origin(host: str, default_port: int) -> tuple[str, int] | None:
     except ValueError:
         return None
     return (name, port) if name else None
+
+
+def _header_text(value: str | None) -> str:
+    """A header as the text it was written in: the server hands the bytes over as Latin-1, Home Assistant writes UTF-8."""
+    try:
+        return (value or "").encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return value or ""
+
+
+def signed_in_name(request: Request) -> str:
+    """The name of the person who uses the app right now: their account here, or - in the Home Assistant panel - the user Home Assistant names. Those
+    headers count only for a request that came through the panel (``X-Ingress-Path``, from the Supervisor's gateway, which drops any that a browser sends);
+    from outside they would be anybody's word. "" when nobody is known."""
+    user = getattr(request.state, "user", None)
+    if user is not None:
+        return tripnames.clean(user["display_name"] or user["username"])
+    if getattr(request.state, "external", False) or not getattr(request.state, "base", ""):
+        return ""
+    names = (tripnames.clean(_header_text(request.headers.get(h))) for h in ("x-remote-user-display-name", "x-remote-user-name"))
+    return next((name for name in names if name), "")
+
+
+def _who_cookie(vid: int) -> str:
+    return f"ca_who_{vid}"
+
+
+def _keep_who(response: Response, request: Request, vid: int, who: str) -> None:
+    """The log book stays narrowed to one driver (in this browser) until that is taken back."""
+    path = request.state.base or "/"
+    if who:
+        response.set_cookie(_who_cookie(vid), quote(who), max_age=365 * 86400, path=path, samesite="lax", httponly=True)
+    else:
+        response.delete_cookie(_who_cookie(vid), path=path)
+
+
+def _show_new_trips(response: Response, request: Request, vid: int, driver: object = None) -> None:
+    """Trips that were just added are on the list that follows: a filter that would hide them is taken back."""
+    kept = unquote(request.cookies.get(_who_cookie(vid), ""))
+    if kept and not tripnames.same(driver, kept):
+        _keep_who(response, request, vid, "")
 
 
 def ingress_origin(request: Request) -> tuple[str, int] | None:
@@ -2447,9 +2488,25 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 counter_odo=odo,
                 counter_entity=ENTITIES["counters"],
                 counter_kinds=entities.COUNTER_KINDS,
-                **tripnames.context(conn, say),
+                **tripnames.context(conn, say, tripnames.mine(conn, signed_in_name(request))),
                 windows=entities.trip_windows(conn, vid, None, date.today().isoformat()),
             )
+            who, theirs = "", []  # the log book of one driver: chosen in the row of the magnifier, kept until the cross
+            kept = unquote(request.cookies.get(_who_cookie(vid), ""))
+            chosen = kept  # what the browser keeps from now on
+            if tab in ("trips", "analysis"):
+                asked = request.query_params.get("who")
+                asked = kept if asked is None else asked
+                who, theirs = tripnames.driven_by(conn, vid, asked)
+                if not who and asked:  # renamed on the list of drivers: the log book follows the name
+                    who, theirs = tripnames.driven_by(conn, vid, tripnames.mine(conn, asked))
+                chosen = who  # (a name no trip carries any more is forgotten: it must not come back by itself)
+                opened_id = request.query_params.get("open", "")
+                if who and opened_id.isdigit():  # a link to one trip shows that trip, whoever drove it
+                    row = conn.execute("SELECT driver FROM trips WHERE id = ? AND vehicle_id = ?", (int(opened_id), vid)).fetchone()
+                    if row and row["driver"] not in theirs:
+                        who, theirs = "", []
+                extra.update(who=who, who_list=tripnames.driven(conn, vid))
             if tab == "trips":
                 start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
                 extra.update(range_from=start, range_to=end)
@@ -2467,10 +2524,12 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                     "trips",
                     ("start_place", "end_place", "start_street", "end_street", "purpose", "driver", "date"),
                     "date DESC, start_time DESC, id DESC",
+                    only=(f"driver IN ({', '.join('?' * len(theirs))})", theirs) if theirs else None,
                     also=_trip_search(conn, vid),
                 )
                 ctx["pager"] = got["pager"]
                 recent = trips.trips_in_range(conn, vid, (date.today() - timedelta(days=29)).isoformat(), date.today().isoformat())
+                recent = [r for r in recent if not theirs or r["driver"] in theirs]
                 kpis = {"n": len(recent), "km": sum(trips.trip_distance(r) or 0 for r in recent), "minutes": 0}
                 for r in recent:
                     took = trips.minutes_between(r["start_time"], r["end_time"], r["date"], r["end_date"]) or 0
@@ -2489,9 +2548,9 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 period = request.query_params.get("ap", "")
                 period = period if period in tripstats.PERIODS else tripstats.DEFAULT_PERIOD
                 extra.update(
-                    ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d),
-                    ds=drivestyle.report(conn, vid, tripstats.PERIODS[period], budget=200),
-                    st=shorttrips.report(conn, vid),
+                    ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d, drivers=theirs),
+                    ds=drivestyle.report(conn, vid, tripstats.PERIODS[period], budget=200, drivers=theirs),
+                    st=shorttrips.report(conn, vid),  # (about the car, from all its drives)
                     ta_period=period,
                     ta_periods=tuple(tripstats.PERIODS),
                     ta_labels=tripstats.length_labels(),
@@ -2507,7 +2566,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             else:
                 extra.update(odometer_ctx(conn, vid, request))
             opened = request.query_params.get("open", "")
-            return render(
+            page = render(
                 request,
                 "trips_page.html",
                 status=status,
@@ -2518,6 +2577,9 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 **ctx,
                 **extra,
             )  # ?open=<id>: that trip is shown open (map and details), for links and pictures
+            if tab in ("trips", "analysis") and "page" not in request.query_params and ("who" in request.query_params or chosen != kept):
+                _keep_who(page, request, vid, chosen)  # (a further batch of the list never changes what is kept)
+            return page
         if key == "tasks":
             odo = summary.current_odometer(conn, vid)
             book = summary.service_index(conn, vid)
@@ -3052,6 +3114,8 @@ async def entity_add(request: Request, vid: int, key: str):
             ):
                 raise FormError("err.tires_one_per_season")  # summer, winter and all-season: one set each
             new_id = entities.insert(conn, entity, vid, values)
+            if key == "trips" and (me := tripnames.mine(conn, signed_in_name(request))) and tripnames.same(values.get("driver"), me):
+                tripnames.merge(conn, "driver", [me])  # (a drive saved as yourself: you are on the list of drivers from now on)
             if paid:
                 note_paid(conn, new_id, paid)
             asked = (form.get("invoice") or "").strip()
@@ -3061,7 +3125,10 @@ async def entity_add(request: Request, vid: int, key: str):
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/{entry_back(key, values)}", "inv_booked" if from_invoice else "saved")
+    response = go(request, f"/v/{vid}/{entry_back(key, values)}", "inv_booked" if from_invoice else "saved")
+    if key == "trips":
+        _show_new_trips(response, request, vid, values.get("driver"))
+    return response
 
 
 @app.post("/v/{vid}/{key:entity}/{row_id:int}")
@@ -3093,6 +3160,8 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
             if key == "trips":
                 entities.drop_untouched_times(form, values)
             entities.update(conn, entity, vid, row_id, values)
+            if key == "trips" and (me := tripnames.mine(conn, signed_in_name(request))) and tripnames.same(values.get("driver"), me):
+                tripnames.merge(conn, "driver", [me])  # (a drive saved as yourself: you are on the list of drivers from now on)
             if key == "fuel":  # the person has seen and saved it: a noticed refuel needs no reminder any more
                 conn.execute("UPDATE fuel SET auto_open = 0 WHERE id = ? AND vehicle_id = ?", (row_id, vid))
     except FormError as exc:
@@ -3301,7 +3370,7 @@ def _trip_page(request: Request, vid: int, trip_id: int, error=None, status: int
             status=status,
             error=error,
             **vehicle_ctx(conn, vehicle, "trips"),
-            **tripnames.context(conn, i18n.translator(config.language())),
+            **tripnames.context(conn, i18n.translator(config.language()), tripnames.mine(conn, signed_in_name(request))),
             form=typed or {},
             windows=entities.trip_windows(conn, vid, trip_id, trip["date"]),
             trip=trip,
@@ -3454,7 +3523,9 @@ async def trips_import(request: Request, vid: int):
     except trips.GpxError as exc:
         return go(request, f"/v/{vid}/trips", exc.args[0])
     events.changed()
-    return go(request, f"/v/{vid}/trips", "saved")
+    response = go(request, f"/v/{vid}/trips", "saved")
+    _show_new_trips(response, request, vid)
+    return response
 
 
 def _trip_labels(conn: sqlite3.Connection) -> dict[str, str]:
