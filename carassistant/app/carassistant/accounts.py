@@ -178,27 +178,58 @@ def check_username(name: str) -> str:
 
 
 # ------------------------------------------------------------------ users
+# Who may sign in from outside: an administrator switched it on for the account AND it has an own password. An account without (one made for a user of Home
+# Assistant) has no way in from outside at all - not by password, not by passkey, and there is no session it could unlock with a passcode.
+MAY_ENTER = "u.outside = 1 AND u.pw_hash IS NOT NULL AND u.pw_hash <> ''"
+ADMIN_SQL = "(u.is_admin OR u.ha_admin)"  # an administrator of the app: made one here, or an administrator of Home Assistant
+
+
 def has_users(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM users LIMIT 1").fetchone() is not None
+    """Can somebody sign in from outside? (What the direct address, the calendar link and MCP need.)"""
+    return conn.execute(f"SELECT 1 FROM users u WHERE {MAY_ENTER} LIMIT 1").fetchone() is not None
+
+
+def may_enter(conn: sqlite3.Connection, uid: int) -> bool:
+    return conn.execute(f"SELECT 1 FROM users u WHERE u.id = ? AND {MAY_ENTER}", (int(uid),)).fetchone() is not None
 
 
 def admin_id(conn: sqlite3.Connection) -> int | None:
-    row = conn.execute("SELECT id FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1").fetchone()
+    row = conn.execute("SELECT id FROM users WHERE is_admin = 1 OR ha_admin = 1 ORDER BY is_admin DESC, id LIMIT 1").fetchone()
     return row["id"] if row else None
 
 
+# every account is read the same way: ``is_admin`` says whether it IS an administrator (made one here or in Home Assistant), ``app_admin`` only the first
+USER_COLUMNS = (
+    f"u.id, u.username, u.display_name, {ADMIN_SQL} AS is_admin, u.is_admin AS app_admin, u.created_at, u.last_login, u.outside, u.must_change, "
+    "u.ha_id, u.ha_name, u.ha_admin, u.all_cars, u.pw_hash IS NOT NULL AND u.pw_hash <> '' AS has_password"
+)
+
+
 def get_user(conn: sqlite3.Connection, uid: int):
-    return conn.execute(
-        "SELECT id, username, display_name, is_admin, created_at, last_login FROM users WHERE id = ?", (int(uid),)
-    ).fetchone()
+    return conn.execute(f"SELECT {USER_COLUMNS} FROM users u WHERE u.id = ?", (int(uid),)).fetchone()
 
 
 def list_users(conn: sqlite3.Connection):
     return conn.execute(
-        """SELECT u.id, u.username, u.display_name, u.is_admin, u.created_at, u.last_login,
-                  (SELECT count(*) FROM passkeys p WHERE p.user_id = u.id) AS passkeys
-           FROM users u ORDER BY u.id"""
+        f"SELECT {USER_COLUMNS}, (SELECT count(*) FROM passkeys p WHERE p.user_id = u.id) AS passkeys FROM users u ORDER BY u.id"
     ).fetchall()
+
+
+def usable_admins(conn: sqlite3.Connection, without: int | None = None) -> int:
+    """How many administrators can actually get to the app (through Home Assistant, or from outside), not counting ``without``."""
+    return conn.execute(
+        f"SELECT count(*) FROM users u WHERE {ADMIN_SQL} AND (u.ha_id IS NOT NULL OR ({MAY_ENTER})) AND u.id <> ?", (int(without or 0),)
+    ).fetchone()[0]
+
+
+def set_admin(conn: sqlite3.Connection, uid: int, admin: bool) -> None:
+    """Make an account an administrator of the app, or take that back. One administrator always stays; who administers Home Assistant stays one here."""
+    user = get_user(conn, uid)
+    if user is None:
+        raise AccountError("acct.no_user")
+    if not admin and user["app_admin"] and not user["ha_admin"] and not usable_admins(conn, without=uid):
+        raise AccountError("acct.last_admin")
+    conn.execute("UPDATE users SET is_admin = ? WHERE id = ?", (1 if admin else 0, int(uid)))
 
 
 def _a_driver(conn: sqlite3.Connection, name: str) -> None:
@@ -207,28 +238,64 @@ def _a_driver(conn: sqlite3.Connection, name: str) -> None:
         tripnames.add(conn, "driver", name)
 
 
-def create_user(conn: sqlite3.Connection, username: str, password: str, display_name: str = "", admin: bool = False) -> int:
+def create_user(
+    conn: sqlite3.Connection,
+    username: str,
+    password: str,
+    display_name: str = "",
+    admin: bool = False,
+    *,
+    outside: bool = True,
+    all_cars: str | None = "edit",
+) -> int:
+    """An account with an own password. ``outside`` / ``all_cars``: what it may (with *rights per person* on, the administrator chooses; off, everything)."""
     username = check_username(username)
     check_new_password(password, username)
     if conn.execute("SELECT 1 FROM users WHERE lower(username) = lower(?)", (username,)).fetchone():
         raise AccountError("acct.name_taken")
-    if admin and admin_id(conn) is not None:
-        admin = False
+    if admin and conn.execute("SELECT 1 FROM users WHERE is_admin = 1 AND pw_hash IS NOT NULL").fetchone():
+        admin = False  # (the first account is the administrator; more are made one by ``set_admin``)
     salt, iters, digest = _hash(password)
     cur = conn.execute(
-        "INSERT INTO users (username, display_name, pw_salt, pw_iter, pw_hash, is_admin, handle, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (username, (display_name or "").strip()[:40] or None, salt, iters, digest, 1 if admin else 0, secrets.token_hex(32), _iso(_now())),
+        "INSERT INTO users (username, display_name, pw_salt, pw_iter, pw_hash, is_admin, handle, created_at, outside, all_cars) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            username,
+            (display_name or "").strip()[:40] or None,
+            salt,
+            iters,
+            digest,
+            1 if admin else 0,
+            secrets.token_hex(32),
+            _iso(_now()),
+            1 if outside else 0,
+            all_cars,
+        ),
     )
     _a_driver(conn, (display_name or "").strip()[:40] or username)
     return int(cur.lastrowid)
 
 
+def own_access(conn: sqlite3.Connection, uid: int, username: str, password: str) -> None:
+    """An administrator sets up the way in from outside for their OWN account (one that was made for their user of Home Assistant has no password)."""
+    username = check_username(username)
+    check_new_password(password, username)
+    if conn.execute("SELECT 1 FROM users WHERE lower(username) = lower(?) AND id <> ?", (username, int(uid))).fetchone():
+        raise AccountError("acct.name_taken")
+    salt, iters, digest = _hash(password)
+    conn.execute(
+        "UPDATE users SET username = ?, pw_salt = ?, pw_iter = ?, pw_hash = ?, outside = 1, must_change = 0, all_cars = 'edit' WHERE id = ?",
+        (username, salt, iters, digest, int(uid)),
+    )
+
+
 def authenticate(conn: sqlite3.Connection, username: str, password: str):
     row = conn.execute(
-        "SELECT id, username, display_name, is_admin, pw_salt, pw_iter, pw_hash FROM users WHERE lower(username) = lower(?)",
+        f"SELECT u.id, u.username, u.display_name, {ADMIN_SQL} AS is_admin, u.pw_salt, u.pw_iter, u.pw_hash FROM users u "
+        f"WHERE lower(u.username) = lower(?) AND {MAY_ENTER}",
         ((username or "").strip(),),
     ).fetchone()
-    if row is None or not row["pw_hash"]:
+    if row is None:
         _dummy_check(password or "")
         return None
     if not _verify(password or "", row["pw_salt"], row["pw_iter"], row["pw_hash"]):
@@ -242,7 +309,7 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
         raise AccountError("acct.no_user")
     if acting_uid is not None and int(uid) == int(acting_uid):
         raise AccountError("acct.no_self_delete")
-    if user["is_admin"]:
+    if user["is_admin"] and (user["ha_admin"] or not usable_admins(conn, without=uid)):
         raise AccountError("acct.no_admin_delete")
     conn.execute("DELETE FROM users WHERE id = ?", (int(uid),))  # sessions, passkeys, codes, preferences cascade
     tripnames.account_gone(conn, user["display_name"] or user["username"])
@@ -267,18 +334,34 @@ def change_password(
         raise AccountError("acct.pw_wrong")
     check_new_password(new, (get_user(conn, uid) or {"username": ""})["username"])
     salt, iters, digest = _hash(new)
-    conn.execute("UPDATE users SET pw_salt = ?, pw_iter = ?, pw_hash = ? WHERE id = ?", (salt, iters, digest, int(uid)))
+    conn.execute("UPDATE users SET pw_salt = ?, pw_iter = ?, pw_hash = ?, must_change = 0 WHERE id = ?", (salt, iters, digest, int(uid)))
     delete_user_sessions(conn, uid, keep_token)
 
 
-def admin_set_password(conn: sqlite3.Connection, uid: int, new: str) -> None:
+def admin_set_password(conn: sqlite3.Connection, uid: int, new: str, *, must_change: bool = False) -> None:
     user = get_user(conn, uid)
     if user is None:
         raise AccountError("acct.no_user")
     check_new_password(new, user["username"])
     salt, iters, digest = _hash(new)
-    conn.execute("UPDATE users SET pw_salt = ?, pw_iter = ?, pw_hash = ? WHERE id = ?", (salt, iters, digest, int(uid)))
+    conn.execute(
+        "UPDATE users SET pw_salt = ?, pw_iter = ?, pw_hash = ?, must_change = ? WHERE id = ?",
+        (salt, iters, digest, 1 if must_change else 0, int(uid)),
+    )
     delete_user_sessions(conn, uid)
+
+
+def set_outside(conn: sqlite3.Connection, uid: int, on: bool) -> None:
+    """Allow or take away the way in from outside. Taken away: the sessions end and the phones get nothing any more."""
+    user = get_user(conn, uid)
+    if user is None:
+        raise AccountError("acct.no_user")
+    if not on and user["is_admin"] and user["ha_id"] is None and not usable_admins(conn, without=uid):
+        raise AccountError("acct.last_admin")
+    conn.execute("UPDATE users SET outside = ? WHERE id = ?", (1 if on else 0, int(uid)))
+    if not on:
+        delete_user_sessions(conn, uid)
+        conn.execute("DELETE FROM push_devices WHERE user_id = ?", (int(uid),))
 
 
 def change_username(conn: sqlite3.Connection, uid: int, current: str, new: str, *, trusted: bool = False) -> str:
@@ -316,8 +399,8 @@ def session_user(conn: sqlite3.Connection, token: str | None):
     if not token:
         return None
     return conn.execute(
-        "SELECT u.id, u.username, u.display_name, u.is_admin, u.pin_hash IS NOT NULL AS has_pin, u.lock_minutes, s.unlocked_at "
-        "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+        f"SELECT u.id, u.username, u.display_name, {ADMIN_SQL} AS is_admin, u.pin_hash IS NOT NULL AS has_pin, u.lock_minutes, s.unlocked_at, "
+        f"u.must_change FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND {MAY_ENTER}",
         (_token_hash(token), _iso(_now())),
     ).fetchone()
 
@@ -522,6 +605,6 @@ def passkey_login_finish(conn: sqlite3.Connection, token: str, credential: dict,
         "UPDATE passkeys SET sign_count = ?, last_used = ? WHERE id = ?", (int(verified.new_sign_count or 0), _iso(_now()), row["id"])
     )
     user = get_user(conn, row["user_id"])
-    if user is None:
-        raise AccountError("acct.no_user")
+    if user is None or not may_enter(conn, user["id"]):
+        raise AccountError("acct.passkey_unknown")  # (the same answer as for a key nobody knows)
     return user

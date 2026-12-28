@@ -82,6 +82,7 @@ from . import (
     push,
     regional,
     repeat,
+    rights,
     routes,
     scans,
     selfupdate,
@@ -470,7 +471,12 @@ async def guard(request: Request, call_next):
             return Response("Forbidden - direct access is locked.", status_code=403)
     base = request.headers.get("X-Ingress-Path", "")
     request.state.base = base if INGRESS_PATH.match(base) else ""
-    if request.method == "GET" and not path.startswith(("/static/", "/icon/")):
+    drawn = not path.startswith(("/static/", "/icon/"))
+    if drawn and not request.state.external and config.stored_setting(rights.SWITCH) == "1":
+        await run_in_threadpool(rights.welcome, request, signed_in_name(request))  # (a user of Home Assistant who is new: their account)
+    with db.tx() as conn:
+        request.state.who = rights.of(conn, request, request.state.user)
+    if request.method == "GET" and drawn:
         forget_home_assistant_address(
             request
         )  # (cheap: the saved address is remembered for a few seconds; it writes only when it is Home Assistant's own)

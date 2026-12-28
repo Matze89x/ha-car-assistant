@@ -197,6 +197,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_116.sql").read_text(encoding="utf-8"),  # vehicles.ha_full: cars from before the short list in Home Assistant
     (SCHEMA_DIR / "migrations_117.sql").read_text(encoding="utf-8"),  # notifications: urgent per person
     (SCHEMA_DIR / "migrations_118.sql").read_text(encoding="utf-8"),  # log book: the driver of a drive, the lists of categories and drivers
+    (SCHEMA_DIR / "migrations_119.sql").read_text(encoding="utf-8"),  # rights per person (rights.py)
 ]
 
 

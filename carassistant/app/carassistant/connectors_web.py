@@ -29,6 +29,7 @@ from . import (
     faultcatalog,
     linkmap,
     notify,
+    rights,
     scans,
     summary,
 )
@@ -1297,8 +1298,7 @@ def _module_write(request: Request, vehicle_id: int, data, addon_id: str, page_i
 
 
 def _may_manage(request: Request) -> bool:
-    user = getattr(request.state, "user", None)
-    return not getattr(request.state, "external", False) or bool(user and user["is_admin"])
+    return rights.is_admin(request)
 
 
 @app.post("/integrations/api/tokens")

@@ -2853,6 +2853,8 @@
   "acct.name_bad": "Nom d'utilisateur non valide (3 à 32 lettres, chiffres, . _ -).",
   "acct.name_taken": "Nom d'utilisateur déjà pris.",
   "acct.no_admin_delete": "L'administrateur ne peut pas être supprimé.",
+  "acct.last_admin": "Un administrateur doit rester.",
+  "acct.ha_taken": "Cet utilisateur Home Assistant appartient déjà à un autre compte.",
   "acct.no_self_delete": "Vous ne pouvez pas vous supprimer vous-même.",
   "acct.no_user": "Utilisateur introuvable.",
   "acct.expired": "Session expirée. Veuillez réessayer.",

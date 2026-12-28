@@ -17,5 +17,8 @@ configuration:
   mqtt_password:
     name: Eigener MQTT-Broker - Passwort
     description: "Optional."
+  ha_all_admins:
+    name: "Notfall: alle aus Home Assistant sind Administrator"
+    description: "Notschalter für die Benutzerrechte: Ist er an, ist jeder, der die App über Home Assistant öffnet, Administrator, egal was in der App eingestellt ist. Diese Seite erreichen nur Administratoren von Home Assistant. Nach dem Ändern die App neu starten und danach wieder ausschalten."
 network:
   8099/tcp: "Webseite extern erreichbar: Trage hier einen freien Port deiner Wahl ein, um die App direkt im Browser oder über einen Reverse-Proxy zu öffnen. Das geht nur, wenn du in der App einen Benutzer mit Name und Passwort angelegt hast (Einstellungen > Benutzer); bis dahin bleibt die Seite gesperrt. Leer lassen = die App ist nur innerhalb von Home Assistant erreichbar."

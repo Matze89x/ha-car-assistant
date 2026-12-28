@@ -14,7 +14,7 @@ from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from . import accounts, config, db, i18n
+from . import accounts, config, db, i18n, rights
 from . import icons as icon_set
 from .jsonbody import json_dict
 from .web import app, go, render, templates
@@ -186,14 +186,13 @@ def _is_external(request: Request) -> bool:
 
 
 def _acting_user(request: Request, conn: sqlite3.Connection):
-    """Signed-in user on direct access; in the Home Assistant panel the administrator (Home Assistant already authenticated the person)."""
+    """The account this request acts as (``rights.of``): the signed-in person on direct access; in the Home Assistant panel the account of the person - or,
+    while rights per person are off, the administrator (Home Assistant already authenticated whoever is there)."""
     user = getattr(request.state, "user", None)
     if user is not None:
         return user
-    if _is_external(request):
-        return None
-    admin = accounts.admin_id(conn)
-    return accounts.get_user(conn, admin) if admin else None
+    uid = rights.who(request).uid
+    return accounts.get_user(conn, uid) if uid else None
 
 
 def _rp(request: Request) -> tuple[str, str]:
@@ -319,7 +318,7 @@ def setup_pending(conn: sqlite3.Connection) -> bool:
 @app.get("/setup/access", response_class=HTMLResponse)
 def setup_access_page(request: Request, next: str = "/"):
     with db.tx() as conn:
-        if accounts.has_users(conn):
+        if accounts.has_users(conn) or not rights.is_admin(request):
             return RedirectResponse(f"{request.state.base}{_safe_next(next)}", status_code=303)
     return render(request, "setup_access.html", next=_safe_next(next), tab=None, v=None, error=request.query_params.get("e"))
 
@@ -329,6 +328,8 @@ async def setup_access_submit(request: Request):
     form = await request.form()
     nxt = _safe_next(str(form.get("next") or "/"))
     choice = str(form.get("choice") or "local")
+    if not rights.is_admin(request):
+        return go(request, "/", "acct.need_admin")
     with db.tx() as conn:
         if choice == "external" and not accounts.has_users(conn):
             if str(form.get("password") or "") != str(form.get("password2") or ""):
@@ -358,8 +359,8 @@ def account_context(request: Request, conn: sqlite3.Connection) -> dict:
     return {
         "acct_has_users": accounts.has_users(conn),
         "acct_me": me,
-        "acct_is_admin": bool(me and me["is_admin"]),
-        "acct_users": accounts.list_users(conn) if me and me["is_admin"] else [],
+        "acct_is_admin": rights.is_admin(request),
+        "acct_users": accounts.list_users(conn) if rights.is_admin(request) else [],
         "acct_passkeys": accounts.passkey_list(conn, me["id"]) if me else [],
         "acct_external": external,
         "acct_port": _port_state(),
@@ -373,8 +374,7 @@ def account_context(request: Request, conn: sqlite3.Connection) -> dict:
 
 
 def _admin_ok(request: Request) -> bool:
-    user = getattr(request.state, "user", None)
-    return not _is_external(request) or bool(user and user["is_admin"])
+    return rights.is_admin(request)
 
 
 @app.post("/settings/security")
@@ -509,7 +509,7 @@ def _back(request: Request, msg: str, anchor: str = "") -> RedirectResponse:
 
 def _need_admin(request: Request, conn: sqlite3.Connection):
     me = _acting_user(request, conn)
-    if me is None or not me["is_admin"]:
+    if me is None or not rights.is_admin(request):
         raise accounts.AccountError("acct.need_admin")
     return me
 
@@ -522,9 +522,13 @@ async def account_create(request: Request):
         return _back(request, "acct.pw_mismatch", "#account")
     try:
         with db.tx() as conn:
-            if accounts.has_users(conn):
+            who = rights.who(request)
+            if not who.admin or accounts.has_users(conn):
                 raise accounts.AccountError("acct.need_admin")
-            accounts.create_user(conn, str(form.get("username") or ""), str(form.get("password") or ""), admin=True)
+            if who.on and who.uid:  # this person has an account already (their user of Home Assistant): it gets its way in from outside
+                accounts.own_access(conn, who.uid, str(form.get("username") or ""), str(form.get("password") or ""))
+            else:
+                accounts.create_user(conn, str(form.get("username") or ""), str(form.get("password") or ""), admin=True)
             db.set_setting(conn, SETUP_KEY, "1")
     except accounts.AccountError as exc:
         return _back(request, exc.key, "#account")
@@ -542,7 +546,9 @@ async def account_password(request: Request):
             if me is None:
                 raise accounts.AccountError("acct.no_user")
             token = request.cookies.get(COOKIE)
-            trusted = (not _is_external(request)) or accounts.strong_session(conn, token)
+            # in the panel Home Assistant has said who this is. With rights per person an account that can be used from outside asks for its old password there too
+            panel = not _is_external(request) and not (rights.who(request).on and accounts.may_enter(conn, me["id"]))
+            trusted = panel or accounts.strong_session(conn, token)
             accounts.change_password(conn, me["id"], str(form.get("current") or ""), str(form.get("new") or ""), token, trusted=trusted)
     except accounts.AccountError as exc:
         return _back(request, exc.key, "#account")

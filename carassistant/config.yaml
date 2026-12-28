@@ -31,9 +31,11 @@ map:
 options:
   log_level: warning
   mqtt_sensors: true
+  ha_all_admins: false
 schema:
   log_level: list(debug|info|warning|error)
   mqtt_sensors: bool
+  ha_all_admins: bool
   mqtt_host: str?
   mqtt_port: port?
   mqtt_user: str?

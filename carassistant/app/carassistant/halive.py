@@ -339,7 +339,8 @@ class Link:
 # ------------------------------------------------------------------ the devices and areas of the entities (for the list to choose from)
 
 
-def _fetch_registry(address: str | None, token) -> dict[str, dict] | None:
+def _ask(address: str | None, token, commands: dict[int, str]) -> dict[int, list] | None:
+    """One short connection of its own that asks Home Assistant for a few lists: ``{id: command}`` -> ``{id: result}``; None when one was refused or did not come."""
     host = urllib.parse.urlsplit(address or url()).hostname or ""
     ws = websocket.create_connection(address or url(), timeout=10, http_no_proxy=[host])
     try:
@@ -349,7 +350,6 @@ def _fetch_registry(address: str | None, token) -> dict[str, dict] | None:
         ws.send(json.dumps({"type": "auth", "access_token": token()}))
         if json.loads(ws.recv()).get("type") != "auth_ok":
             return None
-        commands = {1: "config/entity_registry/list", 2: "config/device_registry/list", 3: "config/area_registry/list"}
         for message_id, kind in commands.items():
             ws.send(json.dumps({"id": message_id, "type": kind}))
         results: dict[int, list] = {}
@@ -363,7 +363,42 @@ def _fetch_registry(address: str | None, token) -> dict[str, dict] | None:
     finally:
         with contextlib.suppress(Exception):
             ws.close()
-    if len(results) < len(commands):
+    return results if len(results) == len(commands) else None
+
+
+def users(address: str | None = None, token=None) -> list[dict] | None:
+    """The people who have a login in Home Assistant: ``[{id, name, username, admin, owner, active}]``; None when Home Assistant does not tell (the app
+    then keeps what it knew). Its own system accounts are left out."""
+    if websocket is None or (address is None and not ha.available()):
+        return None
+    try:
+        found = _ask(address, token or config.supervisor_token, {1: "config/auth/list"})
+    except Exception as exc:
+        log.info("The users of Home Assistant could not be read (%s: %s)", type(exc).__name__, exc)
+        return None
+    if found is None:
+        return None
+    out = []
+    for entry in found[1]:
+        if not isinstance(entry, dict) or entry.get("system_generated") or not isinstance(entry.get("id"), str):
+            continue
+        owner, active = bool(entry.get("is_owner")), bool(entry.get("is_active", True))
+        out.append(
+            {
+                "id": entry["id"],
+                "name": str(entry.get("name") or ""),
+                "username": str(entry.get("username") or ""),
+                "owner": owner,
+                "active": active,
+                "admin": owner or (active and "system-admin" in (entry.get("group_ids") or [])),
+            }
+        )
+    return out
+
+
+def _fetch_registry(address: str | None, token) -> dict[str, dict] | None:
+    results = _ask(address, token, {1: "config/entity_registry/list", 2: "config/device_registry/list", 3: "config/area_registry/list"})
+    if results is None:
         return None
     areas = {a.get("area_id"): str(a.get("name") or "") for a in results[3] if isinstance(a, dict)}
     devices = {d.get("id"): d for d in results[2] if isinstance(d, dict)}

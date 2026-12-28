@@ -748,6 +748,8 @@
   "acct.name_taken": "Nazwa użytkownika jest już zajęta.",
   "acct.need_admin": "Wymagane uprawnienia administratora.",
   "acct.no_admin_delete": "Administratora nie można usunąć.",
+  "acct.last_admin": "Jeden administrator musi pozostać.",
+  "acct.ha_taken": "Ten użytkownik Home Assistant należy już do innego konta.",
   "acct.no_self_delete": "Nie możesz usunąć samego siebie.",
   "acct.no_user": "Nie znaleziono użytkownika.",
   "acct.expired": "Sesja wygasła. Spróbuj ponownie.",
