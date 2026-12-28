@@ -1,5 +1,6 @@
 {% from "_macros.html" import widget, icon with context %}
 {% set rs = (reminders|selectattr('key', 'equalto', w.ref)|first) if reminders is defined else none %}
+{% set press = rs and (may_packages is none or rs.addon_id in may_packages) %}{# rights per person: the buttons follow the right for the package #}
 {% if rs and rs.mode == 'plan' and rs.plan.editable %}
 {# A plan you make yourself (docs/integrations.md, "Reminders and plans"): the widget shows only while there is something to say - the question *was it added?*, an
    additive to have ready, or (range low) nothing to add - and then it stands out. Otherwise it waits out of sight; while the layout of Home is edited it is
@@ -9,8 +10,8 @@
 {% call widget(rs.icon, 'c4', w.label, none, w.size, 'wd-plan ask') %}
   <div class="wd-v">{{ _('plan.ask_title', name=rs.title) }}</div>
   <small class="wd-s">{{ _('plan.ask_text', date=fdate(pl.ask.date)) }}</small>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
-    <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.w_yes') }}</span></button><button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.w_no') }}</span></button></form>
+  {% if press %}<form method="post" data-own-right action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
+    <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.w_yes') }}</span></button><button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.w_no') }}</span></button></form>{% endif %}
 {% endcall %}
 {% elif pl.show %}
 {% call widget(rs.icon, 'c4', w.label, '/pages/' ~ rs.addon_id, w.size, 'wd-plan' ~ ('' if pl.next.dose else ' calm')) %}
@@ -28,8 +29,8 @@
   {% if rs.mode == 'plan' and rs.plan.ask %}
   {# a plan that asks: *was it added?* - answered right here #}
   <div class="wd-v">{{ _('plan.ask_title', name=rs.title) }}</div>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
-    <button class="small primary" name="answer" value="yes">{{ icon('check', 16) }} {{ _('plan.w_yes') }}</button><button class="small" name="answer" value="no">{{ icon('close', 16) }} {{ _('plan.w_no') }}</button></form>
+  {% if press %}<form method="post" data-own-right action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
+    <button class="small primary" name="answer" value="yes">{{ icon('check', 16) }} {{ _('plan.w_yes') }}</button><button class="small" name="answer" value="no">{{ icon('close', 16) }} {{ _('plan.w_no') }}</button></form>{% endif %}
   {% else %}
   {# like the position card: what there is to say at the left, the button at the right in the same line #}
   <div class="wd-act">
@@ -38,7 +39,7 @@
     {% elif rs.left is not none %}<div class="wd-v">{{ _('rem.left_km', n=fnum(units.d(rs.left)), u=units.dist_unit) }}</div>
     {% elif rs.mode == 'km' %}<div class="wd-s">{{ _('rem.no_odo') }}</div>
     {% else %}<div class="wd-v">–</div>{% endif %}
-    <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>
+    {% if press %}<form method="post" data-own-right action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>{% endif %}
   </div>
   {% endif %}
 {% endcall %}

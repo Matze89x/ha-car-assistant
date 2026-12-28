@@ -23,7 +23,7 @@
       {% else %}<video data-src="{{ base }}/v/{{ v.slug }}/media/{{ m.id }}/file#t=0.5" preload="none" muted playsinline tabindex="-1" aria-hidden="true"></video><span class="media-play">{{ icon('play', 22) }}</span>{% endif %}
       <span class="media-badge">{{ _(badge_key) }}</span>
     </label>
-    <button type="submit" form="mdel-{{ m.id }}" class="round-del media-x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 16) }}</button>
+    {% if not limited %}<button type="submit" form="mdel-{{ m.id }}" class="round-del media-x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 16) }}</button>{% endif %}
   </div>
   {% endfor %}
 </div>

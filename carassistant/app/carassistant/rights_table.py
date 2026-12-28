@@ -47,7 +47,7 @@ RULES: dict[tuple[str, str], str] = {
     ("GET", "/v/{vid}/icon/{size}.png"): "car:view",
     ("GET", "/manifest.webmanifest"): "public",
     ("GET", "/v/{vid}/manifest.webmanifest"): "car:view",
-    ("GET", "/app/{token}"): "car:view",
+    ("GET", "/app/{token}"): "overview:view",
     ("GET", "/app-all"): "signed",
     ("POST", "/v/{vid}/icon"): "admin",
     ("POST", "/v/{vid}/icon/reset"): "admin",

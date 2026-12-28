@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
-from . import accounts, config, db, ha, hausers, rights_table
+from . import accounts, config, db, ha, hausers, rights_table, slugs
 
 SWITCH = "rights.on"
 HA_ID = re.compile(r"^[0-9a-fA-F-]{8,64}$")
@@ -288,15 +288,25 @@ def require(request: Request) -> None:
     if rule == "signed":
         return
     area, _, level = rule.partition(":")
-    try:
-        vid = int(request.path_params.get("vid"))
-    except (TypeError, ValueError):
-        raise Denied() from None
     with db.tx() as conn:
+        vid = _car_of(conn, request)
+        if vid is None:
+            raise Denied(404)
         area = _area(conn, request, vid, area)
         if may(conn, person, vid, "car", "view") and may(conn, person, vid, area, level):
             return
         raise Denied(403 if may(conn, person, vid, "car", "view") else 404)
+
+
+def _car_of(conn: sqlite3.Connection, request: Request) -> int | None:
+    """The car the address names: its number, or the short name in the address of the car's own web app."""
+    params = request.path_params
+    if params.get("vid") is None and params.get("token"):
+        return slugs.id_for(conn, str(params["token"]))
+    try:
+        return int(params.get("vid"))
+    except (TypeError, ValueError):
+        return None
 
 
 def _area(conn: sqlite3.Connection, request: Request, vid: int, area: str) -> str:
@@ -329,10 +339,10 @@ def view_only(conn: sqlite3.Connection, request: Request) -> bool:
     area, _, level = rights_table.RULES.get(("GET", path), "").partition(":")
     if not level or area == "car":
         return False
+    vid = _car_of(conn, request)
     try:
-        vid = int(request.path_params.get("vid"))
-        return not may(conn, person, vid, _area(conn, request, vid, area), "edit")
-    except (TypeError, ValueError, Denied):
+        return vid is not None and not may(conn, person, vid, _area(conn, request, vid, area), "edit")
+    except Denied:
         return False
 
 
@@ -360,6 +370,18 @@ def hidden_packages(conn: sqlite3.Connection, vid: int, person: Who | None = Non
         for (car, area), level in grants(conn, person.uid).areas.items()
         if car == vid and level == "hidden" and area.startswith("pkg:")
     }
+
+
+def editable_packages(conn: sqlite3.Connection, vid: int | None) -> set[str] | None:
+    """The installed packages of a car whose buttons the person who looks may press; None: all of them. For buttons that stand on a page of another area
+    (*Done* of a reminder on the start page or the fuel page)."""
+    person = _limited()
+    if person is None or not vid:
+        return None
+    installed = conn.execute("SELECT addon_id FROM vehicle_addons WHERE vehicle_id = ?", (vid,)).fetchall()
+    if not may(conn, person, vid, "car", "view"):
+        return set()
+    return {r["addon_id"] for r in installed if may(conn, person, vid, f"pkg:{r['addon_id']}", "edit")}
 
 
 def _package(conn: sqlite3.Connection, request: Request):

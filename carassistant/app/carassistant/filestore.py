@@ -31,7 +31,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO
 
-from . import config
+from . import config, rights
 
 MAX_FILE = 500 * 1024 * 1024  # one file (bodylimit.MAX_MULTIPART stays above it: tests/test_bodylimit.py)
 MAX_DEPTH = 12
@@ -328,7 +328,24 @@ def folder(conn: sqlite3.Connection, vid: int, folder_id: int | None) -> sqlite3
 
 
 def item(conn: sqlite3.Connection, vid: int, item_id: int) -> sqlite3.Row | None:
+    if item_id in hidden_files(conn, vid):
+        return None
     return conn.execute("SELECT * FROM file_items WHERE id = ? AND vehicle_id = ?", (item_id, vid)).fetchone()
+
+
+def _papers(conn: sqlite3.Connection, vid: int) -> set[int]:
+    """The files that are a paper of the page Costs (an invoice that waits to be booked)."""
+    sql = "SELECT file_id FROM documents WHERE vehicle_id = ? AND category = 'invoice' AND file_id IS NOT NULL"
+    return {r["file_id"] for r in conn.execute(sql, (vid,))}
+
+
+def hidden_files(conn: sqlite3.Connection, vid: int) -> set[int]:
+    """The files that are not there for the person who looks: the papers of Costs for who may not see the costs (rights.py). None away from a request."""
+    return set() if rights.may_now(conn, vid, "costs", "view") else _papers(conn, vid)
+
+
+def _not(hidden: set[int], column: str = "id") -> str:
+    return f" AND {column} NOT IN ({','.join(str(int(i)) for i in hidden)})" if hidden else ""
 
 
 def trail(conn: sqlite3.Connection, vid: int, folder_id: int | None) -> list[sqlite3.Row]:
@@ -439,6 +456,8 @@ def delete(conn: sqlite3.Connection, vid: int, tokens: list[str]) -> list[int]:
         item_ids.update(
             r["id"] for r in conn.execute(f"SELECT id FROM file_items WHERE vehicle_id = ? AND folder_id IN ({marks})", (vid, *chunk))
         )
+    if item_ids and not rights.may_now(conn, vid, "costs", "edit") and item_ids & _papers(conn, vid):
+        raise FileError("files.err_costs")  # (a paper IS its file: deleting it would delete what belongs to Costs)
     for chunk in _chunks(sorted(item_ids)):
         marks = ",".join("?" * len(chunk))
         # a paper IS its file (docfiles.py): when the file goes, the row of the paper goes with it - it must not stay behind as a paper that waits to be booked, without its file
@@ -492,18 +511,22 @@ def _chunks(values: list[int], size: int = 500) -> Iterator[list[int]]:
 def listing(conn: sqlite3.Connection, vid: int, folder_id: int | None, limit: int = 50, offset: int = 0) -> tuple[list[sqlite3.Row], int]:
     """The entries of a folder, folders first (each with how many entries it holds); returns (rows of one batch, how many there are in all)."""
     where = folder_id or 0
+    hidden = hidden_files(conn, vid)
+    shown, inside = _not(hidden), _not(hidden, "i.id")
     total = (
         conn.execute("SELECT COUNT(*) FROM file_folders WHERE vehicle_id = ? AND COALESCE(parent_id, 0) = ?", (vid, where)).fetchone()[0]
-        + conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?", (vid, where)).fetchone()[0]
+        + conn.execute(
+            f"SELECT COUNT(*) FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?{shown}", (vid, where)
+        ).fetchone()[0]
     )
     rows = conn.execute(
-        """SELECT * FROM (
+        f"""SELECT * FROM (
                 SELECT 'd' AS kind, f.id, f.name, 0 AS size, f.created_at,
-                       (SELECT COUNT(*) FROM file_folders c WHERE c.parent_id = f.id) + (SELECT COUNT(*) FROM file_items i WHERE i.folder_id = f.id) AS n,
+                       (SELECT COUNT(*) FROM file_folders c WHERE c.parent_id = f.id) + (SELECT COUNT(*) FROM file_items i WHERE i.folder_id = f.id{inside}) AS n,
                        '' AS v
                   FROM file_folders f WHERE f.vehicle_id = ? AND COALESCE(f.parent_id, 0) = ?
                 UNION ALL
-                SELECT 'f', id, name, size, created_at, 0, COALESCE(substr(sha256, 1, 8), '') FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?
+                SELECT 'f', id, name, size, created_at, 0, COALESCE(substr(sha256, 1, 8), '') FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?{shown}
             ) ORDER BY kind, name COLLATE NOCASE, id LIMIT ? OFFSET ?""",
         (vid, where, vid, where, limit, offset),
     ).fetchall()
@@ -512,7 +535,8 @@ def listing(conn: sqlite3.Connection, vid: int, folder_id: int | None, limit: in
 
 def usage(conn: sqlite3.Connection, vid: int) -> tuple[int, int, int]:
     """(files, folders, bytes) of the whole car."""
-    files, size = conn.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()
+    shown = _not(hidden_files(conn, vid))
+    files, size = conn.execute(f"SELECT COUNT(*), COALESCE(SUM(size), 0) FROM file_items WHERE vehicle_id = ?{shown}", (vid,)).fetchone()
     folders = conn.execute("SELECT COUNT(*) FROM file_folders WHERE vehicle_id = ?", (vid,)).fetchone()[0]
     return files, folders, size
 
@@ -573,6 +597,7 @@ def zip_entries(
     """What goes into a zip, as (name inside the zip, file on the disk - ``None`` for a folder). The selection (``tokens``), else the folder, else
     the whole car; everything lies inside ONE top folder named ``top``."""
     top = clean_name(top, "files")
+    shown = _not(hidden_files(conn, vid))
     entries: list[tuple[str, Path | None]] = [(f"{top}/", None)]
     used: set[str] = set()
 
@@ -593,7 +618,7 @@ def zip_entries(
             entries.append((here + "/", None))
             add_folder(row["id"], here)
         for row in conn.execute(
-            "SELECT id, name FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ? ORDER BY name COLLATE NOCASE",
+            f"SELECT id, name FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?{shown} ORDER BY name COLLATE NOCASE",
             (vid, folder_id_ or 0),
         ).fetchall():
             entries.append((f"{arc}/{row['name']}", path_of(vid, row["id"])))

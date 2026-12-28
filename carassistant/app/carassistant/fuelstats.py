@@ -12,6 +12,8 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from . import rights
+
 
 @dataclass
 class Interval:
@@ -29,8 +31,16 @@ class Interval:
         return None if self.cost is None else self.cost / self.km * 100
 
 
+def _off(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:
+    """The sources of money and readings that are not there for the person who looks (rights.py): their names are those of the functions. None away from
+    a request."""
+    return rights.hidden_modules(conn, vehicle_id)
+
+
 def intervals(conn: sqlite3.Connection, vehicle_id: int, kind: str = "main") -> list[Interval]:
     """The full-tank intervals of ONE fuel (a bi-fuel car has two: ``main`` and ``second``; the fill-ups of the other fuel are not part of it)."""
+    if "fuel" in _off(conn, vehicle_id):
+        return []
     rows = conn.execute(
         "SELECT * FROM fuel WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND COALESCE(fuel_kind, 'main') = ?"
         " ORDER BY odometer_km ASC, date ASC, id ASC",
@@ -91,7 +101,7 @@ def monthly(conn: sqlite3.Connection, vehicle_id: int) -> list[Month]:
             m.cost_km += iv.km
     for row in conn.execute(
         "SELECT substr(date, 1, 7) AS m, SUM(price_total) AS s FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL GROUP BY m",
-        (vehicle_id,),
+        (None if "fuel" in _off(conn, vehicle_id) else vehicle_id,),
     ):
         months.setdefault(row["m"], Month(row["m"])).spent = row["s"]
     return sorted(months.values(), key=lambda m: m.month, reverse=True)
@@ -115,7 +125,10 @@ def default_months(conn: sqlite3.Connection, vehicle_id: int, today: date | None
     the book is not shown on six months with four empty ones); no entry at all: the usual six."""
     today = today or date.today()
     firsts = []
-    for _name, sql in COST_PARTS:
+    off = _off(conn, vehicle_id)
+    for name, sql in COST_PARTS:
+        if name in off:
+            continue
         row = conn.execute(f"SELECT MIN(date) FROM ({sql})", (vehicle_id,)).fetchone()
         firsts.append(row[0])
     firsts.append(conn.execute("SELECT MIN(start_date) FROM fixed_costs WHERE vehicle_id = ?", (vehicle_id,)).fetchone()[0])
@@ -167,7 +180,8 @@ def periods(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, t
         if iv.cost is not None:
             m.cost += iv.cost
             m.cost_km += iv.km
-    for row in conn.execute("SELECT date, price_total FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL", (vehicle_id,)):
+    sql = "SELECT date, price_total FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL"
+    for row in conn.execute(sql, (None if "fuel" in _off(conn, vehicle_id) else vehicle_id,)):
         key = period_key(date.fromisoformat(row["date"][:10]), group)
         if key >= first:
             found.setdefault(key, Month(key)).spent += row["price_total"]
@@ -183,7 +197,7 @@ def overall(conn: sqlite3.Connection, vehicle_id: int, kind: str = "main", ivs: 
     price_km = sum(i.km for i in priced)
     totals = conn.execute(
         "SELECT COUNT(*) AS n, SUM(amount) AS amount, SUM(price_total) AS spent FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = ?",
-        (vehicle_id, kind),
+        (None if "fuel" in _off(conn, vehicle_id) else vehicle_id, kind),
     ).fetchone()
     return {
         "fills": totals["n"],
@@ -202,7 +216,8 @@ def consumption_series(conn: sqlite3.Connection, vehicle_id: int) -> list[tuple[
 
 def month_spent(conn: sqlite3.Connection, vehicle_id: int, month: str) -> float:
     row = conn.execute(
-        "SELECT SUM(price_total) AS s FROM fuel WHERE vehicle_id = ? AND substr(date, 1, 7) = ?", (vehicle_id, month)
+        "SELECT SUM(price_total) AS s FROM fuel WHERE vehicle_id = ? AND substr(date, 1, 7) = ?",
+        (None if "fuel" in _off(conn, vehicle_id) else vehicle_id, month),
     ).fetchone()
     return float(row["s"] or 0)
 
@@ -343,7 +358,9 @@ def has_second(conn: sqlite3.Connection, vehicle_id: int) -> bool:
 
 def kinds_of(conn: sqlite3.Connection, vehicle_id: int) -> tuple[str, ...]:
     """The categories of the cost page of this car, in the order shown: the first energy, (the second energy,) service, modifications, parts, fixed costs."""
-    return ("fuel", SECOND_ENERGY, *KINDS[1:]) if has_second(conn, vehicle_id) else KINDS
+    kinds = ("fuel", SECOND_ENERGY, *KINDS[1:]) if has_second(conn, vehicle_id) else KINDS
+    off = _off(conn, vehicle_id)
+    return tuple(k for k in kinds if ("fuel" if k == SECOND_ENERGY else k) not in off)
 
 
 def costs(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, today: date | None = None) -> list[dict]:
@@ -356,7 +373,10 @@ def costs(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, tod
     if has_second(conn, vehicle_id):
         parts[0] = ("fuel", FUEL_COST_SQL + " AND COALESCE(fuel_kind, 'main') = 'main'")
         parts.append((SECOND_ENERGY, FUEL_COST_SQL + " AND COALESCE(fuel_kind, 'main') = 'second'"))
+    off = _off(conn, vehicle_id)
     for name, sql in parts:
+        if ("fuel" if name == SECOND_ENERGY else name) in off:
+            continue
         for r in conn.execute(sql, (vehicle_id,)):
             try:
                 key = period_key(date.fromisoformat(r["date"][:10]), group)
@@ -401,7 +421,10 @@ def expenses(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, 
     first, last = wins[0][1].isoformat(), wins[-1][2].isoformat()
     two = has_second(conn, vehicle_id)
     out: list[dict] = []
+    off = _off(conn, vehicle_id)
     for name, sql in EXPENSE_SQL:
+        if name in off:
+            continue
         if kind in (*KINDS, SECOND_ENERGY) and kind != name and not (name == "fuel" and kind == SECOND_ENERGY):
             continue
         for r in conn.execute(sql, (vehicle_id,)):
@@ -506,7 +529,7 @@ def price_series(conn: sqlite3.Connection, vehicle_id: int, since: str = "", kin
     out = []
     for r in conn.execute(
         "SELECT date, price_per_unit AS p, price_total AS t, amount AS a FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = ? ORDER BY date, odometer_km",
-        (vehicle_id, kind),
+        (None if "fuel" in _off(conn, vehicle_id) else vehicle_id, kind),
     ):
         price = r["p"] if r["p"] else (r["t"] / r["a"] if r["t"] and r["a"] else None)
         if price and r["date"][:10] >= since:

@@ -371,6 +371,7 @@ def account_context(request: Request, conn: sqlite3.Connection) -> dict:
         "acct_users": accounts.list_users(conn) if admin else [],
         "acct_passkeys": accounts.passkey_list(conn, me["id"]) if me else [],
         "acct_external": external,
+        "acct_old_pw": bool(me and _old_password_needed(request, conn, me["id"])),
         "acct_port": _port_state(),
         "acct_signed_in": getattr(request.state, "user", None) is not None,
         "acct_strict": accounts.strict(),
@@ -570,6 +571,14 @@ async def account_create(request: Request):
     return _back(request, "acct_created", "#account")
 
 
+def _old_password_needed(request: Request, conn: sqlite3.Connection, uid: int) -> bool:
+    """Does a new password ask for the old one? From outside always. In the Home Assistant panel only with rights per person, for an account that can be used
+    from outside and belongs to somebody who is no administrator."""
+    if _is_external(request):
+        return True
+    return not rights.is_admin(request) and rights.who(request).on and accounts.may_enter(conn, uid)
+
+
 @app.post("/account/password")
 async def account_password(request: Request):
     form = await request.form()
@@ -581,8 +590,8 @@ async def account_password(request: Request):
             if me is None:
                 raise accounts.AccountError("acct.no_user")
             token = request.cookies.get(COOKIE)
-            # in the panel Home Assistant has said who this is. With rights per person an account that can be used from outside asks for its old password there too
-            panel = not _is_external(request) and not (rights.who(request).on and accounts.may_enter(conn, me["id"]))
+            # in the panel Home Assistant has said who this is (but see _old_password_needed)
+            panel = not _old_password_needed(request, conn, me["id"])
             trusted = panel or accounts.strong_session(conn, token)
             accounts.change_password(conn, me["id"], str(form.get("current") or ""), str(form.get("new") or ""), token, trusted=trusted)
     except accounts.AccountError as exc:

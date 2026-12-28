@@ -6,8 +6,8 @@
   <div class="mgroup{{ ' with-cur' if g.current }}">
     {% if g.current %}
     <div class="cur-top">
-      <form method="post" enctype="multipart/form-data" action="{{ base }}{{ g.current.icon_up }}" data-autosubmit class="cur-icon-form"><input type="hidden" name="back" value="{{ g.current.back }}">
-        <label class="cur-icon"><img src="{{ base }}{{ g.current.icon_url }}" alt="" width="60" height="60"><input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif" hidden required aria-label="{{ _('settings.icon_upload') }}"></label></form>
+      {% if limited %}<span class="cur-icon-form"><span class="cur-icon"><img src="{{ base }}{{ g.current.icon_url }}" alt="" width="60" height="60"></span></span>{% else %}<form method="post" enctype="multipart/form-data" action="{{ base }}{{ g.current.icon_up }}" data-autosubmit class="cur-icon-form"><input type="hidden" name="back" value="{{ g.current.back }}">
+        <label class="cur-icon"><img src="{{ base }}{{ g.current.icon_url }}" alt="" width="60" height="60"><input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif" hidden required aria-label="{{ _('settings.icon_upload') }}"></label></form>{% endif %}
       <a class="cur-txt {{ 'sel' if more_cur and more_cur == g.current.href }}" href="{{ base }}{{ g.current.href }}"><strong class="cur-name">{{ g.current.name }}</strong><span class="cur-pass">{{ g.current.title }}{{ icon('chevron', 16) }}</span></a>
       {% if g.current.can_switch %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}">{{ icon('swap', 20) }}</button>{% endif %}
     </div>

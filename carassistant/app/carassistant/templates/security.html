@@ -55,7 +55,7 @@
 {% macro wait_ring(secs=none, text='') %}<div class="sh-ring sh-spin"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="82 245" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c">{% if secs is none %}{{ icon('car-wrench', 34) }}{% else %}<b class="dg-clock" data-clock="{{ secs }}">{{ text }}</b>{% endif %}</span></div>{% endmacro %}
 {# ``lv`` (scans.live): what the plugin says while the tab waits - ``waiting``: the clock (*Waiting for the car*), then ``reading``: the words of the step and, under the tile, the control units as they are found; an end (``lv.end``) is a tile of its own #}
 {# *Discard*: the person throws away the request the tab doubts (only for those who may manage; nothing is sent to the car) #}
-{% macro discard_act() %}{% if may_hide %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/security/discard"><button>{{ icon('close', 18) }}<span>{{ _('scan.discard') }}</span></button></form></div>{% endif %}{% endmacro %}
+{% macro discard_act() %}{% if may_discard %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/security/discard"><button>{{ icon('close', 18) }}<span>{{ _('scan.discard') }}</span></button></form></div>{% endif %}{% endmacro %}
 {% macro scan_idle(ph, sv, asked, act, lv=none) %}{% set art = icon('car-wrench', 72) %}{% set w = diag_words %}
 {# ``w`` (scans.stage_words): the words of the stage - sent / taken up / reading / stalled / never picked up - with the reason; ``w.resend``: *Send again* belongs on the tile #}
 {% if ph == 'waiting' %}

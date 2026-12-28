@@ -67,7 +67,7 @@
       <div class="upd-prog reg-prog" data-reg-prog hidden></div>
       <p class="hint scan-note" data-reg-note role="status" hidden></p>
       <button type="button" class="button reg-apply" data-reg-apply hidden>{{ icon('check', 18) }}<span>{{ _('reg.apply') }}</span></button>
-      <div class="reg-insp" data-reg-insp hidden>{{ switch_row('reg_inspection', '', True, '', form_id='vform') }}</div>
+      {% if may_edit is not defined or may_edit is none or 'appointments' in may_edit %}<div class="reg-insp" data-reg-insp hidden>{{ switch_row('reg_inspection', '', True, '', form_id='vform') }}</div>{% endif %}
     </div>
     <div class="form-bar"><button type="button" class="button" data-close>{{ icon('close', 18) }}<span>{{ _('btn.close') }}</span></button></div>
   </div>
@@ -176,6 +176,7 @@
     <label class="vf-plug">{{ _('f.plug_ac') }}<select form="vform" name="plug_ac"><option value="">–</option>{% for o in plugs_ac %}<option value="{{ o }}" {{ 'selected' if form.get('plug_ac') == o }}>{{ _('plug.' ~ o) }}</option>{% endfor %}</select></label>
     <label class="vf-plug">{{ _('f.plug_dc') }}<select form="vform" name="plug_dc"><option value="">–</option>{% for o in plugs_dc %}<option value="{{ o }}" {{ 'selected' if form.get('plug_dc') == o }}>{{ _('plug.' ~ o) }}</option>{% endfor %}</select></label>
     <label class="wide">{{ _('f.battery') }}<input form="vform" name="battery" placeholder="AGM 70 Ah (10/2022)" maxlength="200" value="{{ form.get('battery') or '' }}"></label>
+    {% if not limited %}{# settings of the car, not its data: for administrators #}
     <div class="tf-field wide"><span class="tf-l">{{ _('f.energy_mode') }}</span>
       <div class="season-pick">
         {% set cur_mode = form.get('energy_mode') or '' %}
@@ -192,6 +193,7 @@
     <div class="tf-field wide vf-second"><span class="tf-l">{{ _('energy.levels2') }}</span></div>
     <label class="vf-second">{{ _('f.warn2_pct') }}<input form="vform" name="warn2_pct" inputmode="numeric" placeholder="20" value="{{ form.get('warn2_pct') if form.get('warn2_pct') is not none else '' }}"></label>
     <label class="vf-second">{{ _('f.crit2_pct') }}<input form="vform" name="crit2_pct" inputmode="numeric" value="{{ form.get('crit2_pct') if form.get('crit2_pct') is not none else '' }}"></label>
+    {% endif %}
   {% endcall %}
 
 

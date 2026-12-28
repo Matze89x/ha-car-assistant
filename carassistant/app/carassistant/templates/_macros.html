@@ -282,16 +282,16 @@ data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t
 {# the question after a refuel (was it added?): its inside - the plan page puts it into its overview - and the card of its own (the fuel page) #}
 {% macro plan_ask_body(rs, back='plan') -%}
   <div class="pl-q"><span class="mi-ic c4">{{ icon(rs.icon, 20) }}</span><div class="pl-q-t"><b>{{ _('plan.ask_title', name=rs.title) }}</b><small>{{ _('plan.ask_text', date=fdate(rs.plan.ask.date)) }}</small></div></div>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="pl-q-btns"><input type="hidden" name="back" value="{{ back }}">
+  {% if may_packages is none or rs.addon_id in may_packages %}<form method="post" data-own-right action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="pl-q-btns"><input type="hidden" name="back" value="{{ back }}">
     <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.ask_yes') }}</span></button>
     <button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.ask_no') }}</span></button>
   </form>
-  <p class="hint">{{ icon('info', 14) }} {{ _('plan.ask_hint') }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ _('plan.ask_hint') }}</p>{% endif %}
 {%- endmacro %}
 {% macro plan_ask(rs, back='plan', ident='') -%}
-<section class="card pl-next ask"{% if ident %} id="{{ ident }}"{% endif %}>
+{% if may_packages is none or rs.addon_id in may_packages %}<section class="card pl-next ask"{% if ident %} id="{{ ident }}"{% endif %}>
 {{ plan_ask_body(rs, back) }}
-</section>
+</section>{% endif %}
 {%- endmacro %}
 
 {# The message card (docs/design.md, 4e): what needs a person's attention. The head is the one of the station search (a symbol chip, the title, a small line under it), then ONE sentence written out in plain text (no info symbol: a card that comes again and again does not carry one on every copy), then the button at the bottom right (the body of the call). #}
@@ -315,11 +315,11 @@ data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t
    one main action at the right (Next; at the end Save). ``wizard_cancel`` is the hidden form behind Cancel: a form cannot sit inside another, so it stands BEFORE the form
    of the step and the button points to it with form="inv-cancel". #}
 {% macro wizard_cancel(doc_id) -%}
-{{ del_form('inv-cancel', base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc_id ~ '/delete', message=_('inv.confirm_cancel'), ok=_('inv.discard')) }}
+{% if not limited %}{{ del_form('inv-cancel', base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc_id ~ '/delete', message=_('inv.confirm_cancel'), ok=_('inv.discard')) }}{% endif %}
 {%- endmacro %}
 {# ``href``: a step with nothing to send (the first one only shows what was read): Next is a link there, the same button to look at. #}
 {% macro wizard_bar(label, ic='chevron', form_id=none, href=none) -%}
-<div class="step-nav"><button type="submit" form="inv-cancel" class="button" aria-label="{{ _('btn.cancel') }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></button>{% if href %}<a class="button primary" href="{{ href }}"><span>{{ label }}</span>{{ icon(ic, 18) }}</a>{% else %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(ic, 18) }}</button>{% endif %}</div>
+<div class="step-nav">{% if not limited %}<button type="submit" form="inv-cancel" class="button" aria-label="{{ _('btn.cancel') }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}{% if href %}<a class="button primary" href="{{ href }}"><span>{{ label }}</span>{{ icon(ic, 18) }}</a>{% else %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(ic, 18) }}</button>{% endif %}</div>
 {%- endmacro %}
 
 {# The button of the page header that opens the window to scan or upload an invoice (templates/_invoice_up.html): the same look as the Scan button of the vehicle pass. #}
@@ -349,7 +349,7 @@ data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t
 {# The odometer is edited in place. The box to type the number (one box: the number as big digits, a photo button inside it, an enter strip) shows the
    LAST reading as its placeholder - something to go by, nothing to delete. Nothing is saved before the enter; a number that does not fit asks first. #}
 {% macro odo_form(hidden=false) -%}
-<form class="odo-entry"{{ ' hidden' if hidden }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-scanjob="{{ base }}/v/{{ v.slug }}/odometer/scan/job" {{ scan_prog_t() }} {{ odo_scan_t() }}{% endif %}>
+<form class="odo-entry"{{ ' hidden' if hidden }}{{ ' data-own-right'|safe if may_odo|default(true) }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-scanjob="{{ base }}/v/{{ v.slug }}/odometer/scan/job" {{ scan_prog_t() }} {{ odo_scan_t() }}{% endif %}>
   <div class="odo-box">
     <input type="text" name="odometer" inputmode="numeric" pattern="[0-9\s.,']*" maxlength="9" autocomplete="off" placeholder="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
     {% if odo_scan_on %}<span class="odo-pick"><button type="button" class="odo-cam" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 20) }}</button><input type="file" accept="image/*" data-scan-file hidden></span>{% endif %}
@@ -363,16 +363,16 @@ data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t
 
 {# passport and widget: a small "change" (or, with no reading yet, a ghost odometer) opens the box below it #}
 {% macro odo_entry(first=false) -%}
-<div class="odo-edit">
+{% if may_odo|default(true) %}<div class="odo-edit">
   <button type="button" class="odo-open{{ ' first' if first }}" data-odo-open aria-label="{{ _('odo.edit') }}" title="{{ _('odo.edit') }}">{% if first %}<b class="odo-drum ghost" aria-hidden="true">{% for n in range(6) %}<i>–</i>{% endfor %}</b><span class="odo-unit">{{ units.dist_unit }}</span>{% else %}{{ icon('pencil', 14) }}<span>{{ _('odo.edit') }}</span>{% endif %}</button>
   {{ odo_form(true) }}
   {% if odo_odd %}<a class="odo-all odd" href="{{ base }}/v/{{ v.slug }}/odometer">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></a>{% endif %}
-</div>
+</div>{% endif %}
 {%- endmacro %}
 
 {# the dashboard: the odometer is a plate that turns over like a flip card - the figure on the front, the box to type on the back #}
 {% macro odo_plate(first=false, flip=true, caption=true) -%}  {# caption: the word above the plate; the tile of the widget says it in its own head already #}
-{% set fixed = (not flip) or (odo_from_car is defined and odo_from_car) %}  {# a plugin reports the odometer, or this is the widget: a plain plate, nothing to turn over #}
+{% set fixed = (not flip) or (odo_from_car is defined and odo_from_car) or not may_odo|default(true) %}  {# a plugin reports the odometer, or this is the widget: a plain plate, nothing to turn over #}
 <div class="odo-flip{{ ' odo-static' if fixed }}">
   {% if caption %}<small class="odo-cap">{{ icon('counter', 16) }}<span>{{ _('f.odometer') }}</span></small>{% endif %}
   <div class="odo-card3d">

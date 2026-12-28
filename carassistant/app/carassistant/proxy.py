@@ -118,6 +118,8 @@ def _sign_in(method: str, headers: list[tuple[bytes, bytes]]) -> str:
             return ""
         if accounts.is_locked(user):
             return "locked"
+        if user["must_change"]:  # a password somebody else chose: an own one first, like on the pages of the app
+            return "password"
         if user["has_pin"] and (_page_load(method, headers) or (method in UNSAFE and frame_ok(method, headers))):
             accounts.mark_active(conn, token, user)
     return "yes"
@@ -185,8 +187,6 @@ def permitted(route: dict, method: str, headers: list[tuple[bytes, bytes]], quer
         if external:
             token = _session_token(headers)
             user = accounts.session_user(conn, token) if token else None
-            if user is not None and user["must_change"]:  # the password an administrator gave: an own one first
-                return False
         elif any(k == b"x-ingress-path" for k, _v in headers):
             ha_id = rights.one_id([v.decode("latin-1") for k, v in headers if k == b"x-remote-user-id"])
         person = rights.identify(conn, external, user, ha_id)
@@ -306,6 +306,10 @@ class PluginProxy:
                 if _page_load(scope["method"], scope.get("headers", [])):
                     return await _to_unlock(send, scope)
                 return await _reply(send, 401, b"Locked.")
+            if signed == "password":
+                if _page_load(scope["method"], scope.get("headers", [])):
+                    return await _to(send, "/password")
+                return await _reply(send, 403, b"choose your own password first")
             if not signed:
                 return await _reply(send, 404, b"not found")
         if not route["public"] and not frame_ok(scope["method"], scope.get("headers", [])):
@@ -407,8 +411,12 @@ async def _to_unlock(send, scope) -> None:
     """A page of a service was opened on a locked device: the passcode first, then back to it (like the pages of the app, ``web.guard``)."""
     query = scope.get("query_string", b"").decode("latin-1")
     target = scope["path"] + (f"?{query}" if query else "")
-    location = f"/unlock?next={quote(target)}".encode("latin-1")
-    await send({"type": "http.response.start", "status": 303, "headers": [(b"location", location), (b"content-length", b"0")]})
+    await _to(send, f"/unlock?next={quote(target)}")
+
+
+async def _to(send, location: str) -> None:
+    headers = [(b"location", location.encode("latin-1")), (b"content-length", b"0")]
+    await send({"type": "http.response.start", "status": 303, "headers": headers})
     await send({"type": "http.response.body", "body": b""})
 
 

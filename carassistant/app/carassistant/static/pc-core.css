@@ -1954,6 +1954,7 @@ label.check > input[type=checkbox]:not(.switch input):not(.sw input):not(.hx) { 
 .cur-top { gap: 16px; padding: 10px 10px 10px 12px; min-height: 80px; }
 .cur-icon-form { margin: 0; flex: 0 0 auto; }
 .cur-icon { position: relative; display: block; width: 60px; height: 60px; cursor: pointer; }
+span.cur-icon { cursor: default; }
 .cur-icon img { width: 60px; height: 60px; border-radius: var(--r-m); object-fit: cover; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .cur-icon input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .mgroup.with-cur { overflow: visible; }
@@ -6333,6 +6334,6 @@ input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb
 
 /* rights per person (rights.py; the server refuses the sending anyway): a page one may only look at has nothing to enter, change or delete (app.js hides the
    buttons that would open such a window), and who is no administrator sees nothing of what is theirs (.adm, arranging the start page) */
-body[data-view-only] main .add-card, body[data-view-only] main form[method="post" i], body[data-view-only] main button[form], body[data-view-only] main [data-rec-open],
+body[data-view-only] main .add-card, body[data-view-only] main form[method="post" i]:not(.fx-list, [data-own-right]), body[data-view-only] main button[form], body[data-view-only] main [data-rec-open],
 body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="],
 body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-limited] .wd-edit, body[data-limited] .wd-edit-btn { display: none !important; }

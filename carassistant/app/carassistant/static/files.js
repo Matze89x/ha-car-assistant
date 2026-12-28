@@ -11,6 +11,7 @@
   var say = function (key) { return root.getAttribute("data-t-" + key) || ""; };
   var el = function (id) { return document.getElementById(id); };
   var reload = function () { window.location.href = window.location.pathname + window.location.search; };
+  var readonly = root.hasAttribute("data-readonly");  /* looking only: nothing goes in and nothing is moved */
 
   /* ---------------------------------------------------------------- what is ticked */
   function ticks() { return form ? Array.prototype.slice.call(form.querySelectorAll(".fx-row .fx-tick:checked")) : []; }
@@ -24,7 +25,7 @@
     if (!bar) { return; }
     bar.hidden = !on.length;
     el("fx-count").textContent = say("selected").replace("{n}", String(on.length));
-    el("fx-do-rename").hidden = on.length !== 1;
+    if (el("fx-do-rename")) { el("fx-do-rename").hidden = on.length !== 1; }
     var allbox = el("fx-all");
     allbox.checked = on.length > 0 && on.length === all.length;
     allbox.indeterminate = on.length > 0 && on.length < all.length;
@@ -55,9 +56,10 @@
     el("fx-a-open").setAttribute("href", href);
     el("fx-a-open").target = dir ? "" : "_blank";
     el("fx-a-dl").setAttribute("href", dir ? base + "/zip?d=" + token.slice(1) : href + "?dl=1");
-    el("fx-a-rename").onclick = function () { el("fx-act").close(); rename(token, row.getAttribute("data-name")); };
-    el("fx-a-move").onclick = function () { el("fx-act").close(); moveDialog([token]); };
-    el("fx-a-delete").onclick = function () { el("fx-act").close(); removeNow([token]); };
+    var does = function (id, what) { if (el(id)) { el(id).onclick = function () { el("fx-act").close(); what(); }; } };  /* (not there for who may not) */
+    does("fx-a-rename", function () { rename(token, row.getAttribute("data-name")); });
+    does("fx-a-move", function () { moveDialog([token]); });
+    does("fx-a-delete", function () { removeNow([token]); });
     open(el("fx-act"));
   }
   function rename(token, name) {
@@ -219,7 +221,7 @@
   }
   function clearOn() { Array.prototype.forEach.call(root.querySelectorAll(".drop-on"), function (n) { n.classList.remove("drop-on"); }); }
 
-  if (rowsBox) {
+  if (rowsBox && !readonly) {
     rowsBox.addEventListener("dragstart", function (event) {
       var row = rowOf(event.target);
       if (!row) { return; }
@@ -230,7 +232,7 @@
     });
   }
   document.addEventListener("dragover", function (event) {
-    if (!has(event, "Files") && !has(event, INNER)) { return; }
+    if (readonly || (!has(event, "Files") && !has(event, INNER))) { return; }
     event.preventDefault();  /* (else the browser opens a file that was dropped beside the page) */
     clearOn();
     var hit = dropTarget(event);
@@ -242,7 +244,7 @@
   });
   document.addEventListener("drop", function (event) {
     var inner = has(event, INNER), outer = has(event, "Files");
-    if (!inner && !outer) { return; }
+    if (readonly || (!inner && !outer)) { return; }
     event.preventDefault();
     document.body.classList.remove("fx-dragging");
     var hit = dropTarget(event);

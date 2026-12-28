@@ -24,7 +24,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from . import energy, pagemods
+from . import energy, pagemods, rights
 
 BASE = "world"  # the pack every other one builds on, and what a car without a choice gets when no better fit is known
 MEDICAL_MAX = 400  # characters of the medical note
@@ -140,7 +140,10 @@ def contacts(conn: sqlite3.Connection, vid: int, mod: dict) -> list[dict]:
 
 
 def policy_number(conn: sqlite3.Connection, vid: int) -> str:
-    """The number of the insurance contract of the fixed costs (when the contact of the insurer has none of its own): nothing is typed twice."""
+    """The number of the insurance contract of the fixed costs (when the contact of the insurer has none of its own): nothing is typed twice. Not there for
+    who may not see the costs."""
+    if not rights.may_now(conn, vid, "costs", "view"):
+        return ""
     row = conn.execute(
         "SELECT contract_no FROM fixed_costs WHERE vehicle_id = ? AND cost_kind = 'insurance' AND contract_no IS NOT NULL AND contract_no != '' "
         "ORDER BY (end_date IS NULL OR end_date >= date('now')) DESC, id DESC LIMIT 1",
@@ -176,6 +179,8 @@ def readiness(conn: sqlite3.Connection, vehicle: sqlite3.Row, mod: dict) -> dict
 
 
 def _tyres(conn: sqlite3.Connection, vid: int) -> str:
+    if not rights.may_now(conn, vid, "tires", "view"):
+        return ""
     row = conn.execute(
         "SELECT size, rear_size FROM tires WHERE vehicle_id = ? AND mounted = 1 AND size IS NOT NULL AND size != '' ORDER BY id DESC LIMIT 1",
         (vid,),

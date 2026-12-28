@@ -321,7 +321,7 @@ async def security_codes(request: Request, vid: int):
     from .web import form_dict, go
 
     form = await form_dict(request)
-    if not _may_manage(request):
+    if not (_may_manage(request) or rights.limited(request)):  # (a person told apart: rights.require asked for Security = edit already)
         raise HTTPException(403)
     unit, code, action = form.get("unit", ""), form.get("code", ""), form.get("action", "")
     scan = form.get("scan", "")
@@ -526,7 +526,8 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             view=view,
             scan_view=scan_view,
             clear=clear,
-            may_hide=_may_manage(request),
+            may_hide=_may_manage(request) or (rights.limited(request) and rights.allows(conn, request, vid, "security", "edit")),
+            may_discard=_may_manage(request),
             car_msgs=car_msgs,
             car_stored=car_stored,
             car_reports=car_reports,

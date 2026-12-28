@@ -3780,6 +3780,7 @@
   "cal.wd6": "Sa",
   "cal.wd7": "Di",
   "files.err_taken": "Un élément porte déjà ce nom ici.",
+  "files.err_costs": "Ceci contient des factures des coûts : seule une personne qui peut modifier les coûts peut les supprimer.",
   "files.err_name": "Veuillez saisir un nom.",
   "files.err_depth": "Les dossiers ne peuvent pas être imbriqués plus profondément.",
   "files.err_into_itself": "Un dossier ne peut pas être déplacé dans lui-même.",

@@ -3074,6 +3074,7 @@
   "files.upload_reload": "Pokaż folder",
   "files.drop": "Upuść tutaj, aby przesłać",
   "files.err_taken": "Coś o tej nazwie już tu jest.",
+  "files.err_costs": "Są tu faktury z kosztów: usunąć je może tylko osoba, która może edytować koszty.",
   "files.err_name": "Wpisz nazwę.",
   "files.err_depth": "Foldery mogą być zagnieżdżone tylko do pewnej głębokości.",
   "files.err_into_itself": "Folderu nie można przenieść do niego samego.",

@@ -73,8 +73,8 @@
   <div class="vsw-head"><h2>{{ icon('lock', 20) }} {{ _('account.pw') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <form method="post" action="{{ base }}/account/password" class="acct-form">
-      <label>{{ _('account.old_pw') }}<input type="password" name="current" autocomplete="current-password"{{ ' required' if acct_external }}></label>
-      {% if not acct_external %}<p class="hint">{{ icon('info', 14) }} {{ _('account.old_pw_panel') }}</p>{% endif %}
+      <label>{{ _('account.old_pw') }}<input type="password" name="current" autocomplete="current-password"{{ ' required' if acct_old_pw }}></label>
+      {% if not acct_old_pw %}<p class="hint">{{ icon('info', 14) }} {{ _('account.old_pw_panel') }}</p>{% endif %}
       <label>{{ _('account.new') }}<input type="password" name="new" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
       <label>{{ _('login.new_pw2') }}<input type="password" name="new2" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
       <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>

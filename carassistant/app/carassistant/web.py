@@ -599,7 +599,7 @@ def _running_drive(conn, vid: int, place: dict | None) -> dict | None:
     """The bar of the position card while a drive is recorded: since when, from where (the own name of the spot first), how far."""
     # the drive is recorded while its positions keep coming (trips.running: a gap of ten minutes ends it) and the car is not parked. A car that
     # sends its values now and then, or stands at a light with the same place, has old stamps: that is no reason to hide a drive that is recorded
-    if not place or status.ignition(status.rows(conn, vid)) is False:
+    if not place or "trips" in rights.hidden_modules(conn, vid) or status.ignition(status.rows(conn, vid)) is False:
         return None
     drive = trips.running(conn, vid)
     if not drive:
@@ -866,6 +866,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["view_only"] = rights.view_only(conn, request)
         ctx["limited"] = rights.limited_now()
         ctx["may_edit"] = rights.editable_areas(conn, ctx["v"]["id"] if ctx.get("v") else None)
+        ctx["may_packages"] = rights.editable_packages(conn, ctx["v"]["id"] if ctx.get("v") else None)
+        ctx["may_odo"] = ctx["may_edit"] is None or "overview" in ctx["may_edit"]  # (the odometer is typed on several pages)
         ctx["port_on"] = (
             ha.network_port()[1] is not None
         )  # a port is set: people sign in, and design and touch feedback are theirs; otherwise the system's
@@ -1968,7 +1970,8 @@ async def vehicle_update(request: Request, vid: int):
             new_slug = slugs.unique(conn, values["name"], vid)
             conn.execute("UPDATE vehicles SET slug = ? WHERE id = ?", (new_slug, vid))
             await save_photo(conn, vid, raw.get("photo"))
-            add_certificate_inspection(conn, vid, form)
+            if rights.allows(conn, request, vid, "appointments", "edit"):  # (the scan may offer the next inspection as an appointment)
+                add_certificate_inspection(conn, vid, form)
         except FormError as exc:
             return vehicle_form_page(request, vehicle, form, exc.args, 400)
     if renamed:
@@ -3731,11 +3734,11 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
         return None
     q = request.query_params
     with db.tx() as conn:
-        pos = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle["id"],)).fetchone()
+        pos = vehicle_status.rows(conn, vehicle["id"]).get("position")  # (not there for who may not see the map)
     car_pos: tuple[float, float] | None = None
-    if pos and pos["value"]:
+    if pos and pos[0]:
         try:
-            lat, lon = pos["value"].split(",")
+            lat, lon = pos[0].split(",")
             car_pos = (float(lat), float(lon))
         except ValueError:
             car_pos = None

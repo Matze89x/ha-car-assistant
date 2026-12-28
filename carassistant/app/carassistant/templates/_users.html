@@ -15,7 +15,7 @@
 {% if acct_has_users %}<div class="form-bar"><button type="button" class="small" data-open="acct-add-dlg">{{ icon('plus', 16) }}<span>{{ _('account.add_user') }}</span></button></div>{% endif %}
 <form method="post" action="{{ base }}/account/rights" class="acct-form" id="rights">
   {% if acct_ha_link_me and not acct_rights_on and acct_users %}<label>{{ _('users.me_account') }}{% if acct_ha_name %} ({{ acct_ha_name }}){% endif %}
-    <select name="me">{% for u in acct_users if not u.ha_id %}<option value="{{ u.id }}" {{ 'selected' if u.id == acct_first_admin }}>{{ u.display_name or u.username }}</option>{% endfor %}<option value="new">{{ _('users.me_new') }}</option></select></label>{% endif %}
+    <select name="me">{% for u in acct_users if not u.ha_id %}<option value="{{ u.id }}" {{ 'selected' if u.id == acct_first_admin }}>{{ u.display_name or u.username }}</option>{% endfor %}<option value="new" {{ 'selected' if not (acct_users|selectattr('id', 'equalto', acct_first_admin)|rejectattr('ha_id')|list) }}>{{ _('users.me_new') }}</option></select></label>{% endif %}
   {{ switch_row('on', _('users.switch'), acct_rights_on, hint=_('users.switch_hint')) }}
   <div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
 </form>
