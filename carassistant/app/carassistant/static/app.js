@@ -1,5 +1,11 @@
 // Confirmation dialog for destructive forms (inline handlers are blocked by the CSP): an in-app dialog, the browser's confirm() as fallback.
 (function () {
+  // Registered ONCE and kept over instant page changes (softnav.js): after one the page scripts run again only when they have loaded, and a delete button tapped
+  // before that was sent without its question.
+  if (window.__caAsks) { return; }
+  window.__caAsks = true;
+  var ca = window.__ca, kept = ca && ca.keep;
+  if (ca) { ca.keep = true; }
   var pending = null;
   // "Done at 187.108 km on 22.12.2026? Then due again at 202.108 km or on 22.12.2027." - the words come from the page, the numbers from the field and today
   function doneMessage(form) {
@@ -77,6 +83,7 @@
       if (p.form.requestSubmit) { p.form.requestSubmit(p.submitter); } else { p.form.submit(); }
     }
   });
+  if (ca) { ca.keep = kept; }
 })();
 
 // The warning before the fault memory of a control unit is cleared (a form with data-cmd-dialog, Diagnosis tab): a window that names the unit and its codes, and the button that
@@ -173,9 +180,15 @@ document.addEventListener("change", function (event) {
 // success (the toast is shown again after the reload). Resolves to the answer of the server when it was saved (for a caller that wants to read it), else to false.
 window.caSend = function (form, reload) {
   var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
-  return fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin" }).then(function (r) {
+  var url = form.getAttribute("action"), data = new FormData(form);
+  var send = function () { return fetch(url, { method: "POST", body: data, credentials: "same-origin" }); };
+  // one after the other: two quick choices in the same form must arrive in their order, or the older one is stored last
+  var job = form.__sending ? form.__sending.then(send, send) : send();
+  form.__sending = job;
+  return job.then(function (r) {
     var ok = r.ok && !/[?&]m=(err\.|acct\.(need_admin|last_admin|ha_taken|ha_list)|[a-z_.]*\.err_)/.test(r.url || "");
     if (ok && reload) {
+      if (form.__sending !== job) { return ok; }  // a later change is still on its way: that one reads the page again
       try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no toast after the reload */ }
       location.reload(); return ok;
     }

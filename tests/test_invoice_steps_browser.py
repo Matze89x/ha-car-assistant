@@ -121,6 +121,22 @@ def test_the_bar_stays_in_its_card_in_german_on_every_step(width):
             )  # the main button always shows its word; Cancel its cross only on the smallest phones
 
 
+def test_the_question_before_deleting_is_there_before_the_page_scripts_have_run_again():
+    import make_screenshots as ms
+    from cdp import Browser
+
+    from browser_app import click, running_app
+
+    _chrome()
+    with running_app(None) as (base, slug, _pk), Browser() as b:
+        mine = f"{base}/v/{slug}/invoices/{ms.INVOICE_OPEN}"
+        b.open(mine, 1200, 1400, 1, settle=1.0)
+        b.run("window.__ca.reset()")  # what an instant page change does first; the scripts of the new page load after it
+        click(b, '.step-nav button[form="inv-cancel"]')
+        b.wait_for("document.getElementById('cdlg').open")
+        assert urllib.request.urlopen(mine).status == 200  # nothing was thrown away
+
+
 def test_the_way_through_the_steps_with_real_clicks_and_cancel_asks_first():
     import make_screenshots as ms
     from cdp import Browser
