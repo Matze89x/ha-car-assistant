@@ -328,8 +328,11 @@ def folder(conn: sqlite3.Connection, vid: int, folder_id: int | None) -> sqlite3
 
 
 def item(conn: sqlite3.Connection, vid: int, item_id: int) -> sqlite3.Row | None:
-    if item_id in hidden_files(conn, vid):
-        return None
+    """A file as the person who looks has it (hidden_files)."""
+    return None if item_id in hidden_files(conn, vid) else _item(conn, vid, item_id)
+
+
+def _item(conn: sqlite3.Connection, vid: int, item_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM file_items WHERE id = ? AND vehicle_id = ?", (item_id, vid)).fetchone()
 
 
@@ -444,19 +447,21 @@ def split_tokens(tokens: list[str]) -> tuple[list[int], list[int]]:
     return folders, files
 
 
-def delete(conn: sqlite3.Connection, vid: int, tokens: list[str]) -> list[int]:
-    """Remove the selection with everything below it from the database; returns the ids of the files whose bytes are to go (``remove_files``, after the commit)."""
+def delete(conn: sqlite3.Connection, vid: int, tokens: list[str], own: bool = False) -> list[int]:
+    """Remove the selection with everything below it from the database; returns the ids of the files whose bytes are to go (``remove_files``, after the commit).
+    ``own``: the app removes the file of a paper it deletes (docfiles.drop) - what the person may see of the explorer asks nothing about that."""
     folders, files = split_tokens(tokens)
     folder_ids: set[int] = set()
     for fid in folders:
         folder_ids.update(i for i, _ in subtree(conn, vid, fid))
-    item_ids = {row["id"] for fid in files if (row := item(conn, vid, fid))}
+    find = _item if own else item
+    item_ids = {row["id"] for fid in files if (row := find(conn, vid, fid))}
     for chunk in _chunks(sorted(folder_ids)):
         marks = ",".join("?" * len(chunk))
         item_ids.update(
             r["id"] for r in conn.execute(f"SELECT id FROM file_items WHERE vehicle_id = ? AND folder_id IN ({marks})", (vid, *chunk))
         )
-    if item_ids and not rights.may_now(conn, vid, "costs", "edit") and item_ids & _papers(conn, vid):
+    if item_ids and not own and not rights.may_now(conn, vid, "costs", "edit") and item_ids & _papers(conn, vid):
         raise FileError("files.err_costs")  # (a paper IS its file: deleting it would delete what belongs to Costs)
     for chunk in _chunks(sorted(item_ids)):
         marks = ",".join("?" * len(chunk))

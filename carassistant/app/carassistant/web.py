@@ -1119,8 +1119,10 @@ def vehicle_list(request: Request, manage: bool = True):  # Weiteres -> Vehicles
         vehicles = rights.only_visible(conn, conn.execute("SELECT * FROM vehicles ORDER BY archived, name COLLATE NOCASE").fetchall())
         cards = [summary.vehicle_summary(conn, v) for v in vehicles]
         for card in cards:
-            card["has_tasks"] = (
-                conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (card["vehicle"]["id"],)).fetchone() is not None
+            vid = card["vehicle"]["id"]
+            card["has_tasks"] = (  # (switched off, or not there for this person: no line)
+                "tasks" not in modules.disabled(conn, vid)
+                and conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone() is not None
             )
     return render(
         request,
@@ -2452,7 +2454,10 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 form = {"due_date": ctx["cal"]["day"]["iso"]}
         ctx["booking"] = None
         asked_invoice = str((form or {}).get("invoice") or request.query_params.get("invoice") or "")
-        if asked_invoice.isdigit() and key in invoice_book.TABLE_OF and edit_id is None:  # an invoice is being booked as this kind of entry
+        booker = rights.allows(conn, request, vid, "costs", "edit")  # (the form is filled with what was read from the paper)
+        if (
+            asked_invoice.isdigit() and key in invoice_book.TABLE_OF and edit_id is None and booker
+        ):  # an invoice is being booked as this kind of entry
             doc = invoice_book.document(conn, vid, int(asked_invoice))
             if doc is not None:
                 # the third step of a paper: the kind of fixed cost was chosen in the second step (the form that comes back with an error carries it as cost_kind)

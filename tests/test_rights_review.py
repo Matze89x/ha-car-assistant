@@ -278,3 +278,64 @@ def test_a_password_that_opens_from_outside_is_not_replaced_without_the_old_one(
     assert _rows(hashed, uid) == before
     post(world, "/account/password", {"current": PW, "new": NEW, "new2": NEW})
     assert _rows(hashed, uid) != before
+
+
+def test_an_entry_takes_its_invoice_along_whoever_deletes_it(world):
+    from carassistant import db, docfiles
+
+    for costs in ("view", "hidden"):
+        with db.tx() as conn:
+            row = conn.execute("INSERT INTO service(vehicle_id, date, title) VALUES(?,'2026-01-06','Oil')", (world.a,)).lastrowid
+            doc = docfiles.add(
+                conn, world.a, f"Old {costs}.pdf", b"%PDF-1.4 " + costs.encode(), category="invoice", title=costs, mime="application/pdf"
+            )
+            conn.execute("UPDATE documents SET booked_table = 'service', booked_id = ? WHERE id = ?", (row, doc))
+        give(world.a, "edit", costs=costs)
+        assert post(world, f"/v/{world.a}/service/{row}/delete").status_code == 303, costs
+        assert _rows("SELECT COUNT(*) AS n FROM file_items WHERE name LIKE ?", f"%{costs}%") == [{"n": 0}], costs
+
+
+def test_the_booking_form_is_filled_only_for_who_may_book(world):
+    from carassistant import db, docfiles
+
+    with db.tx() as conn:
+        doc = docfiles.add(conn, world.a, "Bill.pdf", b"%PDF-1.4 bill", category="invoice", title="Bill", mime="application/pdf")
+        read = '{"vendor": "Secret Garage", "amount": 4711.5, "date": "2026-01-08"}'
+        conn.execute("UPDATE documents SET extract = ? WHERE id = ?", (read, doc))
+    url = f"/v/{world.a}/service?invoice={doc}"
+    assert "Secret Garage" in world.get(url, headers=world.boss).text
+    for costs in ("hidden", "view"):
+        give(world.a, "edit", costs=costs)
+        page = get(world, url)
+        assert page.status_code == 200 and "Secret Garage" not in page.text and "4711" not in page.text, costs
+
+
+def test_the_odometer_list_leaves_out_hidden_functions(world):
+    from carassistant import db, summary
+
+    with db.tx() as conn:
+        conn.execute("INSERT INTO fuel(vehicle_id, date, odometer_km, amount, full_tank) VALUES(?,'2026-01-05',11111,10,1)", (world.a,))
+        conn.execute("INSERT INTO service(vehicle_id, date, title, odometer_km) VALUES(?,'2026-01-06','Oil',22222)", (world.a,))
+        conn.execute("INSERT INTO odometer(vehicle_id, date, odometer_km, source) VALUES(?,'2026-01-07',33333,'manual')", (world.a,))
+    uid = give(world.a, "view", fuel="hidden", service="hidden")
+    _as(uid)
+    try:
+        with db.tx() as conn:
+            assert [r["km"] for r in summary.odometer_readings(conn, world.a)] == [33333]
+    finally:
+        _away()
+    with db.tx() as conn:
+        assert [r["km"] for r in summary.odometer_readings(conn, world.a)] == [33333, 22222, 11111]
+
+
+def test_the_card_of_a_car_says_nothing_about_jobs_that_are_hidden(world):
+    from carassistant import db
+
+    with db.tx() as conn:
+        conn.execute("INSERT INTO tasks(vehicle_id, title) VALUES(?, 'Coolant')", (world.a,))
+    give(world.a, "view")
+    give(world.b, "view")
+    line = "Maintenance"
+    seen = get(world, "/vehicles").text.count(f"</svg>{line}</dt>")
+    give(world.a, "view", service="hidden")
+    assert seen == 1 and get(world, "/vehicles").text.count(f"</svg>{line}</dt>") == 0

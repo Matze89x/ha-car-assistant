@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 
-from . import modules, trips
+from . import modules, rights, trips
 
 SOON_DAYS = 30
 CONTRACT_SOON_DAYS = 61  # the end of a contract (an appointment of the kind ``contract``) is coming two months ahead: the time to look for a new one or to give notice
@@ -149,7 +149,10 @@ def odometer_readings(conn: sqlite3.Connection, vehicle_id: int, limit: int = 80
     trips. A reading that does not fit the order of the others (a typo, a click on the wrong number) carries ``odd``: ``lower`` or ``higher``
     than the readings around it."""
     rows: list[dict] = []
+    hidden = rights.hidden_modules(conn, vehicle_id)  # (the names of the sources are those of the functions; nothing away from a request)
     for kind, sql in ODOMETER_SOURCES:
+        if kind in hidden:
+            continue
         # only the newest ``limit`` of each source can be among the newest ``limit`` of all: a car that reports its counter every few minutes has
         # thousands of readings, and this runs for every page that shows the counter
         for r in conn.execute(f"{sql} ORDER BY date DESC, km DESC LIMIT {int(limit)}", (vehicle_id,)):

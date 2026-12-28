@@ -87,7 +87,7 @@ def drop(conn: sqlite3.Connection, vid: int, doc: sqlite3.Row) -> None:
     """Remove the file of a paper (and its entry in the explorer). ``filestore.delete`` takes the row of the paper with its file; a caller deletes it again (harmless)."""
     file_id = doc["file_id"] if "file_id" in doc.keys() else None  # noqa: SIM118
     if file_id:
-        filestore.remove_files(vid, filestore.delete(conn, vid, [f"f{file_id}"]))
+        filestore.remove_files(vid, filestore.delete(conn, vid, [f"f{file_id}"], own=True))
     else:
         legacy_path(vid, doc).unlink(missing_ok=True)
 
