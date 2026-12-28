@@ -58,7 +58,7 @@ def report(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None)
     if vehicle is None or not energy.has(vehicle, "diesel"):
         return None
     today = today or date.today()
-    since = (today - timedelta(days=WINDOW_DAYS)).isoformat()
+    since = (today - timedelta(days=WINDOW_DAYS - 1)).isoformat()  # (30 days with today, as the analysis counts)
     rows = conn.execute(
         "SELECT date, start_time, end_time, end_date, start_km, end_km, distance_km FROM trips WHERE vehicle_id = ? AND date >= ? AND date <= ? "
         "ORDER BY date DESC, COALESCE(start_time, '') DESC, id DESC",

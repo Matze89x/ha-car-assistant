@@ -2,8 +2,8 @@
 
 Usage: python tools/make_demo_vehicles.py <output folder>      (writes demo-diesel.zip, demo-electric.zip and demo-hybrid.zip)
 
-The app brings all three (stdsource/vehicles); the public sources repository has the first two. ``demo-hybrid.zip`` joins them there when the owner says so (a push
-to the public repository is his decision) - until then "Just have a look" loads the hybrid from the copy in the app (``sources.bundled_vehicle``). After a new file:
+The app brings all three (stdsource/vehicles); the public sources repository offers them too, and a push there is the owner's decision - until a new file is there,
+"Just have a look" takes the newer copy of the app (``demo_web``). After a new file:
 copy it into stdsource/vehicles/, list it in that folder's index.json and write the new VERSION of the standard source (the checksum ``tools/sync_stdsource.py``
 makes of every file - but run its checksum only, that tool would replace the copy with the public repository's).
 
@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ):
         with db.tx() as conn:
             vid = demo.create(conn, electric=electric is True, phev=electric == "phev")
+            demo.dress(conn, vid, electric=electric is True, phev=electric == "phev")
             conn.execute("UPDATE vehicles SET name = ? WHERE id = ?", (name, vid))
             if not conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ?", (vid,)).fetchone():
                 summary.seed_default_tasks(conn, vid)
@@ -74,4 +75,5 @@ with tempfile.TemporaryDirectory() as tmp:
             )
             (out / file).write_bytes(vehiclebackup.export(conn, vid))
             conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
+            vehiclebackup.forget_settings(conn, vid)  # the next car gets the same number: it must not inherit this one's settings
         print("wrote", out / file)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from carassistant import addons, connectors, db, faultcodes, scans, simulator, sources, vehiclebackup
+from carassistant import addons, connectors, db, faultcodes, scans, simulator, sources, tripnames, vehiclebackup, web
 from conftest import demo_car
 
 SCENARIO = {
@@ -159,6 +159,33 @@ def _live(vid, key):
     return float(row["value"]) if row else None
 
 
+def test_an_electric_car_has_no_engine_and_its_battery_never_runs_empty(client):
+    """The demo tells no wrong story: no coolant or oil temperature for an electric car, the amount left follows the level, and drive after drive the battery
+    is charged again instead of ending at 1 %."""
+    vid = demo_car(client, electric=True)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Demo connector", vid)
+    h = {"Authorization": f"Bearer {token}"}
+    scn = simulator.clean_scenario({**SCENARIO, "scan": SCAN})
+    said = _play(client, vid, h, scn, random.Random(2), 150)
+    assert not {"coolant_temp_c", "oil_temp_c", "gear", "engine_rpm", "boost_bar"} & {k for _, d in said for k in d}
+    levels = [d["battery_pct"] for _, d in said if "battery_pct" in d]
+    assert min(levels) >= simulator.EV_FLOOR_PCT and max(levels) == SCENARIO["electric"]["charge_limit_pct"]
+    assert all(abs(d["fuel_amount"] - d["fuel_level_pct"] * 64 / 100) <= 0.1 for _, d in said if "fuel_level_pct" in d)
+
+
+def test_the_amount_in_the_tank_and_the_engine_values_follow_the_drive(client):
+    vid = demo_car(client)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Demo connector", vid)
+    h = {"Authorization": f"Bearer {token}"}
+    said = _play(client, vid, h, simulator.clean_scenario(SCENARIO), random.Random(2), 15)
+    drives = [d for p, d in said if p == "drive"]
+    assert all(d["gear"] >= 2 and d["engine_rpm"] >= 1500 and abs(d["fuel_amount"] - d["fuel_level_pct"] * 55 / 100) <= 0.1 for d in drives)
+    stop = next(d for p, d in said if p == "stop")
+    assert (stop["gear"], stop["engine_rpm"], stop["boost_bar"]) == (0, 0, 0)
+
+
 def test_the_player_knows_which_energies_a_car_has(client):
     """An electric car has one level; a car with an electric AND a fuel energy (a plug-in hybrid, a range extender) has two, each on its own."""
     vid = demo_car(client)
@@ -269,6 +296,45 @@ def test_just_have_a_look_loads_the_plug_in_hybrid_from_the_app_when_the_source_
         assert [p[0] for p in simulator.playing(conn)] == [vid] and simulator.energies(conn, vid)[1] is True
     page = client.get(f"/v/{vid}/fuel").text
     assert "kind=second" in page  # the fuel page of a car with two energies has its two tabs
+
+
+@pytest.mark.parametrize("source_is_older", [True, False])
+def test_just_have_a_look_takes_the_newer_of_the_two_demo_cars(client, standard_source, monkeypatch, source_is_older):
+    """The source on the internet is updated by hand and may be behind the app: the demo car that was made later is loaded."""
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")
+    with zipfile.ZipFile(io.BytesIO(standard_source["vehicles/demo-diesel.zip"])) as z:
+        doc = json.loads(z.read("vehicle.json"))
+    doc["created"] = "2000-01-01T00:00:00+00:00" if source_is_older else "2999-01-01T00:00:00+00:00"
+    doc["vehicle"]["plate"] = "SRC 1"
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("vehicle.json", json.dumps(doc))
+    standard_source["vehicles/demo-diesel.zip"] = out.getvalue()
+    client.post("/vehicles/demo/load", data={"kind": "combustion"})
+    with db.tx() as conn:
+        assert (conn.execute("SELECT plate FROM vehicles").fetchone()[0] == "SRC 1") != source_is_older
+
+
+def test_the_made_up_drivers_of_a_demo_car_leave_with_it(client, standard_source, monkeypatch):
+    """ "Just have a look" brings two made-up drivers; deleting the demo car takes them off the list again - unless somebody else goes by the name."""
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")
+    standard_source["vehicles/index.json"] = b'{"vehicles": []}'  # (both cars from the app's own copy: these have the drivers)
+    with db.tx() as conn:
+        tripnames.add(conn, "driver", "Robin")
+    for kind in ("combustion", "hybrid"):
+        client.post("/vehicles/demo/load", data={"kind": kind})
+    with db.tx() as conn:
+        assert set(tripnames.listed_drivers(conn)) >= {"Robin", "Alex", "Sam"}
+        first, second = (r["id"] for r in conn.execute("SELECT id FROM vehicles ORDER BY id"))
+    with db.tx() as conn:  # the car's backup says which names it brought, so a restored demo car takes them along when deleted
+        raw = vehiclebackup.export(conn, second)
+    assert vehiclebackup.load(raw)[0]["settings"]["demo.drivers"]
+    web.remove_vehicle(first)
+    with db.tx() as conn:
+        assert set(tripnames.listed_drivers(conn)) >= {"Alex", "Sam"}  # the other demo car still drives with them
+    web.remove_vehicle(second)
+    with db.tx() as conn:
+        assert set(tripnames.listed_drivers(conn)) == {"Robin"}
 
 
 def test_a_demo_car_that_neither_the_source_nor_the_app_has_is_not_loaded(client, standard_source):

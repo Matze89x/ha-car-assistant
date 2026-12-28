@@ -143,7 +143,7 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
     """The three backups that the app brings (stdsource/vehicles) are the demo cars with everything in them: papers, manual, photos, fixed costs, history."""
     from pathlib import Path
 
-    from carassistant import config, sources, vehiclebackup
+    from carassistant import config, fuelstats, soot, sources, summary, tripnames, vehiclebackup
 
     folder = Path(sources.__file__).parent / "stdsource" / "vehicles"
     for name, charges in (("demo-diesel.zip", False), ("demo-electric.zip", True), ("demo-hybrid.zip", True)):
@@ -153,13 +153,46 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
             def count(table: str, car: int = vid) -> int:
                 return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (car,)).fetchone()[0]
 
-            assert count("file_items") >= 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
+            assert (
+                count("file_items") >= 8
+                and count("fixed_costs") == 7 + (name == "demo-electric.zip")
+                and count("vehicle_media") == 3
+                and count("trips") >= 30
+            )
             assert count("vehicle_events") > 50 and count("trip_summaries") >= 12  # (the lines of a plugin log are not part of a backup)
             assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == charges
             linked = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND fuel_id IS NOT NULL", (vid,)).fetchone()[0]
             assert linked == count("charge_sessions")  # every charge of the car is the entry it was booked as (the restore keeps the link)
             energies = tuple(conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vid,)).fetchone())
             assert (energies == ("petrol", "electric")) == (name == "demo-hybrid.zip")  # the plug-in hybrid: petrol AND electricity
+            # who drove, own place names, what comes again, a contract to think of - and nothing that looks like a mistake
+            drivers = {r[0] for r in conn.execute("SELECT driver FROM trips WHERE vehicle_id = ?", (vid,))}
+            assert drivers == {"Alex", "Sam"} and tripnames.usual(conn, vid, "driver") == "Alex", name
+            assert count("place_aliases") == 3 and not [r for r in summary.odometer_readings(conn, vid) if r["odd"]], name
+            assert (
+                conn.execute("SELECT COUNT(*) FROM appointments WHERE vehicle_id = ? AND repeat_unit IS NOT NULL", (vid,)).fetchone()[0]
+                >= 4
+            )
+            assert (
+                conn.execute("SELECT COUNT(*) FROM appointments WHERE vehicle_id = ? AND fixed_id IS NOT NULL", (vid,)).fetchone()[0] >= 1
+            )
+            if name == "demo-electric.zip":  # the charges follow the kilometres driven (they once said a third of what the car needs)
+                assert 14 <= fuelstats.overall(conn, vid)["avg_per_100"] <= 20, fuelstats.overall(conn, vid)
+                assert all(10 <= i.per_100 <= 26 for i in fuelstats.intervals(conn, vid)[-10:])
+            assert len(soot.regens(conn, vid)) == (5 if name == "demo-diesel.zip" else 0), name  # (no settings of the car built before)
+            live = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM live WHERE vehicle_id = ?", (vid,))}
+            if charges:  # what the wallbox says of the last charge is what the list of charges says
+                last = conn.execute(
+                    "SELECT energy_kwh FROM charge_sessions WHERE vehicle_id = ? ORDER BY started DESC LIMIT 1", (vid,)
+                ).fetchone()[0]
+                assert float(live["charge_session_kwh"]) == last, name
+            titles = " ".join(
+                r[0]
+                for r in conn.execute(
+                    "SELECT title FROM service WHERE vehicle_id = ? UNION ALL SELECT name FROM parts WHERE vehicle_id = ?", (vid, vid)
+                )
+            )
+            assert ("Oil" in titles) == (name != "demo-electric.zip"), name  # an electric car has no engine oil
             docs = conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (vid,)).fetchall()
             media_files = [r["file"] for r in conn.execute("SELECT file FROM vehicle_media WHERE vehicle_id = ?", (vid,))]
         from carassistant import docfiles

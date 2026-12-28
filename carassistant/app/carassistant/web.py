@@ -2074,9 +2074,12 @@ def remove_vehicle(vid: int) -> None:
         notify.forget_car(conn, vid)  # what was already told about it: the next car of this number is told anew
         # nobody starts with the next car of this number
         conn.execute("DELETE FROM user_prefs WHERE key = 'start_car' AND value = ?", (str(vid),))
+        demo_drivers = tripnames.brought(conn, vid)  # (read before the settings of the car go)
         vehiclebackup.forget_settings(
             conn, vid
         )  # its switches, order and dashboard (and the mark of a car in its first step): the next car may get the same number
+        for name in demo_drivers:  # the made-up drivers of a demo car leave the list with it, unless somebody else uses the name
+            tripnames.account_gone(conn, name)
         oauth.prune(conn)  # the logins of its installs went with them; an account nobody uses any more goes now
     import shutil
 

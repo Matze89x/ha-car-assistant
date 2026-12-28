@@ -38,6 +38,7 @@ REFERENCE_KWH = (
     64.0  # the scenario's electric rates are made for a car of about this battery; a smaller battery fills and empties faster in percent
 )
 FLOOR_PCT = 5.0  # a car with two energies drives on the battery down to here, then its engine takes over
+EV_FLOOR_PCT = 12.0  # an electric car never drives below this (a demo that ran down to 1 % told a wrong story)
 KWH_PER_100KM = 20.0  # ... what it needs on the battery (mixed driving)
 PLUG_KW = 3.7  # ... and the plug it charges at (the charger on board of a plug-in hybrid)
 SCAN_UNITS = 12  # control units of a scan scenario
@@ -150,6 +151,12 @@ def energies(conn: sqlite3.Connection, vid: int) -> tuple[bool, bool, float]:
     return first == "electric" and not both, both, float((car["battery_kwh"] if car else 0) or 14)
 
 
+def _size(conn: sqlite3.Connection, vid: int, electric: bool) -> float:
+    """What the car holds when full: the litres of its tank, the kWh of an electric car's battery; 0 when the car does not say."""
+    car = conn.execute("SELECT tank_l, battery_kwh FROM vehicles WHERE id = ?", (vid,)).fetchone()
+    return float((car["battery_kwh"] if electric else car["tank_l"]) or 0) if car else 0.0
+
+
 def _live(conn: sqlite3.Connection, vid: int, key: str) -> str | None:
     row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vid, key)).fetchone()
     return row["value"] if row else None
@@ -178,7 +185,9 @@ def _scan_body(scan: dict, st: dict, electric: bool, data: dict, rnd: random.Ran
         )
     if not units:
         return None
-    values = {"battery_12v_v": 13.9, "coolant_temp_c": data["coolant_temp_c"], "speed_kmh": data["speed_kmh"]}
+    values = {"battery_12v_v": 13.9, "speed_kmh": data["speed_kmh"]}
+    if "coolant_temp_c" in data:  # (an electric car reports none)
+        values["coolant_temp_c"] = data["coolant_temp_c"]
     if not electric:
         values["rpm"] = round(rnd.uniform(1700, 2100), -1)
     return {"odometer_km": data["odometer_km"], "units": units, "values": values}
@@ -210,6 +219,8 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         st["charging"] = True  # plugged, charging, power, minutes left, unplugged
         limit = 100.0 if duo else scn["electric"]["charge_limit_pct"]
         step_pct = min(30.0, scn["electric"]["charge_step_pct"] * (REFERENCE_KWH / kwh if duo else 1))
+        if ev:  # an electric car is full up to its limit when it leaves again: else drive after drive would empty it
+            step_pct = max(step_pct, (limit - battery) / max(1, length - n))
         new = min(limit, battery + step_pct)
         done = n >= length - 1
         data.update(
@@ -268,7 +279,9 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
                 consumption["consumption_l_100km"] = round(rnd.uniform(5.2, 6.8), 1)
             data.update(battery_pct=charge, electric_range_km=round(ev_range), range_km=round(level * per_pct + ev_range))
         else:
-            level = max(1.0, level - moved * per_km)
+            level = max(
+                min(level, EV_FLOOR_PCT, scn["electric"]["charge_below_pct"] - 1) if ev else 1.0, level - moved * per_km
+            )  # (an electric car never runs down to nothing)
             data["range_km"] = level * per_pct
             if ev:
                 data["battery_pct"] = level
@@ -276,7 +289,10 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         data.update(speed_kmh=round(rnd.uniform(35, 115)), outside_temp_c=round(8 + rnd.uniform(-0.6, 0.6), 1))
         if not duo:
             consumption["consumption_l_100km"] = round(rnd.uniform(14.5, 19.5), 1) if ev else round(rnd.uniform(5.2, 6.8), 1)
-        data.update(coolant_temp_c=min(92, 55 + n * 6), oil_temp_c=min(98, 50 + n * 6), cabin_temp_c=min(21, 14 + n), **consumption)
+        data.update(cabin_temp_c=min(21, 14 + n), **consumption)
+        if not ev:  # an electric car has no engine: no coolant and no oil temperature, no gear and no revs
+            data.update(coolant_temp_c=min(92, 55 + n * 6), oil_temp_c=min(98, 50 + n * 6))
+            data.update(gear=min(6, 2 + n), engine_rpm=1500 + 100 * (n % 4) * 3, boost_bar=round(0.3 + 0.2 * (n % 3), 1))
         # the car arrives and its ignition is still on: this is when a diagnostic dongle reads the control units (the player sends the scan with the
         # report of this step and takes it from the memory of the car)
         if scn.get("scan") and n == length - 1 and (scan := _scan_body(scn["scan"], st, ev, data, rnd)):
@@ -293,6 +309,8 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         )
         data["lights"] = {"low_beam": False}
         st.pop("route", None)
+        if not ev:
+            data.update(gear=0, engine_rpm=0, boost_bar=0)
         if level < 15 and not ev:  # "refuelled": the car simply reports a full tank again
             data["fuel_level_pct"], data["range_km"] = 90, round(90 * per_pct + (ev_range if duo else 0))
     elif phase == "leave":
@@ -303,6 +321,10 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         data["warnings"] = {w["code"]: w["text"]}
     elif phase == "leave" and st.get("warn"):  # ... and it goes away again
         data["warnings"] = {st.pop("warn"): None}
+    if "fuel_level_pct" in data and (
+        size := _size(conn, vid, ev)
+    ):  # the amount left goes with the level, or it would stay what it once was
+        data["fuel_amount"] = round(data["fuel_level_pct"] * size / 100, 1)
     st["n"] += 1
     if st["n"] >= length:
         st["i"], st["n"] = (st["i"] + 1) % len(cycle), 0

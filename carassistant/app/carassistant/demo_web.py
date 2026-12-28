@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 
-from . import addons, db, events, sources, vehiclebackup
+from . import addons, db, events, sources, tripnames, vehiclebackup
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, render
 
@@ -37,6 +37,17 @@ async def vehicle_demo_load(request: Request):
     return await run_in_threadpool(_load_demo, request, kind)  # (in a thread: the source is read over the network and the car is restored)
 
 
+def _newer(offered: bytes, brought: bytes | None) -> bytes:
+    """The demo car this version of the app brings when it was made after the one the source offers (the source is updated by hand and may be behind)."""
+    if brought is None:
+        return offered
+    try:
+        made = [str(vehiclebackup.load(raw)[0].get("created") or "") for raw in (offered, brought)]
+    except vehiclebackup.VehicleBackupError:
+        return offered
+    return brought if made[1] > made[0] else offered
+
+
 def _load_demo(request: Request, kind: str):
     pkg = DEMOS[kind]
     with db.tx() as conn:
@@ -51,7 +62,8 @@ def _load_demo(request: Request, kind: str):
         with db.tx() as conn:
             # the car from the source; a demo car this version of the app brings that the source does not list (yet) comes from the app itself
             listed = sources.package(conn, sid, "vehicle", pkg) is not None
-            raw = sources.fetch_vehicle(conn, sid, pkg) if listed else sources.bundled_vehicle(pkg)
+            brought = sources.bundled_vehicle(pkg)
+            raw = _newer(sources.fetch_vehicle(conn, sid, pkg), brought) if listed else brought
         if raw is None:
             return go(request, "/vehicles/new", "err.demo_missing")
         # the car (an existing one with this identity is simply opened), then its plugin from the source, switched on
@@ -59,7 +71,12 @@ def _load_demo(request: Request, kind: str):
             data, zf = vehiclebackup.read(raw)
             zf.close()
             existing = vehiclebackup.find_existing(conn, data)
-            vid = existing["id"] if existing else vehiclebackup.restore(conn, raw, offered=True)
+            if existing:
+                vid = existing["id"]
+            else:
+                before = tripnames.listed_drivers(conn)
+                vid = vehiclebackup.restore(conn, raw, offered=True)
+                tripnames.note_brought(conn, vid, before)  # (its made-up drivers do not stay behind when it is deleted)
             waiting = [a for a in addons.list_for(conn, vid) if a["missing"] and a["need"]["state"] == "offer"]
         for a in waiting:
             with db.tx() as conn:

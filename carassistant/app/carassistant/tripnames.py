@@ -448,6 +448,32 @@ def remove(conn: sqlite3.Connection, kind: str, value: object) -> None:
             _moved(conn, row["name"], "")
 
 
+BROUGHT = "demo.drivers"  # per car: the names a demo car added to the list of drivers ("Just have a look"); they go when that car goes
+
+
+def listed_drivers(conn: sqlite3.Connection) -> list[str]:
+    return [r["name"] for r in _rows(conn, "driver")]
+
+
+def brought(conn: sqlite3.Connection, vehicle_id: int) -> list[str]:
+    try:
+        found = json.loads(db.get_setting(conn, f"{BROUGHT}.{vehicle_id}", "") or "[]")
+    except ValueError:
+        return []
+    return [n for n in found if isinstance(n, str)] if isinstance(found, list) else []
+
+
+def note_brought(conn: sqlite3.Connection, vehicle_id: int, before: list[str]) -> None:
+    """After a demo car was loaded: the names of its drives that were not on the list ``before`` - or that an earlier demo car brought - are remembered as its."""
+    known = {n.casefold() for n in before}
+    earlier: set[str] = set()
+    for row in conn.execute("SELECT key FROM settings WHERE key LIKE ?", (f"{BROUGHT}.%",)).fetchall():
+        earlier |= {n.casefold() for n in brought(conn, int(row["key"].rsplit(".", 1)[1]))}
+    its = [n for n in used(conn, "driver", vehicle_id) if n.casefold() not in known or n.casefold() in earlier]
+    if its:
+        db.set_setting(conn, f"{BROUGHT}.{vehicle_id}", json.dumps(its))
+
+
 def account_gone(conn: sqlite3.Connection, name: str) -> None:
     """An account was deleted or signs in under another name: its old name leaves the list of drivers, unless a trip carries it, a car has it as its usual
     driver or another account is called so (a backup holds no user names)."""

@@ -832,8 +832,8 @@ def demo_offered(conn: sqlite3.Connection) -> bool:
 def bundled_vehicle(pkg_id: str) -> bytes | None:
     """The backup of a DEMO car as it came with this version of the app (``stdsource/vehicles/<id>.zip``), or None.
 
-    "Just have a look" reads the standard source on the internet; a demo car this version of the app brings that the source does not list (yet) is loaded
-    from the app itself - the same file, no connection needed for it (the plugin that plays it still comes from the source)."""
+    "Just have a look" reads the standard source on the internet and takes this copy instead when the source does not list the car (yet) or when this copy was
+    made later than the one of the source (``demo_web``). No connection is needed for it (the plugin that plays it still comes from the source)."""
     if pkg_id not in DEMO_IDS:
         return None
     file = BUNDLE / "vehicles" / f"{pkg_id}.zip"

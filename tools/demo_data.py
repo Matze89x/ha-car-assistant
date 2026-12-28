@@ -15,13 +15,34 @@ import sqlite3
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from carassistant import scans, slugs, summary
+from carassistant import aliases, db, entities, filestore, scans, slugs, soot, summary, tripnames
 
 DEMO_NAME = "Demo Car"
 DEMO_CONNECTOR = "Demo connector"
 START_KM = 61_200
 KM_PER_DAY = 34.0
 DAYS = 730
+
+# a made-up street for every place
+STREETS = {
+    "Home": "Example Street 1", "Office": "Market Square 4", "Supermarket": "Mill Road 12", "Lake": "Shore Lane 3",
+    "Airport": "Terminal Way 2", "Garden centre": "Nursery Road 8", "Sports club": "Stadium Avenue 5",
+}  # fmt: skip
+# an electric car has no engine oil: what the history of the other cars calls it
+ELECTRIC_WORDS = {
+    "Oil & filter service": "Annual inspection",
+    "Oil 5W-30 and oil filter": "Brake fluid and software checked",
+    "Oil, filters, brake check": "Filters and brake check",
+    "Oil filter": "Pollen filter",
+    "OF-220": "PF-220",
+    "Invoice oil service (example)": "Invoice annual inspection (example)",
+    "Oil and filter service": "Annual inspection",
+}
+
+
+def _say(text: str, electric: bool) -> str:
+    return ELECTRIC_WORDS.get(text, text) if electric else text
+
 
 # (place, lat, lon) - generic, spread around one neutral region
 PLACES = (
@@ -34,6 +55,8 @@ PLACES = (
     ("Sports club", 52.4870, 13.3540),
 )
 CHARGERS = ("Home wallbox", "City charger", "Motorway fast charger", "Supermarket charger")
+DRIVERS = ("Alex", "Sam")  # who drives the demo cars (made up); the first one is the usual driver
+EV_KWH_PER_KM = 0.17  # what the electric demo car needs: the charges are made from the kilometres driven, so its consumption is believable
 STATIONS = ("Example Fuel", "City Station", "Motorway Services", "Corner Pump")
 EV_SKIP = ("Engine oil & filter", "Spark plugs", "Gearbox oil", "Timing belt")  # service items an electric car does not have
 
@@ -246,14 +269,17 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
                 )
                 day += timedelta(days=max(1, round(every * rnd.uniform(0.85, 1.15))))
     day = _d(DAYS - 3)
-    while day < today - timedelta(days=2) and not phev:
-        litres = round(rnd.uniform(24, 46), 1) if electric else round(rnd.uniform(38, 50), 1)
+    every_km = 250 if electric else 800  # a full tank about every 800 km, a charge about every 250 km
+    before = _km_at(day) - every_km
+    while day < today - timedelta(days=2 if electric else 25) and not phev:  # (the diesel stands at 12 %: its last full tank is weeks back)
+        litres = round((_km_at(day) - before) * EV_KWH_PER_KM * rnd.uniform(0.92, 1.08) if electric else rnd.uniform(38, 50), 1)
         price = round(rnd.uniform(0.28, 0.55), 3) if electric else round(rnd.uniform(1.52, 1.78), 3)
         conn.execute(
             "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station) VALUES(?,?,?,?,?,?,?,?)",
             (vid, day.isoformat(), _km_at(day), litres, price, round(litres * price, 2), 1, rnd.choice(CHARGERS if electric else STATIONS)),
         )
-        day += timedelta(days=round(800 / KM_PER_DAY * rnd.uniform(0.85, 1.15)))
+        before = _km_at(day)
+        day += timedelta(days=round(every_km / KM_PER_DAY * rnd.uniform(0.85, 1.15)))
 
     # service history
     for days_ago, title, shop, cost, notes in (
@@ -272,7 +298,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         d = _d(days_ago)
         conn.execute(
             "INSERT INTO service(vehicle_id, date, odometer_km, title, workshop, cost, notes) VALUES(?,?,?,?,?,?,?)",
-            (vid, d.isoformat(), _km_at(d), title, shop, cost or None, notes),
+            (vid, d.isoformat(), _km_at(d), _say(title, electric), shop, cost or None, _say(notes, electric)),
         )
 
     # appointments: one overdue, one soon, one later, one done
@@ -280,10 +306,10 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         ("other", "Tyre swap", today - timedelta(days=5), 0, 0),
         ("inspection", "Roadworthiness test", today + timedelta(days=19), 1, 0),
         ("service", "Annual service", today + timedelta(days=75), 0, 0),
-        ("insurance", "Insurance renewal", today + timedelta(days=130), 0, 0),
+        ("insurance", "Insurance renewal", today + timedelta(days=245), 0, 0),
         ("other", "Car wash and interior cleaning", today + timedelta(days=8), 0, 0),
         ("service", "Winter tyre swap", today + timedelta(days=190), 1, 0),
-        ("insurance", "Insurance renewal (last year)", today - timedelta(days=235), 0, 1),
+        ("insurance", "Insurance renewal (last year)", today - timedelta(days=120), 0, 1),
         ("inspection", "Emissions test", today - timedelta(days=200), 1, 1),
     ):
         conn.execute(
@@ -346,7 +372,18 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         conn.execute(
             "INSERT INTO parts(vehicle_id, date, name, part_number, manufacturer, shop, quantity, cost, installed, installed_km) "
             "VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (vid, d.isoformat(), name, pn, maker, shop, qty, cost, installed, _km_at(d) if installed else None),
+            (
+                vid,
+                d.isoformat(),
+                _say(name, electric),
+                _say(pn, electric),
+                maker,
+                shop,
+                qty,
+                cost,
+                installed,
+                _km_at(d) if installed else None,
+            ),
         )
 
     # tyre sets
@@ -380,8 +417,11 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     day = today
     for n in range(40):
         a, b = rnd.sample(PLACES, 2)
-        start_km = _km_at(day) - 40
-        dist = round(rnd.uniform(6, 48), 1)
+        dist = round(
+            rnd.uniform(6, 30), 1
+        )  # (less than a day's kilometres: the counter of one drive never reaches back into the drive before)
+        end_km = _km_at(day)
+        start_km = end_km - round(dist)
         category = categories[n % len(categories)]
         trip_id = conn.execute(
             "INSERT INTO trips(vehicle_id, date, start_time, end_time, start_km, end_km, start_place, end_place, category, purpose, "
@@ -392,7 +432,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
                 "07:45",
                 "08:30",
                 start_km,
-                round(start_km + dist),
+                end_km,
                 a[0],
                 b[0],
                 category,
@@ -413,7 +453,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     # live values, as a connector would deliver them. The two demo cars are set up so that every kind of message has something to say
     # (low tank / battery, a tyre too soft, a door or the boot open, a car warning, a service coming up, a trip that just ended).
     _store(conn, vid, "fuel_level", "16" if electric else ("48" if phev else "12"))
-    _store(conn, vid, "range_km", "103" if electric else ("540" if phev else "85"))
+    _store(conn, vid, "range_km", "61" if electric else ("540" if phev else "85"))
     _store(conn, vid, "fuel_amount", "10.2" if electric else ("19.2" if phev else "6.6"))
     if electric:
         _store(conn, vid, "battery_pct", "16")
@@ -447,7 +487,9 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         _store(conn, vid, "adblue_level_pct", "38")
         _store(conn, vid, "adblue_range_km", "2400")
         _store(conn, vid, "additive_level_pct", "45")
-        _store(conn, vid, "dpf_soot_g", "15.8")  # the soot filter of the demo diesel (the figures of a real drive: a car that burnt its filter clean 170 km ago)
+        _store(
+            conn, vid, "dpf_soot_g", "15.8"
+        )  # the soot filter of the demo diesel (the figures of a real drive: a car that burnt its filter clean 170 km ago)
         _store(conn, vid, "dpf_regen_km_since", "169.7")
         _store(conn, vid, "dpf_regen_h_since", "3.6")
         _store(conn, vid, "dpf_regen_aborted", "0")
@@ -474,7 +516,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         _store(conn, vid, "oil_warning", "no")
     _store(conn, vid, "position", "52.512000,13.389000")
     _store(conn, vid, "place", "Example town")
-    _store(conn, vid, "street", "Example street 1")
+    _store(conn, vid, "street", STREETS["Home"])
     _store(conn, vid, "heading_deg", "135")
     _store(conn, vid, "speed_kmh", "0")
     _store(conn, vid, "speed_limit_kmh", "50")
@@ -486,8 +528,6 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _store(conn, vid, "brake_pad_warning", "no")
     _store(conn, vid, "coolant_low", "no")
     _store(conn, vid, "brake_fluid_low", "no")
-    if electric:
-        _store(conn, vid, "consumption_kwh", "16.8")
     _store(conn, vid, "consumption", "16.8" if electric else ("2.6" if phev else "5.4"))
     _store(conn, vid, "parking_brake", "yes")
     _store(conn, vid, "alarm_state", "armed")
@@ -582,8 +622,39 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     if electric or phev:
         _wallbox_at_rest(conn, vid)
         _charging(conn, vid, rnd, phev=phev)
+        _last_charge(conn, vid)
     _icon(vid)
     return vid
+
+
+def dress(conn: sqlite3.Connection, vid: int, electric: bool = False, phev: bool = False) -> None:
+    """What the demo cars of "Just have a look" have on top (tools/make_demo_vehicles.py): drivers, streets, own place names, contracts, appointments that come
+    again, notes on fill-ups and - the diesel - the regenerations seen. Not part of ``create``, like ``wallbox_live``: the tests start from the plain car."""
+    _drivers(conn, vid)
+    _names_and_places(conn, vid)
+    _contracts(conn, vid, electric)
+    _repeating(conn, vid)
+    _fill_notes(conn, vid)
+    if not electric and not phev:
+        _regenerations(conn, vid)
+
+
+def _drivers(conn: sqlite3.Connection, vid: int) -> None:
+    """Who drove, a stop on the way with the streets of both ends on two drives, and one drive past midnight."""
+    drives = conn.execute("SELECT id, date, start_place, end_place FROM trips WHERE vehicle_id = ? ORDER BY id", (vid,)).fetchall()
+    for n, row in enumerate(drives):
+        conn.execute("UPDATE trips SET driver = ? WHERE id = ?", (DRIVERS[1] if n % 4 == 2 else DRIVERS[0], row["id"]))
+        if n in (2, 9):
+            stop = next(p[0] for p in PLACES if p[0] not in (row["start_place"], row["end_place"]))
+            conn.execute(
+                "UPDATE trips SET via = ?, start_street = ?, end_street = ? WHERE id = ?",
+                (stop, STREETS[row["start_place"]], STREETS[row["end_place"]], row["id"]),
+            )
+        if n == 12:
+            conn.execute(
+                "UPDATE trips SET start_time = '23:40', end_time = '00:25', end_date = ? WHERE id = ?",
+                ((date.fromisoformat(row["date"]) + timedelta(days=1)).isoformat(), row["id"]),
+            )
 
 
 def _icon(vid: int) -> None:
@@ -647,9 +718,9 @@ def _more_history(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
         )
     today = summary.today()
     for kind, title, due, month_only, done in (
-        ("insurance", "Roadside assistance renewal", today + timedelta(days=52), 0, 0),
+        ("insurance", "Roadside assistance renewal", today + timedelta(days=305), 0, 0),
         ("other", "Wheel alignment check", today + timedelta(days=100), 0, 0),
-        ("tax", "Vehicle tax", today + timedelta(days=160), 0, 0),
+        ("tax", "Vehicle tax", today + timedelta(days=330), 0, 0),
         ("other", "Software update (garage)", today - timedelta(days=40), 0, 1),
     ):
         conn.execute(
@@ -704,16 +775,14 @@ def _documents(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
         ("Warranty card (example)", ["Warranty card - example", "Two years from the first registration"]),
     ]  # fmt: skip
     for title, lines in papers:
-        tmp, size, digest = filestore.receive(vid, io.BytesIO(_pdf(lines)))
-        filestore.place(conn, vid, docfiles.folder_id(conn, vid), title + ".pdf", tmp, size, digest)
+        tmp, size, digest = filestore.receive(vid, io.BytesIO(_pdf([_say(line, electric) for line in lines])))
+        filestore.place(conn, vid, docfiles.folder_id(conn, vid), _say(title, electric) + ".pdf", tmp, size, digest)
     _files(conn, vid)
 
 
 def _files(conn: sqlite3.Connection, vid: int) -> None:
     """A few made-up files in folders of their own next to the papers (the page Files): a diagnostics folder with a text report and a log, a photo folder, a note."""
     import io
-
-    from carassistant import filestore
 
     def put(folder: int | None, name: str, text: str) -> None:
         tmp, size, digest = filestore.receive(vid, io.BytesIO(text.encode("utf-8")))
@@ -722,8 +791,28 @@ def _files(conn: sqlite3.Connection, vid: int) -> None:
     scans = filestore.ensure_path(conn, vid, None, ["Diagnostics", "Scans"])
     put(scans, "scan-report.txt", "Example scan report\nControl unit 01: no fault found\nControl unit 08: no fault found\n")
     put(scans, "drive-log-example.csv", "Time,Speed,Boost\n0.0,0,1.0\n0.5,32,1.3\n1.0,58,1.5\n")
-    filestore.ensure_path(conn, vid, None, ["Photos", "Trips"])
     put(None, "notes.txt", "Example notes about the car.\n")
+    _trip_photo(conn, vid, filestore.ensure_path(conn, vid, None, ["Photos", "Trips"]))
+
+
+def _trip_photo(conn: sqlite3.Connection, vid: int, folder: int) -> None:
+    """A made-up picture of an outing (sky, hills, a road) in the folder of the trip photos."""
+    import io
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (640, 400), (120, 170, 220))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((480, 50, 550, 120), fill=(250, 220, 120))
+    draw.polygon(((0, 260), (170, 150), (340, 270)), fill=(70, 120, 90))
+    draw.polygon(((200, 280), (430, 140), (640, 280)), fill=(55, 100, 75))
+    draw.rectangle((0, 260, 640, 400), fill=(80, 140, 80))
+    draw.polygon(((250, 400), (310, 260), (340, 260), (430, 400)), fill=(70, 72, 80))
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=80)
+    out.seek(0)
+    tmp, size, digest = filestore.receive(vid, out)
+    filestore.place(conn, vid, folder, "lake-outing.jpg", tmp, size, digest)
 
 
 def _fixed_costs(conn: sqlite3.Connection, vid: int) -> None:
@@ -731,7 +820,7 @@ def _fixed_costs(conn: sqlite3.Connection, vid: int) -> None:
     for title, kind, cost, every, start, end, notes in (
         ("Vehicle tax", "tax", 168.0, "year", _d(400), None, "Paid by direct debit"),
         ("Insurance", "insurance", 612.0, "year", _d(120), None, "Comprehensive cover"),
-        ("Previous insurance", "insurance", 548.0, "year", _d(900), _d(250), "Until the change of provider"),
+        ("Previous insurance", "insurance", 548.0, "year", _d(900), _d(121), "Until the change of provider"),
         ("Residents' parking permit", "parking", 30.7, "year", _d(200), None, ""),
         ("Garage space", "parking", 85.0, "month", _d(540), None, "Rent, paid monthly"),
         ("Roadside assistance club", "club", 59.0, "year", _d(60), None, "Membership"),
@@ -858,7 +947,7 @@ def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, r
                 (vid, datetime.combine(day, at, tzinfo=UTC).isoformat(timespec="seconds"), kind, text, None, place[1], place[2]),
             )
     if electric:
-        for n in range(0, 14, 3):
+        for n in range(7, 22, 5):  # (the charges of the last weeks)
             started = datetime.combine(summary.today() - timedelta(days=n), time(19, 0), tzinfo=UTC)
             conn.execute(
                 "INSERT INTO vehicle_events(vehicle_id, ts, type, text, value, lat, lon) VALUES(?,?,?,?,?,?,?)",
@@ -892,10 +981,38 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
     now = datetime.now(UTC)
     drive = "Drive" if electric else "Engine"
     facts = {  # what the demo plugin read from each control unit (made up)
-        "01": {"model": "EX-DRV 400" if electric else "EX-ECM 4200", "part_number": "EX 906 018 A", "software": "SW 0042", "hardware": "HW 03", "odx": "EX_ECU_0042", "protocol": "CAN 500 kbit/s"},
-        "03": {"model": "EX-ABS 21", "part_number": "EX 614 517 C", "software": "SW 0310", "hardware": "HW 01", "odx": "EX_ABS_0310", "protocol": "CAN 500 kbit/s"},
-        "08": {"model": "EX-CLM 7", "part_number": "EX 907 044 B", "software": "SW 1105", "hardware": "HW 02", "odx": "EX_CLM_1105", "protocol": "CAN 500 kbit/s"},
-        "17": {"model": "EX-CLU 9", "part_number": "EX 920 880 D", "software": "SW 0714", "hardware": "HW 05", "odx": "EX_CLU_0714", "protocol": "CAN 500 kbit/s"},
+        "01": {
+            "model": "EX-DRV 400" if electric else "EX-ECM 4200",
+            "part_number": "EX 906 018 A",
+            "software": "SW 0042",
+            "hardware": "HW 03",
+            "odx": "EX_ECU_0042",
+            "protocol": "CAN 500 kbit/s",
+        },
+        "03": {
+            "model": "EX-ABS 21",
+            "part_number": "EX 614 517 C",
+            "software": "SW 0310",
+            "hardware": "HW 01",
+            "odx": "EX_ABS_0310",
+            "protocol": "CAN 500 kbit/s",
+        },
+        "08": {
+            "model": "EX-CLM 7",
+            "part_number": "EX 907 044 B",
+            "software": "SW 1105",
+            "hardware": "HW 02",
+            "odx": "EX_CLM_1105",
+            "protocol": "CAN 500 kbit/s",
+        },
+        "17": {
+            "model": "EX-CLU 9",
+            "part_number": "EX 920 880 D",
+            "software": "SW 0714",
+            "hardware": "HW 05",
+            "odx": "EX_CLU_0714",
+            "protocol": "CAN 500 kbit/s",
+        },
     }
     for days, units in (
         (
@@ -910,7 +1027,9 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
                             "code": "P0AFA" if electric else "P0171",
                             "text": "Voltage 11.9 V" if electric else "Fuel trim +22 %",
                             "status": "stored",
-                            "freeze": {"voltage_v": 11.9, "speed_kmh": 0} if electric else {"rpm": 2050, "coolant_temp_c": 86, "load_pct": 41},
+                            "freeze": {"voltage_v": 11.9, "speed_kmh": 0}
+                            if electric
+                            else {"rpm": 2050, "coolant_temp_c": 86, "load_pct": 41},
                         },
                     ],
                 },
@@ -931,10 +1050,15 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
                             "text": "" if electric else "Fuel trim +25 %",
                             "status": "pending",
                             "count": 2,
-                            "freeze": {"voltage_v": 12.1, "speed_kmh": 0} if electric else {"rpm": 2210, "coolant_temp_c": 91, "load_pct": 38, "speed_kmh": 82},
+                            "freeze": {"voltage_v": 12.1, "speed_kmh": 0}
+                            if electric
+                            else {"rpm": 2210, "coolant_temp_c": 91, "load_pct": 38, "speed_kmh": 82},
                         },
                         {"code": "P0AA6" if electric else "P0300", "status": "sporadic", "count": 5},
-                        {"code": "P1A2B-00", "status": "stored"},  # a code of a manufacturer (made up): the app shows its code and area, nothing guessed
+                        {
+                            "code": "P1A2B-00",
+                            "status": "stored",
+                        },  # a code of a manufacturer (made up): the app shows its code and area, nothing guessed
                     ],
                 },
                 {"id": "03", "name": "Brakes", "codes": []},
@@ -968,12 +1092,22 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
     # for the time of the sessions they replace what the log had made up before
     window = (summary.today() - timedelta(days=102)).isoformat()
     conn.execute("DELETE FROM fuel WHERE vehicle_id = ? AND date >= ?" + (" AND fuel_kind = 'second'" if phev else ""), (vid, window))
-    for n in range(30 if phev else 18):
-        day = summary.today() - timedelta(days=100 - n * (3 if phev else 5) - rnd.choice((0, 1, 2)))
-        fast = n % 5 == 4 and not phev
+    last = conn.execute("SELECT MAX(odometer_km) AS km FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()["km"]
+    level, before = (
+        100,
+        last,
+    )  # the electric car: what is left in the battery and the counter at the last charge (the one before these sessions filled it)
+    for n in range(30 if phev else 20):
+        jitter = rnd.choice((0, 1, 2))
+        day = summary.today() - timedelta(days=100 - n * 3 - jitter if phev else 7 + (19 - n) * 5 - (jitter if n < 19 else 0))
+        fast = n % 5 == 4 and n < 19 and not phev
         public = n % 3 == 2 and not fast
-        start_pct = rnd.randint(0, 25) if phev else rnd.randint(8, 35)
-        end_pct = rnd.randint(72, 90) if fast else (100 if phev else rnd.randint(78, 100))
+        if phev:
+            start_pct, end_pct = rnd.randint(0, 25), 100
+        else:  # from where the drives since the last charge left it, up to 80 % - every other time up to 100 %
+            start_pct = max(5, round(level - (_km_at(day) - before) * EV_KWH_PER_KM / battery_kwh * 100))
+            end_pct = 80 if fast or n % 2 else 100
+            level, before = end_pct, _km_at(day)
         energy = round((end_pct - start_pct) / 100 * battery_kwh * 0.95, 1)
         max_kw = rnd.choice((62.0, 75.0, 92.0)) if fast else ((3.7 if not public else 7.4) if phev else (11.0 if public else 7.4))
         minutes = round(energy / (max_kw * (0.6 if fast else 0.95)) * 60)
@@ -997,7 +1131,7 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
         away = fast or public
         price = round(rnd.uniform(0.29, 0.55) if away else rnd.uniform(0.27, 0.34), 3)
         booked = (vid, day.isoformat(), _km_at(day), energy, price, round(energy * price, 2), 1 if end_pct >= 95 else 0)
-        station = rnd.choice([c for c in CHARGERS if c != "Home wallbox"]) if away else "Home wallbox"
+        station = "Motorway fast charger" if fast else (rnd.choice(("City charger", "Supermarket charger")) if away else "Home wallbox")
         if phev:  # the electricity of a plug-in hybrid is its second energy
             entry = conn.execute(
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station, fuel_kind) VALUES(?,?,?,?,?,?,?,?,'second')",
@@ -1019,6 +1153,80 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
                     round(max_kw * share, 1),
                 ),
             )
+
+
+def _names_and_places(conn: sqlite3.Connection, vid: int) -> None:
+    """The two made-up drivers on the list, the usual driver and category of this car, and own names for three places."""
+    for name in DRIVERS:
+        tripnames.add(conn, "driver", name)
+    tripnames.set_usual(conn, vid, "driver", DRIVERS[0])
+    tripnames.set_usual(conn, vid, "category", "commute")
+    for name, place in (("Grandma's", PLACES[3]), ("Holiday parking", PLACES[4]), ("Football training", PLACES[6])):
+        aliases.save(conn, vid, place[1], place[2], name, aliases.DEFAULT_RADIUS)
+
+
+def _contracts(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
+    """The details of the insurance, with the last day to give notice as an appointment; the electric car is leased."""
+    today = summary.today()
+    conn.execute(
+        "UPDATE fixed_costs SET provider = ?, contract_no = ?, cover = 'full', deductible_partial = 150, deductible_full = 300, sf_class = 'SF 12', "
+        "annual_km = 12000, contract_end = ?, notice_months = 1, tariff = 'Comfort', parking = 'Garage', usage = 'Private and commuting', "
+        "workshop_tie = 1, remind = 1 WHERE vehicle_id = ? AND title = 'Insurance'",
+        ("Example Insurance", "EX-2041-7788", (today + timedelta(days=245)).isoformat(), vid),
+    )
+    if electric:
+        conn.execute(
+            "INSERT INTO fixed_costs(vehicle_id, title, cost_kind, cost, every, start_date, lessor, lease_no, lease_end, lease_km, excess_km_price, "
+            "down_payment, remind) VALUES(?, 'Leasing', 'leasing', 329.0, 'month', ?, 'Example Leasing', 'L-55120', ?, 15000, 0.12, 1500.0, 1)",
+            (vid, _d(420).isoformat(), (today + timedelta(days=675)).isoformat()),
+        )
+    for row in conn.execute("SELECT id FROM fixed_costs WHERE vehicle_id = ? AND remind = 1", (vid,)).fetchall():
+        entities.sync_end_appointment(conn, vid, row["id"])
+
+
+def _repeating(conn: sqlite3.Connection, vid: int) -> None:
+    """A few appointments that come again, and notes on them."""
+    for title, unit, every, notes in (
+        ("Annual service", "year", 1, "Ask for the brake fluid at the same visit"),
+        ("Car wash and interior cleaning", "week", 6, ""),
+        ("Vehicle tax", "year", 1, "Paid by direct debit"),
+        ("Roadworthiness test", "year", 2, "Bring the registration certificate"),
+    ):
+        conn.execute(
+            "UPDATE appointments SET repeat_unit = ?, repeat_every = ?, notes = ?, series_id = id WHERE vehicle_id = ? AND title = ? AND done = 0",
+            (unit, every, notes or None, vid, title),
+        )
+
+
+def _fill_notes(conn: sqlite3.Connection, vid: int) -> None:
+    """A note on one fill-up (or charge) and one paid abroad, in another currency."""
+    rows = conn.execute("SELECT id, price_total FROM fuel WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 12", (vid,)).fetchall()
+    conn.execute("UPDATE fuel SET notes = 'Holiday trip' WHERE id = ?", (rows[4]["id"],))
+    conn.execute(
+        "UPDATE fuel SET notes = 'Paid abroad', paid_total = ?, paid_cur = 'CHF' WHERE id = ?",
+        (round(rows[5]["price_total"] * 0.94, 2), rows[5]["id"]),
+    )
+
+
+def _regenerations(conn: sqlite3.Connection, vid: int) -> None:
+    """The regenerations of the diesel's soot filter the app has seen: from these it estimates the next one. The last one was 170 km ago (the live value)."""
+    ago, seen = 169.7, []
+    for km, hours in ((455, 14.1), (398, 12.7), (430, 13.0), (372, 11.9), (441, 13.6)):  # newest first
+        at = datetime.now(UTC) - timedelta(days=ago / KM_PER_DAY)
+        seen.append({"at": at.isoformat(timespec="seconds"), "km": km, "h": hours})
+        ago += km
+    db.set_setting(conn, f"{soot.REGENS}.{vid}", json.dumps(seen[::-1], separators=(",", ":")))
+
+
+def _last_charge(conn: sqlite3.Connection, vid: int) -> None:
+    """What the wallbox says of the last charge is what the list of charges says of it."""
+    row = conn.execute(
+        "SELECT started, ended, energy_kwh FROM charge_sessions WHERE vehicle_id = ? AND ended IS NOT NULL ORDER BY started DESC LIMIT 1",
+        (vid,),
+    ).fetchone()
+    minutes = round((datetime.fromisoformat(row["ended"]) - datetime.fromisoformat(row["started"])).total_seconds() / 60)
+    for key, value in (("charge_session_kwh", row["energy_kwh"]), ("charge_session_minutes", minutes)):
+        conn.execute("UPDATE live SET value = ? WHERE vehicle_id = ? AND key = ?", (str(value), vid, key))
 
 
 # (area key, [(title, status, code, note)]): made-up equipment in every area and with every status - standard, special, retrofitted, not fitted
