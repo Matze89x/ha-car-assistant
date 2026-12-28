@@ -18,7 +18,19 @@ MARKS = {
     "documents": ("MARKfile",),
     "map": ("MARKplace",),
 }
-QUERIES = ("", "?add=1", "?edit=1", "?q=MARK", "?mode=form", "?tab=odometer", "?tab=diagnosis", "?tab=fuel", "?tab=service", "?invoice={paper}", "?d={folder}")
+QUERIES = (
+    "",
+    "?add=1",
+    "?edit=1",
+    "?q=MARK",
+    "?mode=form",
+    "?tab=odometer",
+    "?tab=diagnosis",
+    "?tab=fuel",
+    "?tab=service",
+    "?invoice={paper}",
+    "?d={folder}",
+)
 
 
 def _seed(vid):
@@ -38,7 +50,15 @@ def _seed(vid):
         put("tasks", title="MARKtask", interval_months=1, last_date="2020-01-01")
         put("tires", name="MARKtyre", season="summer", size="205/55 R16", mounted=1)
         put("appointments", kind="other", title="MARKappointment", due_date="2026-12-30")
-        put("fixed_costs", title="MARKfixed", cost_kind="insurance", cost=5, every="month", start_date="2026-01-01", contract_no="MARKcontract")
+        put(
+            "fixed_costs",
+            title="MARKfixed",
+            cost_kind="insurance",
+            cost=5,
+            every="month",
+            start_date="2026-01-01",
+            contract_no="MARKcontract",
+        )
         put(
             "trips",
             date="2026-12-05",
