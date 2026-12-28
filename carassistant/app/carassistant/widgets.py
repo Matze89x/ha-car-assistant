@@ -148,6 +148,8 @@ REGISTRY: tuple[Widget, ...] = (
 )
 BY_KEY = {w.key: w for w in REGISTRY}
 AREA_OF_TILE = {"messages": "security", "location": "map"}  # tiles without a ``module`` that still show what one function holds
+# tiles that are the car itself: who sees the car sees them (what they hold of a function is left out at the source: status.AREA_VALUES)
+TILES_OF_THE_CAR = ("odometer", "dpf", "battery", "powertrain", "quick", "attention", "car_data")
 
 
 def dynamic(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[Widget]:

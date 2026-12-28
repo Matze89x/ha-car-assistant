@@ -12,7 +12,7 @@ import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 
-from . import i18n, summary
+from . import i18n, rights, summary
 
 STATE_PAGE = "_state"
 
@@ -85,6 +85,8 @@ def running(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | N
 def status(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[dict]:
     """Where each reminder stands: ``{key, title, icon, due, mode, left, every, text_due}``; ``left`` is in kilometres or refuels (negative = past due)."""
     rules = running(conn, vehicle_id, installed)
+    if hidden := rights.hidden_packages(conn, vehicle_id):
+        rules = [r for r in rules if r["addon_id"] not in hidden]
     if not rules:
         return []
     odometer = summary.current_odometer(conn, vehicle_id)

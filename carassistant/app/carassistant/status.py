@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import config, db, energy, faultcodes, regional, units
+from . import config, db, energy, faultcodes, regional, rights, units
 
 Translator = Callable[..., str]
 Live = dict[str, tuple[str | None, datetime | None]]
@@ -33,11 +33,23 @@ def _parse(raw: str | None) -> datetime | None:
     return stamp if stamp.tzinfo else stamp.replace(tzinfo=UTC)
 
 
+# the values of the car that belong to a function: hidden from a person who may not see it (rights.py), on every page and in every list at once
+AREA_VALUES = {
+    "map": ("position", "place", "street"),
+    "security": ("doors", "windows", "locked", "alarm_state", "alarm_since", "warnings"),
+    "tires": ("tyres", "tyre_pressure_bar"),
+    "trips": ("driver",),
+    "service": ("service_due_days", "service_due_km", "oil_change_due_days", "oil_change_due_km"),
+}
+
+
 def rows(conn: sqlite3.Connection, vehicle_id: int) -> Live:
-    """The live values of a vehicle with the time each one arrived."""
+    """The live values of a vehicle with the time each one arrived - for the person who looks (all of them away from a request)."""
+    hidden = {key for module in rights.hidden_modules(conn, vehicle_id) for key in AREA_VALUES.get(module, ())}
     return {
         r["key"]: (r["value"], _parse(r["updated"]))
         for r in conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ?", (vehicle_id,))
+        if r["key"].partition(".")[0] not in hidden
     }
 
 

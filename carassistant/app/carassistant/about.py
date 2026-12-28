@@ -126,7 +126,10 @@ def _counts(conn: sqlite3.Connection) -> dict[int, int]:
 
 def _vehicle(conn: sqlite3.Connection, row: sqlite3.Row, counts: dict[int, int]) -> dict:
     items = []
+    hidden = rights.hidden_packages(conn, row["id"])
     for a in addons.list_for(conn, row["id"]):
+        if a["addon_id"] in hidden:
+            continue
         used = None
         if a["token_id"]:
             token = conn.execute("SELECT last_used FROM api_tokens WHERE id = ?", (a["token_id"],)).fetchone()

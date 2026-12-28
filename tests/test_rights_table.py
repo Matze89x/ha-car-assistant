@@ -253,3 +253,37 @@ def test_the_pages_of_a_plugin_service_ask_the_same(world, monkeypatch):
     with db.tx() as conn:  # rights per person off: as before
         db.set_setting(conn, rights.SWITCH, "0")
     assert ask() == 200 and ask("POST") == 200
+
+
+def test_the_values_of_a_hidden_function_reach_no_page(world):
+    from carassistant import db, rights, status
+
+    with db.tx() as conn:
+        for key, value in (("position", "50.0,8.0"), ("place", "Exampletown"), ("doors", '{"trunk": true}'), ("speed_kmh", "0")):
+            conn.execute(
+                "INSERT INTO live (vehicle_id, key, value, updated) VALUES (?, ?, ?, '2026-01-01T00:00:00+00:00')", (world.a, key, value)
+            )
+    uid = give(world.a, "view", map="hidden", security="hidden")
+    rights.use(rights.Who(uid=uid, on=True))
+    try:
+        with db.tx() as conn:
+            assert set(status.rows(conn, world.a)) == {"speed_kmh"}
+    finally:
+        rights.use(rights.NOBODY)
+    with db.tx() as conn:  # away from a request (entities, messages of the car): everything
+        rights.use(rights.Who(admin=True))
+        assert {"position", "place", "doors", "speed_kmh"} <= set(status.rows(conn, world.a))
+    assert "Exampletown" not in get(world, f"/v/{world.a}").text
+    assert "Exampletown" in world.get(f"/v/{world.a}", headers=world.boss).text
+
+
+def test_every_tile_and_function_says_which_area_it_belongs_to(env):
+    from carassistant import modules, rights, widgets
+
+    for tile in widgets.REGISTRY:
+        said = tile.module or widgets.AREA_OF_TILE.get(tile.key)
+        assert said or tile.key in widgets.TILES_OF_THE_CAR, f"a new tile: say in widgets.py which function {tile.key} belongs to"
+        assert not said or said in rights.MODULE_AREA, (tile.key, said)
+    for key in modules.BY_KEY:
+        assert key in rights.MODULE_AREA, f"a new function: say in rights.py which area {key} belongs to"
+    assert set(rights.MODULE_AREA.values()) == set(rights.AREAS)

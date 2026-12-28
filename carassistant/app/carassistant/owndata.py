@@ -7,7 +7,7 @@ import math
 import re
 import sqlite3
 
-from . import config, connectors, i18n, items, rowsio, transform, widgets
+from . import config, connectors, i18n, items, rights, rowsio, transform, widgets
 from .icons import ICONS
 from .status import Translator
 
@@ -23,6 +23,8 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
     channel and not listed here. Every signal no row speaks for follows as it is. A signal named like an official channel is that channel
     (``connectors.CHANNEL_NAMES``), and one with a part ``raw`` in its name is an answer as a device gave it: neither is listed. Without ``admin`` only
     what a package declares on its tiles or pages is: raw values are for those who may manage the plugins, as on the page *Raw data*."""
+    if hidden := rights.hidden_packages(conn, vehicle_id):
+        installed = [a for a in installed if a["addon_id"] not in hidden]
     stored = {
         r["name"]: r["value"]
         for r in conn.execute("SELECT name, value FROM vehicle_signals WHERE vehicle_id = ? ORDER BY name LIMIT 1000", (vehicle_id,))

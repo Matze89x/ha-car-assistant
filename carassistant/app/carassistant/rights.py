@@ -350,10 +350,10 @@ def limited_now() -> bool:
     return _limited() is not None
 
 
-def hidden_packages(conn: sqlite3.Connection, vid: int) -> set[str]:
-    """The installed packages of a car whose pages and tiles are not there for the person who looks."""
-    person = _limited()
-    if person is None:
+def hidden_packages(conn: sqlite3.Connection, vid: int, person: Who | None = None) -> set[str]:
+    """The installed packages of a car whose pages, tiles and messages are not there for ``person`` (without one: for the person who looks)."""
+    person = person or _limited()
+    if person is None or person.admin or not person.on:
         return set()
     return {
         area[4:]

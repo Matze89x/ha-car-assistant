@@ -514,6 +514,7 @@ def _lines_for(
     lines, keys, pages = [], [], set()
     lang = config.language()
     vid = vehicle["id"]
+    hidden = rights.hidden_packages(conn, vid, rights.account(conn, user_id)) if user_id else set()  # (not theirs to hear about)
     due = summary.attention_items(conn, vid)
     lead = lead_days(conn, user_id, vid)
     pace = summary.job_pace(conn, vid, summary.current_odometer(conn, vid)) if any(i.km_left is not None for i in due) else None
@@ -549,7 +550,7 @@ def _lines_for(
             pages.add(PAGE_OF["trip_end"])
     if "reminder" in events:
         for r in reminders.status(conn, vid):
-            if r["mode"] == "plan" and r["plan"]["editable"]:
+            if r["addon_id"] in hidden or (r["mode"] == "plan" and r["plan"]["editable"]):
                 continue  # a plan you make yourself has its own message (below)
             key = f"{user_key}:rem:{vid}:{r['key']}"
             if r["due"] and not _recently_sent(conn, key, now):
@@ -559,7 +560,7 @@ def _lines_for(
     if "plan" in events:
         for r in reminders.status(conn, vid):
             plan = r.get("plan")
-            if not plan or not plan["editable"] or not plan["on"]:
+            if not plan or not plan["editable"] or not plan["on"] or r["addon_id"] in hidden:
                 continue
             if plan["ask"]:  # *was it added?* is awaited: asked again every few days, until the person has answered
                 asked = plan["ask"]
