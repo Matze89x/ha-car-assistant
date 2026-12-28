@@ -181,19 +181,26 @@ document.addEventListener("change", function (event) {
 window.caSend = function (form, reload) {
   var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
   var url = form.getAttribute("action"), data = new FormData(form);
+  // a form that says what it showed (hidden was-x / was_x beside the control x): from this send on, what it showed is what was just sent - else putting a choice back is taken as "not touched"
+  Array.prototype.forEach.call(form.querySelectorAll('input[type=hidden][name^="was-"], input[type=hidden][name^="was_"]'), function (was) {
+    var control = form.elements[was.name.slice(4)];
+    if (control) { was.value = control.type === "checkbox" ? (control.checked ? "1" : "0") : control.value; }
+  });
   var send = function () { return fetch(url, { method: "POST", body: data, credentials: "same-origin" }); };
   // one after the other: two quick choices in the same form must arrive in their order, or the older one is stored last
   var job = form.__sending ? form.__sending.then(send, send) : send();
   form.__sending = job;
   return job.then(function (r) {
-    var ok = r.ok && !/[?&]m=(err\.|acct\.(need_admin|last_admin|ha_taken|ha_list)|[a-z_.]*\.err_)/.test(r.url || "");
+    var ok = r.ok && !/[?&]m=(err\.|acct\.|[a-z_.]*\.err_)/.test(r.url || "");
     if (ok && reload) {
       if (form.__sending !== job) { return ok; }  // a later change is still on its way: that one reads the page again
       try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no toast after the reload */ }
+      // (a message in the address of the page - "Not saved: ..." of an earlier visit - must not come back after this success)
+      var here = new URL(location.href); if (here.searchParams.has("m")) { here.searchParams.delete("m"); history.replaceState(null, "", here.href); }
       location.reload(); return ok;
     }
     say(ok);
-    if (!ok) { setTimeout(function () { location.reload(); }, 1600); }
+    if (!ok) { setTimeout(function () { if (/[?&]m=acct\./.test(r.url || "")) { location.assign(r.url); } else { location.reload(); } }, 1600); }  // (an account says WHY not: that page)
     return ok && r;
   }, function () { say(false); setTimeout(function () { location.reload(); }, 1600); return false; });
 };
@@ -764,6 +771,12 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
       var gate = event.target && event.target.getAttribute && event.target.getAttribute("data-live-when"), on = gate && form.querySelector(gate);
       if (gate && !(on && on.checked)) { return; }  // a choice that only counts while its switch is on stays in the form until then
       if (!window.fetch) { form.submit(); return; }
+      var pick = event.target, value = pick.value;
+      if (pick.name && value && value !== form.getAttribute("data-ask-not") && pick.name === form.getAttribute("data-ask-when")) {  // ONE choice of the form asks first: it shows the old value until the person has said yes ("None", and the person it belonged to, take nothing away and ask nothing)
+        Array.prototype.forEach.call(pick.options, function (o) { o.selected = o.defaultSelected; });
+        window.carAsk(form.getAttribute("data-ask"), function () { pick.value = value; window.caSend(form, form.hasAttribute("data-reload")); });
+        return;
+      }
       window.caSend(form, form.hasAttribute("data-reload"));
     });
   });

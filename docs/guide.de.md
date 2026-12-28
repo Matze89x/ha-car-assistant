@@ -926,7 +926,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 
 Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
 
-**Passwort vergessen?** Ein Administrator setzt ein neues (*Benutzer → Verwalten*); bei der nächsten Anmeldung von außen wählt die Person ein eigenes. Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
+**Passwort vergessen?** Ein Administrator setzt ein neues (*Einstellungen → System → Benutzerverwaltung → Verwalten*); bei der nächsten Anmeldung von außen wählt die Person ein eigenes. Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
 
 ### Passkeys
 
@@ -950,27 +950,31 @@ Der Passcode gehört dir und dem Gerät. Es gibt ihn nur, wenn du direkt angemel
 
 ### Benutzer und der Administrator
 
-*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung. Es können mehrere Personen Administrator sein; einer bleibt immer übrig.
+**Dein eigenes Konto** steht oben unter *Konto & Login*. Der Benutzername ist aus Home Assistant vorausgefüllt, und *Rechte* zeigt, was du bist - *Administrator* oder *Benutzer*. Du tippst nur ein Passwort (zweimal). Es gehört zu Car Assistant, **nicht** zu Home Assistant, und wird nur für die eigene Adresse der App von außen gebraucht. Daneben steht der Schalter *Anmelden von außen*. Danach änderst du Name und Passwort über den Stift. *Benutzer in Home Assistant* sagt, zu welcher Person das Konto gehört; wechselt es zu einer anderen Person, werden Passwort, Passkeys und Anmeldungen gelöscht. Bei eingeschalteten *Rechten je Person* ändert das für dein eigenes Konto ein anderer Administrator. Stand das Konto zwischendurch ohne Person, gilt das Löschen beim nächsten Zuordnen zu einer anderen trotzdem. Das Konto des Besitzers von Home Assistant behält seine Person.
 
-1. *Benutzer hinzufügen*: ein Name und ein erstes Passwort. Sag es der Person - bei der ersten Anmeldung von außen muss sie ein eigenes Passwort wählen.
+**Alle** stehen unter *Einstellungen → System → Benutzerverwaltung*, die nur Administratoren sehen: vorne die angelegten Benutzer, dein Konto zuerst (*Du*); Personen aus Home Assistant, die hier noch kein Benutzer sind, stehen zugeklappt unter *Nicht als Benutzer angelegt*; die Benutzer von Home Assistant stehen darin auch bei ausgeschalteten *Rechten je Person*. Die App hält die Liste aktuell - etwa einmal in der Minute und beim Öffnen von *Einstellungen → Benutzer*: Ein neuer Name steht beim Konto, und wer in Home Assistant gelöscht oder gesperrt wurde, ist gekennzeichnet.
+
+1. *Benutzer anlegen* (für Personen ohne Home Assistant): ein Name und ein erstes Passwort, bei eingeschalteten *Rechten je Person* auch ihre Rechte. Anlegen geht, sobald dein eigenes Konto ein Passwort hat. *Anmelden von außen* ist aus, bis du es einschaltest. Sag es der Person - bei der ersten Anmeldung von außen muss sie ein eigenes Passwort wählen.
 2. *Verwalten* neben einer Person öffnet ihre Seite: das Konto, der dazugehörige Benutzer in Home Assistant, der Schalter *Administrator*, der Schalter *Anmelden von außen*, ein neues Passwort (jede Anmeldung dieser Person endet), die Passkeys entfernen oder die Person löschen, und darunter ihre Rechte.
 
-**Anmelden von außen** ist ein Schalter auf der Seite der Person, den nur ein Administrator setzen kann. Ohne ihn oder ohne eigenes Passwort gibt es von außen keinen Weg hinein - weder mit Passwort noch mit Passkey oder Passcode. Bei eingeschalteten *Rechten je Person* ist er bei einem neuen Konto zuerst aus; Konten, die es schon vorher gab, behalten, was sie hatten.
+**Anmelden von außen** kann nur ein Administrator setzen. Ohne ihn oder ohne eigenes Passwort gibt es von außen keinen Weg hinein - weder mit Passwort noch mit Passkey oder Passcode.
 
-### Rechte je Person
+**Der Besitzer von Home Assistant** ist immer Administrator. Niemand sonst kann dieses Konto löschen, zum Benutzer machen oder ihm ein Passwort setzen.
 
-Ohne den Schalter *Rechte je Person* bleibt alles wie bisher: Wer das Panel in Home Assistant öffnet, hat die Rechte des Administrators, und ein von außen angemeldeter Benutzer arbeitet mit allen Autos.
+### Rechteverwaltung
 
-**Einschalten** (*Einstellungen → Benutzer → Benutzer*, ganz unten): Home Assistant sagt der App, wer wer ist - darum geht das nur **innerhalb von Home Assistant** durch einen Administrator von Home Assistant. Wähle *Dein Konto hier* - dein Benutzer aus Home Assistant wird mit diesem Konto verknüpft, oder es wird ein neues angelegt - und speichere.
+Ohne den Schalter *Rechteverwaltung* bleibt alles wie bisher: Wer das Panel in Home Assistant öffnet, hat die Rechte des Administrators, und ein von außen angemeldeter Benutzer arbeitet mit allen Autos.
 
-Ab dann weiß die App, wer sie öffnet:
+**Einschalten** (*Einstellungen → System → Benutzerverwaltung*, ganz unten): Home Assistant sagt der App, wer wer ist - darum geht das nur **innerhalb von Home Assistant** durch einen Administrator von Home Assistant.
 
-- **Administratoren von Home Assistant** (und dessen Besitzer) sind hier immer Administratoren.
-- **Andere Benutzer von Home Assistant** bekommen beim ersten Besuch ein Konto (oder mit *Anlegen* neben ihrem Namen in der Liste). Es hat kein Passwort und sieht **kein Auto**, bis ein Administrator eines gibt. Car Assistant sieht nie ein Passwort von Home Assistant.
-- Ein Konto und ein Benutzer aus Home Assistant werden einmal verknüpft, auf der Seite der Person. Zwei Personen mit gleichem Namen bleiben zwei Personen.
+- **Beim ersten Mal sind alle angelegten Benutzer Administrator.** Wer aus Home Assistant nicht angelegt ist, bleibt es: Er sieht kein Auto, bis du ihn anlegst und eins gibst. Danach machst du aus denen, die es sein sollen, Benutzer: auf ihrer Seite den Schalter *Administrator* ausschalten. Es können mehrere Personen Administrator sein; einer bleibt immer übrig.
+- Ein Benutzer behält die Autos, die er hatte, bis du sie unter *Rechte* änderst.
+- **Wer später dazukommt** (ein neuer Benutzer in Home Assistant), ist Benutzer ohne ein Auto, bis ein Administrator eines gibt. Car Assistant sieht nie ein Passwort von Home Assistant.
+- **Vorher angelegte Benutzer** behalten ihr Passwort, und am Namen wird nichts erraten. Hast du schon einen Benutzer, öffne *Einstellungen → Benutzer* und gib **seinen Namen und sein Passwort** ein: Dann ist es deiner. Ein automatisch entstandener Benutzer, den nie jemand eingerichtet hat (ohne Passwort, ohne eigenes Auto), macht dabei Platz. Nur wenn es in Home Assistant genau einen Administrator und genau einen solchen Benutzer gibt, gilt er ohne Nachfrage als deiner. Solange Benutzer mit Passwort niemandem gehören und nicht klar ist, welcher deiner ist, sagt das Einschalten der Rechte das und ändert nichts. Ist aus Versehen ein zweiter Benutzer entstanden? *Anderen Benutzer übernehmen* auf deiner eigenen Kachel tut dasselbe. Passwort vergessen? Ein Administrator setzt in der *Benutzerverwaltung* ein neues.
+- Ein Konto und ein Benutzer aus Home Assistant werden einmal verknüpft.
 - **Von außen** meldet sich eine Person mit dem Konto der App an, wenn ein Administrator das eingeschaltet hat.
 
-**Was vergeben werden kann**, auf der Seite der Person unter *Rechte*:
+**Was einem Benutzer gegeben werden kann**, auf seiner Seite unter *Rechte*:
 
 - *Alle Autos, auch neue*: *Kein Zugriff*, *Ansehen* oder *Bearbeiten*.
 - *Dieses Auto*: dasselbe für ein Auto, oder *Wie oben*.
@@ -981,7 +985,7 @@ Ab dann weiß die App, wer sie öffnet:
 
 **Nur Administratoren** legen Autos an, archivieren oder löschen sie, ändern die Einstellungen eines Autos (Design, Foto, Kacheln der Startseite, Funktionen) und der App, verwalten Plugins, Integrationen und deren Knöpfe (auch Befehle ans Auto), Quellen, Sicherungen und Benutzer.
 
-**Ausgesperrt?** Administratoren von Home Assistant können ihre Rechte nicht verlieren. Stimmt trotzdem etwas nicht, schalte in Home Assistant die Option `ha_all_admins` der App ein (Reiter *Konfiguration*) und starte sie neu: Wer über Home Assistant kommt, ist wieder Administrator.
+**Ausgesperrt oder mit den Rechten etwas schiefgegangen?** Öffne in Home Assistant die App, Reiter *Konfiguration*, schalte *Rechteverwaltung zurücksetzen* ein, speichere und starte die App neu. Alle sind wieder Administrator, und *Rechteverwaltung* ist aus. Von außen kann sich nur noch der Besitzer von Home Assistant anmelden - den anderen schaltest du es wieder ein. Es passiert einmal; schalte die Option danach wieder aus.
 
 Seiten, die ein Plugin über eine eigene öffentliche Route anbietet (für Geräte ohne Anmeldung), gehören nicht dazu: Sie sind absichtlich öffentlich.
 

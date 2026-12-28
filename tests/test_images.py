@@ -1,5 +1,6 @@
-"""The ready-made image of the Developer add-on (.github/workflows/images.yml, tools/image_check.py): the name Home Assistant pulls is the one that is built,
-for every architecture the add-on offers, and a version number never reaches ``main`` before its image can be pulled."""
+"""The ready-made images (.github/workflows/images.yml: the Developer add-on, release-image.yml: the released app; tools/image_check.py): the name Home
+Assistant pulls is the one that is built, for every architecture the add-on offers, a tag holds only the code of its number, and a version number never
+reaches ``main`` before its image can be pulled."""
 
 from __future__ import annotations
 
@@ -23,6 +24,10 @@ import release  # noqa: E402
 WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text(encoding="utf-8"))
 DEV = ROOT / release.DEV_DIR
 CONFIG = yaml.safe_load((DEV / "config.yaml").read_text(encoding="utf-8"))
+APP_WORKFLOW_TEXT = (ROOT / ".github" / "workflows" / "release-image.yml").read_text(encoding="utf-8")
+APP_WORKFLOW = yaml.safe_load(APP_WORKFLOW_TEXT)
+APP = ROOT / "carassistant"
+APP_CONFIG = yaml.safe_load((APP / "config.yaml").read_text(encoding="utf-8"))
 
 
 def test_the_workflow_builds_what_the_add_on_names_for_every_architecture():
@@ -153,3 +158,102 @@ def test_a_change_of_the_app_after_the_number_is_not_published_with_it(tmp_path)
 
 def test_a_job_that_had_nothing_to_do_is_no_red_run():
     assert '("success", "skipped", "neutral")' in (ROOT / "tools" / "ci_wait.sh").read_text(encoding="utf-8")
+
+
+# --- the released app -------------------------------------------------------------------------------------------------------------------------------------
+
+
+def _step(workflow: dict, job: str, key: str, value: str) -> str:
+    return next(s for s in workflow["jobs"][job]["steps"] if s.get(key) == value)["run"]
+
+
+def test_the_released_app_is_built_for_every_architecture_under_the_name_it_pulls():
+    assert APP_WORKFLOW["env"]["IMAGE"] == "ghcr.io/matze89x/carassistant"
+    built = {m["arch"] for m in APP_WORKFLOW["jobs"]["build"]["strategy"]["matrix"]["include"]}
+    assert built == set(APP_CONFIG["arch"]) == set(image_check.PLATFORM)
+    if "image" in APP_CONFIG:  # (the line comes with the first release that is pulled)
+        assert APP_CONFIG["image"] == APP_WORKFLOW["env"]["IMAGE"]
+    assert set(APP_WORKFLOW[True]) == {"push"} and APP_WORKFLOW[True]["push"]["branches"] == ["dev", "main"]  # never a pull request
+    assert "carassistant/config.yaml" in APP_WORKFLOW[True]["push"]["paths"]
+    assert APP_WORKFLOW["permissions"] == {"contents": "read"}
+    assert APP_WORKFLOW["jobs"]["prepare"]["steps"][0]["with"]["fetch-depth"] == 0  # (which commit set the number needs the history)
+
+
+def test_the_released_image_has_no_developer_mark_and_is_tried_like_the_developer_one():
+    assert "CARASSISTANT_INSTANCE" not in APP_WORKFLOW_TEXT
+    build = _step(APP_WORKFLOW, "build", "name", "Build")
+    assert build.rstrip().endswith('-t "$IMAGE:$VERSION-$ARCH" carassistant') and "FROM app" not in build
+    released, dev = (_step(w, "build", "name", "Try it") for w in (APP_WORKFLOW, WORKFLOW))
+    assert "assert not sources.dev_active()" in released
+    assert released.replace("assert not sources.dev_active()", "assert sources.dev_active()") == dev
+
+
+def test_the_check_knows_the_released_app():
+    image, version, arch = image_check.read(APP)
+    assert (image, version, arch) == (APP_CONFIG.get("image", ""), APP_CONFIG["version"], APP_CONFIG["arch"])
+    get, asked = _registry("amd64", "arm64")
+    assert image_check.problems(APP, get=get) == []
+    assert bool(asked) is bool(image)
+
+
+def _prepare(work: Path, registry: str) -> tuple[subprocess.CompletedProcess, str]:
+    """The step of the workflow that decides whether to build, run as it is written; `docker` is a stand-in that answers like the registry."""
+    stub = work.parent / "bin"
+    stub.mkdir(exist_ok=True)
+    (stub / "docker").write_text('#!/bin/sh\n[ "$REGISTRY" = there ] && exit 0\necho "$REGISTRY"\nexit 1\n', encoding="utf-8")
+    (stub / "docker").chmod(0o755)
+    out = work.parent / "output"
+    out.write_text("", encoding="utf-8")
+    env = {
+        **os.environ,
+        "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}",
+        "REGISTRY": registry,
+        "IMAGE": APP_WORKFLOW["env"]["IMAGE"],
+        "GITHUB_OUTPUT": str(out),
+    }
+    script = _step(APP_WORKFLOW, "prepare", "id", "v")
+    done = subprocess.run(["bash", "-e", "-c", script], cwd=work, capture_output=True, text=True, env=env)
+    return done, out.read_text(encoding="utf-8")
+
+
+def _commit(work: Path, name: str, text: str) -> None:
+    (work / name).parent.mkdir(parents=True, exist_ok=True)
+    (work / name).write_text(text, encoding="utf-8")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-q", "-m", name)
+
+
+def _released(tmp_path: Path) -> Path:
+    work = tmp_path / "work"
+    subprocess.run(["git", "init", "-q", "-b", "dev", str(work)], check=True)
+    _commit(work, "carassistant/config.yaml", 'name: X\nversion: "1.0.0"\n')
+    _commit(work, "carassistant/app.py", "new\n")
+    _commit(work, "carassistant/config.yaml", 'name: X\nversion: "1.1.0"\n')  # the release commit
+    return work
+
+
+@pytest.mark.parametrize("answer", ["name: not found", "manifest unknown", "denied: 403 Forbidden"])
+def test_a_release_commit_is_built_also_with_later_commits_outside_the_app(tmp_path, answer):
+    work = _released(tmp_path)
+    _commit(work, "carassistant-dev/config.yaml", 'version: "1.1.1.1"\n')  # the next base of the Developer add-on
+    done, out = _prepare(work, answer)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert out == "version=1.1.0\nbuild=yes\n"
+
+
+def test_a_tag_that_is_there_is_never_built_again(tmp_path):
+    done, out = _prepare(_released(tmp_path), "there")
+    assert done.returncode == 0 and out.endswith("build=no\n"), done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("name", ["carassistant/app.py", "carassistant/config.yaml"])
+def test_unreleased_code_is_not_built_under_the_number(tmp_path, name):
+    work = _released(tmp_path)
+    _commit(work, name, (work / name).read_text(encoding="utf-8") + "# later\n")
+    done, out = _prepare(work, "not found")
+    assert done.returncode == 0 and out.endswith("build=no\n"), done.stdout + done.stderr
+
+
+def test_a_registry_that_does_not_answer_is_a_red_run(tmp_path):
+    done, out = _prepare(_released(tmp_path), "i/o timeout")
+    assert done.returncode == 1 and "build=" not in out, done.stdout + done.stderr

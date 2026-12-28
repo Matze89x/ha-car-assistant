@@ -4,8 +4,8 @@ The switch *rights per person* (``rights.on``) is off unless an administrator tu
 panel may do everything, an account that signs in from outside is an administrator or not. On: the panel knows the person too (the user id Home Assistant
 names), an account is linked to it, and an account may only do what it was given.
 
-Nobody is ever "the administrator" just because they could not be told apart. The add-on option ``ha_all_admins`` (the emergency switch) makes everybody
-who comes through Home Assistant an administrator again - nothing reaches it from outside.
+Nobody is ever "the administrator" just because they could not be told apart. The role (administrator or user) is the app's own; only the owner of Home
+Assistant is an administrator for good. The way out when something went wrong is the add-on option ``rights_reset`` (``reset_from_option``).
 """
 
 from __future__ import annotations
@@ -66,16 +66,54 @@ def identify(conn: sqlite3.Connection, external: bool, user, ha_id: str) -> Who:
             return Who(external=True, on=on)
         return Who(uid=user["id"], admin=bool(user["is_admin"]), external=True, on=on)
     first = accounts.admin_id(conn)
-    if not on:
-        return Who(uid=first, admin=True)
+    if not on:  # everybody in the panel is an administrator - and reads and saves THEIR OWN settings when an account is linked to them
+        mine = hausers.of_account(conn, ha_id) if ha_id else None
+        return Who(uid=mine["id"] if mine else first, admin=True)
     if not ha_id and config.dev_mode():  # a developer's machine: there is no Home Assistant that could name anybody
         return Who(uid=first, admin=True, on=True)
     account = hausers.of_account(conn, ha_id)
-    if config.ha_all_admins():
-        return Who(uid=account["id"] if account else first, admin=True, ha_id=ha_id, on=True)
     if account is None:
         return Who(ha_id=ha_id, on=True)
     return Who(uid=account["id"], admin=bool(account["is_admin"]), ha_id=ha_id, on=True)
+
+
+def manages(conn: sqlite3.Connection, request: Request) -> bool:
+    """May this request see and change OTHER people? An administrator may. While the rights are switched off everybody in the panel counts as one - but not
+    for this: who Home Assistant knows as no administrator sees no list of people."""
+    person = who(request)
+    if not person.admin:
+        return False
+    if person.external or person.on:
+        return True
+    ha_id = ha_user_id(request)  # (``who`` names nobody while the switch is off)
+    there = hausers.person(conn, ha_id) if ha_id else None
+    return there is None or bool(there["admin"])
+
+
+RESET_DONE = "rights.reset_done"
+
+
+def reset_from_option(conn: sqlite3.Connection) -> bool:
+    """The add-on option ``rights_reset``, looked at when the app starts: everybody is an administrator again and rights per person are off. The way in from
+    outside is closed for everybody but the owner of Home Assistant - who was an ordinary user must not become an administrator from outside. It happens
+    ONCE: the option can stay on; it counts again only after it was off. True when it happened now."""
+    if not config.rights_reset():
+        if db.get_setting(conn, RESET_DONE, ""):
+            db.set_setting(conn, RESET_DONE, None)
+        return False
+    if db.get_setting(conn, RESET_DONE, ""):
+        return False
+    owner = hausers.owner_id(conn)
+    conn.execute("UPDATE users SET is_admin = 1, all_cars = COALESCE(all_cars, 'edit')")
+    for row in conn.execute("SELECT id, ha_id FROM users").fetchall():
+        if not (owner and row["ha_id"] == owner):
+            conn.execute("UPDATE users SET outside = 0 WHERE id = ?", (row["id"],))
+            accounts.delete_user_sessions(conn, row["id"])
+            conn.execute("DELETE FROM push_devices WHERE user_id = ?", (row["id"],))
+    db.set_setting(conn, SWITCH, None)
+    db.set_setting(conn, hausers.SEEDED, None)
+    db.set_setting(conn, RESET_DONE, "1")
+    return True
 
 
 def welcome(request: Request, name: str = "") -> None:

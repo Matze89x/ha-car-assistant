@@ -17,8 +17,8 @@ configuration:
   mqtt_password:
     name: Own MQTT broker - password
     description: "Optional."
-  ha_all_admins:
-    name: "Emergency: everybody from Home Assistant is administrator"
-    description: "Emergency switch for the user rights: when on, everybody who opens the app through Home Assistant is an administrator, whatever the rights in the app say. Only administrators of Home Assistant reach this page. Restart the app after changing it, and switch it off again afterwards."
+  rights_reset:
+    name: "Reset the user rights"
+    description: "If something went wrong with the user rights: switch on, save, restart the app. Then everybody is an administrator again, \"Rights management\" is off, and only the owner of Home Assistant can still sign in from outside. It happens only once - switch it off again afterwards."
 network:
   8099/tcp: "Website reachable from outside: enter any free port of your choice here to open the app directly in a browser or through a reverse proxy. This only works once you have created a user with name and password in the app (Settings > User); until then the page stays locked. Leave it empty and the app is only available inside Home Assistant."

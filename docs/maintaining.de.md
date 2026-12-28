@@ -37,14 +37,32 @@ Das Paket-Repository `ha-car-assistant-sources` wird nach `carassistant/app/cara
 
 ## Fertige Images
 
-Die Developer-App kann **heruntergeladen statt gebaut** werden: Steht `image: ghcr.io/matze89x/carassistant-dev` in `carassistant-dev/config.yaml`, lädt Home Assistant genau `image:version`. `.github/workflows/images.yml` baut es bei jedem Push auf `dev`, der diese Datei ändert, auf einer echten ARM- und einer echten Intel/AMD-Maschine, aus dem Dockerfile der veröffentlichten App plus der Kennung der Developer-App; jedes Image wird gestartet und gefragt, bevor es hochgeladen wird. Ein vorhandenes Tag wird nie neu gebaut.
+Beide Apps werden **heruntergeladen statt gebaut**: Mit `image:` in ihrer `config.yaml` lädt Home Assistant genau `image:version`. Jede Version baut GitHub auf einer echten ARM- und einer echten Intel/AMD-Maschine; jedes Image wird gestartet und gefragt, bevor es hochgeladen wird, und ein vorhandenes Tag wird nie neu gebaut.
 
-- **Reihenfolge:** `dev` pushen → CI und die Image-Jobs grün → `tools/publish_dev.sh`. Es fragt zuerst `tools/image_check.py`: ohne Anmeldung, beide Architekturen, und in `carassistant/` hat sich seit dem Setzen der Nummer nichts geändert – sonst geht die Nummer nicht auf `main`. `--number-only` veröffentlicht nur die Nummer und die Zeile `image`.
-- **Bei einem Release** geht `dev` mit der nächsten Basisnummer der Developer-App auf `main`: auf die Image-Jobs dieses Commits warten und `python3 tools/image_check.py carassistant-dev` ausführen, **bevor** `main` gepusht wird.
+| | Veröffentlichte App | Developer-App |
+|---|---|---|
+| `image:` in | `carassistant/config.yaml`: `ghcr.io/matze89x/carassistant` | `carassistant-dev/config.yaml`: `ghcr.io/matze89x/carassistant-dev` |
+| Workflow | `.github/workflows/release-image.yml` | `.github/workflows/images.yml` |
+| Gebaut bei einem Push, der `config.yaml` oder den Workflow ändert | auf `dev`; auf `main` nur, wenn das Tag noch fehlt | auf `dev` |
+| Inhalt | `carassistant/Dockerfile` unverändert | dasselbe, plus die Kennung der Developer-App |
+
+Die veröffentlichte App wird ab dem ersten Release heruntergeladen, dessen `carassistant/config.yaml` die Zeile `image` hat; ältere Versionen werden auf dem Gerät gebaut.
+
+**Ein Release, in dieser Reihenfolge** (Home Assistant liest `main`: die Nummer darf dort nicht vor ihrem Image stehen):
+
+1. Auf `dev`: `origin/main` mergen, damit sich `main` ohne neuen Commit auf den Release-Commit vorziehen lässt.
+2. Der **Release-Commit**: die mit `tools/release.py` gesetzte Version, die Changelog-Texte und alles andere unter `carassistant/` (auch die Zeile `image`). **Nach dem Commit, der die Version setzt, ändert sich unter `carassistant/` nichts mehr**, sonst wird unter dieser Nummer kein Image gebaut. Die nächste Basis der Developer-App (`python tools/release.py dev <nächste>`) darf folgen: sie lässt `carassistant/` in Ruhe.
+3. `git push origin dev`, dann `tools/ci_wait.sh`: es wartet auf die CI **und** die Image-Jobs.
+4. `python3 tools/image_check.py carassistant` und `python3 tools/image_check.py carassistant-dev`: ohne Anmeldung, beide Architekturen. Beide müssen melden, dass das Image da ist.
+5. Erst jetzt **denselben Commit** auf `main` pushen: `git push origin <SHA>:refs/heads/main`.
+
+Ein Image-Job, der aus einem vorübergehenden Grund fehlgeschlagen ist (Netz), wird auf GitHub neu gestartet (*Re-run failed jobs*). Muss die App selbst geändert werden, nachdem die Version gesetzt ist, zähle die Version hoch (`tools/release.py fix`) und beginne wieder bei Schritt 2.
+
+**Die Developer-App zwischen Releases:** `dev` pushen → CI und die Image-Jobs grün → `tools/publish_dev.sh`. Es fragt zuerst `tools/image_check.py` und prüft, dass sich in `carassistant/` seit dem Setzen der Nummer nichts geändert hat – sonst geht die Nummer nicht auf `main`. `--number-only` veröffentlicht nur die Nummer und die Zeile `image`.
+
 - **Alte Tags nie löschen:** Installieren, eine Sicherung zurückspielen und eine Version zurückgehen laden sie.
-- **Einmalig von Hand:** Ein neues Paket auf GitHub ist zuerst **privat**. Stelle es auf öffentlich (GitHub → dein Profil → Packages → das Paket → Package settings → Change visibility), sonst kann es niemand laden.
-- **Zurück zum Bauen auf dem Gerät:** die Zeile `image` entfernen und die Version hochzählen; das `Dockerfile` in `carassistant-dev/` ist dafür noch da.
-- Die veröffentlichte App wird weiter auf dem Gerät gebaut; sie folgt mit einem Release, wenn die Developer-App den Weg bewiesen hat.
+- **Einmalig von Hand:** Ein neues Paket auf GitHub ist zuerst **privat** – auch `ghcr.io/matze89x/carassistant` beim ersten Bau. Stelle es auf öffentlich (GitHub → dein Profil → Packages → das Paket → Package settings → Change visibility), sonst kann es niemand laden; bis dahin schlägt Schritt 4 fehl.
+- **Zurück zum Bauen auf dem Gerät:** die Zeile `image` entfernen und die Version hochzählen; das `Dockerfile` des jeweiligen Ordners ist dafür noch da.
 
 ## Labels und Automatik
 

@@ -12,7 +12,7 @@ Requires Home Assistant OS or Supervised (apps). A plain "Home Assistant Contain
 
 - Home Assistant OS or Supervised with **Supervisor 2024.01 or newer** (that is Home Assistant 2024.1 or newer; the Supervisor updates itself). Older versions do not understand the folder entry of the app file (`map` with a `type`). Tested with Home Assistant 2026.11 and Supervisor 2026.12.
 - A **64-bit** system: `aarch64` (for example a Raspberry Pi 3, 4 or 5 with 64-bit Home Assistant OS) or `amd64`. 32-bit systems (`armv7`, `i386`) are not offered.
-- Internet once, while the app is built on your Home Assistant (and for the services you switch on yourself).
+- Internet to download the ready-made app at installation and with every update (and for the services you switch on yourself). Nothing is built on your device.
 
 **Browser and phone** - Car Assistant is a web page, so its look comes from the browser, not from Home Assistant:
 
@@ -38,7 +38,7 @@ Or manually: App store → ⋮ → Repositories → `https://github.com/Matze89x
 ## Alternative: local app (testing, or no GitHub)
 1. Copy the folder `carassistant` of this repository into the `local_apps` share of Home Assistant (Samba share `local_apps`, or SSH path `/local_apps/carassistant`).
 2. Settings → Apps → *App store* (bottom right) → ⋮ → *Check for updates*. If nothing appears, hard-refresh the browser.
-3. "Car Assistant" appears in the section *Local apps* at the top → Install → Start. The image is built on your Home Assistant (internet needed once).
+3. "Car Assistant" appears in the section *Local apps* at the top → Install → Start. Home Assistant downloads the ready-made image of the version in `config.yaml` (internet needed). If you changed the code yourself, remove the line `image:` from `config.yaml`: it is then built on your Home Assistant.
 4. Enable *Show in sidebar*.
 
 If it does not appear, `config.yaml` may be invalid – check Settings → System → Logs → *Supervisor*.

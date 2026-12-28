@@ -1,31 +1,26 @@
-{# Who uses the app (Settings -> User, administrators): one line per person with the way to their page, the people of Home Assistant who have no account yet, and
+{# Who uses the app (Settings -> System, administrators): one line per person with the way to their page, the people of Home Assistant who have no account yet, and
    the switch "rights per person" (users_web.py). #}
 {% from "_macros.html" import icon, switch_row with context %}
-{% macro person(u) %}<li>
-    <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ (u.display_name or u.username)[:1]|upper }}</i><span class="ar-v"><b>{{ u.display_name or u.username }}</b>{% if u.is_admin %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
-      <small class="muted">{% if u.ha_id %}{{ _('users.badge_ha') }}{% endif %}{% if u.outside and u.has_password %}{{ ' · ' if u.ha_id }}{{ _('users.badge_outside') }}{% endif %}{% if u.passkeys %} · {{ icon('key-variant', 12) }} {{ u.passkeys }}{% endif %}{% if u.last_login %} · {{ u.last_login[:10] }}{% endif %}</small></span>
-      <div class="ar-edit"><a class="button small" href="{{ base }}/settings/users/{{ u.id }}" aria-label="{{ _('account.manage') }}: {{ u.username }}">{{ icon('pencil', 16) }}<span>{{ _('account.manage') }}</span></a></div></div></li>{% endmacro %}
+{% macro person(u, own=False) %}<li>
+    <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ (u.display_name or u.username)[:1]|upper }}</i><span class="ar-v"><b>{{ u.display_name or u.username }}</b>{% if own %} <span class="badge ok">{{ _('users.you') }}</span>{% endif %}{% if u.is_admin %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
+      <small class="muted">{% if u.ha_id %}{{ _('users.badge_ha') }}{% if u.id in acct_ha_gone %}: {{ _('users.ha_gone') }}{% elif u.ha_name and u.ha_name != (u.display_name or u.username) %}: {{ u.ha_name }}{% endif %}{% endif %}{% if u.outside and u.has_password %}{{ ' · ' if u.ha_id }}{{ _('users.badge_outside') }}{% endif %}{% if u.passkeys %} · {{ icon('key-variant', 12) }} {{ u.passkeys }}{% endif %}{% if u.last_login %} · {{ u.last_login[:10] }}{% endif %}</small></span>
+      <div class="ar-edit"><a class="button small" href="{{ base }}{{ '/settings/user#account' if own else '/settings/users/%d' % u.id }}" aria-label="{{ _('account.manage') }}: {{ u.username }}">{{ icon('pencil', 16) }}<span>{{ _('account.manage') }}</span></a></div></div></li>{% endmacro %}
 {% macro ha_person(p) %}<li>
-    <form method="post" action="{{ base }}/account/users/ha" class="ar-line"><input type="hidden" name="ha" value="{{ p.id }}"><i class="acct-av s" aria-hidden="true">{{ (p.name or p.username or '?')[:1]|upper }}</i><span class="ar-v"><b>{{ p.name or p.username }}</b> <small class="muted">{{ _('users.no_account') }}</small></span>
+    <form method="post" action="{{ base }}/account/users/ha" class="ar-line"><input type="hidden" name="ha" value="{{ p.id }}"><i class="acct-av s" aria-hidden="true">{{ (p.name or p.username or '?')[:1]|upper }}</i><span class="ar-v"><b>{{ p.name or p.username }}</b> <small class="muted">{{ _('users.badge_ha') }}</small></span>
       <div class="ar-edit ar-new"><button class="small" aria-label="{{ _('users.ha_add') }}: {{ p.name or p.username }}">{{ icon('plus', 16) }}<span>{{ _('btn.create') }}</span></button></div></form></li>{% endmacro %}
-{# You stand on top; everybody else - with or without an account - is folded away. Without an account of your own to show, the accounts stand open. #}
-{% set mine = acct_users|selectattr('id', 'equalto', acct_me.id)|list if acct_me else [] %}
-{% set top = mine or acct_users %}
-{% set rest = acct_users|rejectattr('id', 'equalto', acct_me.id)|list if mine else [] %}
-{% if top %}<ul class="acct-users">
-  {% for u in top %}{{ person(u) }}{% endfor %}
+{# In front: who is a user of the app, your own account first. Who Home Assistant knows but is no user here is folded away below. #}
+{% if acct_me or acct_others %}<ul class="acct-users">
+  {% if acct_me %}{{ person(acct_mine, own=True) }}{% endif %}
+  {% for u in acct_others %}{{ person(u) }}{% endfor %}
 </ul>{% endif %}
-{% if rest or acct_ha_free %}<details class="acct-more">
-  <summary><i class="acct-av s" aria-hidden="true">{{ icon('account-group', 16) }}</i><b>{{ _('users.more') }}</b><span class="badge">{{ rest|length + acct_ha_free|length }}</span>{{ icon('chevron-down', 18) }}</summary>
+{% if acct_ha_free %}<details class="acct-more">
+  <summary><i class="acct-av s" aria-hidden="true">{{ icon('account-group', 16) }}</i><b>{{ _('users.not_added') }}</b><span class="button small acct-tog">{{ icon('chevron-down', 16) }}</span></summary>
   <ul class="acct-users">
-  {% for u in rest %}{{ person(u) }}{% endfor %}
   {% for p in acct_ha_free %}{{ ha_person(p) }}{% endfor %}
   </ul>
 </details>{% endif %}
-{% if acct_has_users %}<div class="form-bar"><button type="button" class="small" data-open="acct-add-dlg">{{ icon('plus', 16) }}<span>{{ _('account.add_user') }}</span></button></div>{% endif %}
-<form method="post" action="{{ base }}/account/rights" class="acct-form" id="rights">
-  {% if acct_ha_link_me and not acct_rights_on and acct_users %}<label>{{ _('users.me_account') }}{% if acct_ha_name %} ({{ acct_ha_name }}){% endif %}
-    <select name="me">{% for u in acct_users if not u.ha_id %}<option value="{{ u.id }}" {{ 'selected' if u.id == acct_first_admin }}>{{ u.display_name or u.username }}</option>{% endfor %}<option value="new" {{ 'selected' if not (acct_users|selectattr('id', 'equalto', acct_first_admin)|rejectattr('ha_id')|list) }}>{{ _('users.me_new') }}</option></select></label>{% endif %}
+{% if acct_me and acct_me.has_password %}<div class="form-bar"><button type="button" class="small" data-open="acct-add-dlg">{{ icon('plus', 16) }}<span>{{ _('account.add_user') }}</span></button></div>
+{% else %}<p class="hint">{{ icon('info', 14) }} <a href="{{ base }}/settings/user#account">{{ _('acct.own_first') }}</a></p>{% endif %}
+<form method="post" action="{{ base }}/account/rights" class="acct-form" id="rights" data-live data-reload>
   {{ switch_row('on', _('users.switch'), acct_rights_on, hint=_('users.switch_hint')) }}
-  <div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
 </form>

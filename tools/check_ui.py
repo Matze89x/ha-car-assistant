@@ -379,6 +379,7 @@ MEASURE = r"""
     var lab = ((e.closest('.sub-card').querySelector('.sub-h') || e).textContent || '').trim().slice(0, 24), what = e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"';
     var p = e.previousElementSibling; while (p && !vis(p)) { p = p.previousElementSibling; }
     var n = e.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; }
+    if (n && n.tagName === 'FORM') { var into = n.firstElementChild; while (into && !vis(into)) { into = into.nextElementSibling; } if (into && into.matches('.acct-fields')) { n = into; } }  /* (a form that only wraps the fields is not seen) */
     for (var fold = e.parentElement; !n && fold && fold.matches('details'); fold = fold.parentElement) { n = fold.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; } }  /* (the last thing of a fold: what follows the FOLD follows the line - the data of a unit, then its faults) */
     if (top && (!p || p.matches('.sub-h, .hint, .seg-tabs, h3'))) { out.push('a line directly under the label of a window ("' + lab + '"): ' + what); }
     if (bottom && !n) { out.push('a line at the bottom edge of a window ("' + lab + '"): ' + what); }
@@ -449,7 +450,7 @@ MEASURE = r"""
   function clipped(e, r) {  /* scrolled out of a list, or cut by a closed box: nobody sees it */
     for (var a = e.parentElement; a && a !== document.body; a = a.parentElement) {
       var cs = getComputedStyle(a); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') { continue; }
-      var q = a.getBoundingClientRect(); if (r.top < q.top - 1 || r.bottom > q.bottom + 1) { return true; }
+      var q = a.getBoundingClientRect(); if (r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.right <= q.left + 1 || r.left >= q.right - 1) { return true; }  /* (a tab scrolled out sideways, too) */
     }
     return false;
   }
@@ -498,9 +499,9 @@ MEASURE = r"""
     });
     inside('label').forEach(function (lab) {
       if (!vis(lab) || (!dlg && lab.closest('dialog')) || lab.matches('.nm-row, .sp, .check, .fn-row, .media-pick, .photo-drop, .switch') || !lab.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')) { return; }
-      var r = lab.getBoundingClientRect();
+      var r = lab.getBoundingClientRect(), own = getComputedStyle(lab), inner = r.top + (parseFloat(own.borderTopWidth) || 0) + (parseFloat(own.paddingTop) || 0);  /* where the words start, not the box */
       lines.forEach(function (ln) {
-        var gap = r.top - ln[0];
+        var gap = inner - ln[0];
         if (gap >= -0.5 && gap < 8 && ln[1] <= r.right - 10 && ln[2] >= r.left + 10) { out.push('a line sits on the label of a field (' + Math.round(gap * 10) / 10 + ' px under it): "' + name(lab) + '"'); }
       });
     });
@@ -961,6 +962,7 @@ FIELD_SEGMENTS = r"""
       document.querySelectorAll('button, a[href]').forEach(function (e) {
         if (e.matches(SEGMENTS + ', .ifp-btn') || !seen(e) || floats(e)) { return; }
         var r = e.getBoundingClientRect();
+        if (clipped(e, r)) { return; }  /* a tab of a bar that is scrolled away lies over nothing */
         fields.forEach(function (i) {
           var q = i.getBoundingClientRect();
           if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 4 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 4 && e.closest('dialog') === i.closest('dialog')) {

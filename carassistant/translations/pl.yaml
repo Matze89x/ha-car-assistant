@@ -17,8 +17,8 @@ configuration:
   mqtt_password:
     name: Własny broker MQTT - hasło
     description: "Opcjonalne."
-  ha_all_admins:
-    name: "Awaryjnie: wszyscy z Home Assistant są administratorami"
-    description: "Wyłącznik awaryjny praw użytkowników: gdy włączony, każdy, kto otwiera aplikację przez Home Assistant, jest administratorem, bez względu na prawa w aplikacji. Tę stronę widzą tylko administratorzy Home Assistant. Po zmianie uruchom aplikację ponownie, a potem wyłącz."
+  rights_reset:
+    name: "Zresetuj prawa użytkowników"
+    description: "Jeśli coś poszło nie tak z prawami użytkowników: włącz, zapisz, uruchom aplikację ponownie. Potem wszyscy znów są administratorami, \"Zarządzanie uprawnieniami\" jest wyłączone, a z zewnątrz może się zalogować tylko właściciel Home Assistant. Dzieje się to tylko raz - potem wyłącz przełącznik."
 network:
   8099/tcp: "Strona dostępna z zewnątrz: wpisz tutaj dowolny wolny port, aby otworzyć aplikację bezpośrednio w przeglądarce lub przez reverse proxy. Działa to dopiero po utworzeniu w aplikacji użytkownika z nazwą i hasłem (Ustawienia > Użytkownik); do tego czasu strona pozostaje zablokowana. Zostaw puste, a aplikacja będzie dostępna tylko wewnątrz Home Assistant."

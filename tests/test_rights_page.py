@@ -48,11 +48,23 @@ def test_switching_on_links_the_one_who_switches_and_lists_the_others(panel):
     r = post(panel, "/account/rights", {"on": "1", "me": "1"})
     assert r.status_code == 303 and "m=saved" in r.headers["location"]
     assert _rows("SELECT ha_id, ha_admin FROM users WHERE username = 'chief'") == [{"ha_id": BOSS, "ha_admin": 1}]
-    page = panel.get("/settings/user", headers=HEAD).text
-    assert "Guest" in page and "/account/users/ha" in page  # the other one from Home Assistant, without an account yet
-    r = post(panel, "/account/users/ha", {"ha": GUEST})
-    assert r.headers["location"].split("?")[0].endswith(f"/settings/users/{uid_of(GUEST)}")
+    page = panel.get("/settings/system", headers=HEAD).text
+    assert "Guest" in page and "/account/users/ha" in page  # not added as a user by switching on
+    assert _rows("SELECT is_admin FROM users") == [{"is_admin": 1}]  # who was a user is an administrator
+    post(panel, "/account/users/ha", {"ha": GUEST})
+    assert _rows("SELECT is_admin, outside, pw_hash IS NOT NULL AS pw, all_cars FROM users WHERE ha_id = ?", GUEST) == [
+        {"is_admin": 0, "outside": 0, "pw": 0, "all_cars": None}
+    ]
     assert panel.get(f"/settings/users/{uid_of(GUEST)}", headers=HEAD).status_code == 200
+
+
+def make_user(panel, ha_id=GUEST):
+    """The one of Home Assistant as an ordinary user: added if they are none yet, and no administrator."""
+    if not _rows("SELECT 1 FROM users WHERE ha_id = ?", ha_id):
+        post(panel, "/account/users/ha", {"ha": ha_id})
+    uid = uid_of(ha_id)
+    assert post(panel, f"/account/users/{uid}/access", {"admin_shown": "1"}).status_code == 303
+    return uid
 
 
 def test_switching_on_needs_the_list_of_home_assistant(panel, monkeypatch):
@@ -65,8 +77,8 @@ def test_switching_on_needs_the_list_of_home_assistant(panel, monkeypatch):
 
 
 def test_an_ordinary_person_of_home_assistant_cannot_switch_on(panel):
-    r = post(panel, "/account/rights", {"on": "1"}, headers=OTHER)
-    assert "m=acct.ha_list" in r.headers["location"]
+    assert post(panel, "/account/rights", {"on": "1"}, headers=OTHER).status_code == 403
+    assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == []
 
 
 def test_switching_on_needs_to_know_who_switches(panel):
@@ -78,10 +90,9 @@ def test_switching_on_needs_to_know_who_switches(panel):
 
 def test_the_rights_of_a_person_are_saved_and_hold(panel):
     post(panel, "/account/rights", {"on": "1"})
-    post(panel, "/account/users/ha", {"ha": GUEST})
-    uid = uid_of(GUEST)
+    uid = make_user(panel)
     car = _rows("SELECT id FROM vehicles")[0]["id"]
-    assert panel.get(f"/v/{car}", headers=OTHER).status_code == 404
+    assert panel.get(f"/v/{car}", headers=OTHER).status_code == 404  # added after switching on: no car yet
     form = {"all": "hidden", f"car-{car}": "view", f"a-{car}-fuel": "edit", f"a-{car}-trips": "hidden", f"a-{car}-overview": "hidden"}
     assert post(panel, f"/account/users/{uid}/rights", form).status_code == 303
     assert _rows("SELECT area, level FROM user_areas ORDER BY area") == [
@@ -113,7 +124,7 @@ def test_a_password_set_by_somebody_else_is_changed_at_the_first_sign_in_from_ou
     from carassistant import web
 
     post(panel, "/account/create", {"username": "chief", "password": PW, "password2": PW})
-    post(panel, "/account/users/add", {"username": "guest", "password": PW})
+    post(panel, "/account/users/add", {"username": "guest", "password": PW, "outside": "1"})
     assert _rows("SELECT must_change FROM users WHERE username = 'guest'") == [{"must_change": 1}]
     out = TestClient(web.app, client=("203.0.113.7", 5000), follow_redirects=False)
     site = {"Origin": "http://testserver"}
@@ -149,6 +160,7 @@ def test_outside_is_only_switched_with_an_own_password(panel):
 
 
 def test_a_new_person_starts_with_nothing_once_people_are_told_apart(panel):
+    post(panel, "/account/create", {"username": "chief", "password": PW, "password2": PW})
     post(panel, "/account/rights", {"on": "1"})
     r = post(panel, "/account/users/add", {"username": "newone", "password": PW})
     row = _rows("SELECT id, outside, all_cars, must_change FROM users WHERE username = 'newone'")[0]
@@ -156,12 +168,29 @@ def test_a_new_person_starts_with_nothing_once_people_are_told_apart(panel):
     assert r.headers["location"].split("?")[0].endswith(f"/settings/users/{row['id']}")
 
 
+def test_the_role_of_a_new_user_is_chosen_only_with_rights_per_person(panel):
+    post(panel, "/account/create", {"username": "chief", "password": PW, "password2": PW})
+    assert 'name="role"' not in panel.get("/settings/system", headers=HEAD).text
+    post(panel, "/account/users/add", {"username": "before", "password": PW, "role": "admin"})
+    assert _rows("SELECT is_admin FROM users WHERE username = 'before'") == [
+        {"is_admin": 0}
+    ]  # no roles to choose: no administrator by a form field
+    post(panel, "/account/rights", {"on": "1"})
+    assert 'name="role"' in panel.get("/settings/system", headers=HEAD).text
+    r = post(panel, "/account/users/add", {"username": "boss2", "password": PW, "role": "admin"})
+    assert r.headers["location"].split("?")[0].endswith("/settings/system")
+    assert _rows("SELECT is_admin, outside, must_change FROM users WHERE username = 'boss2'") == [
+        {"is_admin": 1, "outside": 0, "must_change": 1}
+    ]
+    post(panel, "/account/users/add", {"username": "plain", "password": PW, "role": "user"})
+    assert _rows("SELECT is_admin, all_cars FROM users WHERE username = 'plain'") == [{"is_admin": 0, "all_cars": None}]
+
+
 def test_an_ordinary_person_chooses_their_own_password_before_anybody_can_sign_in_from_outside(panel):
     """Nobody can sign in from outside yet: a normal person is not shown the form for the FIRST account (it would refuse them) but one for their own
     password. The password alone opens nothing: an administrator switches the way in from outside on."""
     post(panel, "/account/rights", {"on": "1"})
-    post(panel, "/account/users/ha", {"ha": GUEST})
-    uid = uid_of(GUEST)
+    uid = make_user(panel)
     car = _rows("SELECT id FROM vehicles")[0]["id"]
     post(panel, f"/account/users/{uid}/rights", {"all": "hidden", f"car-{car}": "view"})
     page = panel.get("/settings/user", headers=OTHER).text

@@ -4,8 +4,8 @@ set -e
 
 export CARASSISTANT_DATA="/data"
 export CARASSISTANT_LOG_LEVEL="$(bashio::config 'log_level')"
-# the emergency switch of the user rights (config.ha_all_admins)
-export CARASSISTANT_HA_ALL_ADMINS="$(bashio::config 'ha_all_admins')"
+# the way out when the user rights went wrong (config.rights_reset): read at this start
+export CARASSISTANT_RIGHTS_RESET="$(bashio::config 'rights_reset')"
 
 # The MQTT service of the Supervisor (a broker app, when one is installed). Asked quietly with curl: bashio::services.available writes an ERROR line
 # ("Service not enabled") into the log at every start of an installation that has no broker, though that is no error at all.

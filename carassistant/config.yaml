@@ -1,8 +1,9 @@
 ---
 # https://developers.home-assistant.io/docs/apps/configuration
 name: Car Assistant
-version: "0.9.16"
+version: "0.9.17"
 slug: carassistant
+image: "ghcr.io/matze89x/carassistant"  # pulled ready-made, not built on the device (.github/workflows/release-image.yml; docs/maintaining.md)
 description: Beta · Drive · Log · Go – vehicle logbook for Home Assistant – fuel, service, parts, documents, appointments, trips, km counters. One or many cars.
 url: https://github.com/Matze89x/ha-car-assistant
 stage: stable  # the flag of Home Assistant (stable | experimental | deprecated) - not our Alpha / Beta label: for Home Assistant this app is finished enough to be "stable"
@@ -31,11 +32,11 @@ map:
 options:
   log_level: warning
   mqtt_sensors: true
-  ha_all_admins: false
+  rights_reset: false
 schema:
   log_level: list(debug|info|warning|error)
   mqtt_sensors: bool
-  ha_all_admins: bool
+  rights_reset: bool
   mqtt_host: str?
   mqtt_port: port?
   mqtt_user: str?

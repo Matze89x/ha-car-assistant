@@ -4,6 +4,20 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.17 Beta
+### 📦 Neu: fertige Pakete
+**Car Assistant wird nicht mehr auf deinem Home Assistant gebaut.** Die App wird einmal bei GitHub gebaut, für beide Gerätearten (amd64 und aarch64), und dein Home Assistant lädt sie nur noch herunter. Installieren und Aktualisieren geht viel schneller, und auf deinem Gerät kann kein Bau mehr fehlschlagen.
+
+### Außerdem neu
+- **Rechteverwaltung** (aus, bis du sie einschaltest): Personen aus Home Assistant werden erkannt und als Benutzer angelegt. Jede sieht nur die Autos und Bereiche, die ihr gegeben wurden (ausgeblendet, ansehen, bearbeiten). Beim ersten Einschalten sind alle angelegten Benutzer Administrator, der Besitzer von Home Assistant immer.
+- **Benutzerverwaltung** ist jetzt ein eigenes Fenster unter *Einstellungen → System*, nur für Administratoren. Dein eigener Name und dein Passwort bleiben unter *Einstellungen → Benutzer*.
+- Ein neu angelegter Benutzer kann sich nur dann von außen anmelden, wenn *Anmelden von außen* für ihn eingeschaltet ist. Vorhandene Benutzer behalten ihren Zugang.
+- **Vorher angelegte Benutzer** behalten ihr Passwort. Damit einer deiner wird, gibst du unter *Einstellungen → Benutzer* seinen Namen und sein Passwort ein; am Namen wird nichts erraten.
+- **Ausgesperrt?** Die Add-on-Option *Rechteverwaltung zurücksetzen* macht nach einem Neustart wieder alle zu Administratoren und schaltet die Rechte aus. Von außen kann sich dann nur noch der Besitzer von Home Assistant anmelden, bis du es für die anderen wieder einschaltest.
+- **Behoben:** Ein Löschen-Knopf, der direkt nach einem Seitenwechsel angetippt wurde, konnte ohne Rückfrage löschen; zwei sehr schnell nacheinander geänderte Einstellungen konnten die ältere speichern.
+- **Behoben:** Der Kurzstrecken-Blick beim Diesel zählte 31 statt 30 Tage; die erfundenen Fahrer eines Demo-Autos verschwinden beim Löschen des Autos aus der Fahrerliste.
+- **Besser:** Drei neue Demoautos mit Fahrern bei jeder Fahrt, Ortsnamen, wiederkehrenden Terminen und glaubwürdigem Verbrauch.
+
 ## 0.9.16 Beta
 - **Standard-Fahrer und Standard-Kategorie:** ein Stern neben jedem Eintrag der beiden Listen. Neue Fahrten des Autos bekommen ihn; ein Administrator wird einmal gefragt, ob auch alle bisherigen Fahrten des Autos ihn bekommen.
 - **Startseiten-Kachel Fahrstil:** bewertet alle Fahrer (Standard), den angemeldeten Benutzer oder einen Fahrer und öffnet die Auswertung schon auf ihn gefiltert.

@@ -198,6 +198,10 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_117.sql").read_text(encoding="utf-8"),  # notifications: urgent per person
     (SCHEMA_DIR / "migrations_118.sql").read_text(encoding="utf-8"),  # log book: the driver of a drive, the lists of categories and drivers
     (SCHEMA_DIR / "migrations_119.sql").read_text(encoding="utf-8"),  # rights per person (rights.py)
+    (SCHEMA_DIR / "migrations_120.sql").read_text(
+        encoding="utf-8"
+    ),  # the role is the app's own; the owner of Home Assistant stays administrator
+    (SCHEMA_DIR / "migrations_121.sql").read_text(encoding="utf-8"),  # who an account belonged to before its link was taken away
 ]
 
 

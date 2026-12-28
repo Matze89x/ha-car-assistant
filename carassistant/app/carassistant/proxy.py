@@ -14,7 +14,7 @@ import logging
 import threading
 import time
 from http.cookies import SimpleCookie
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote
 
 from . import accounts, config, connectors, db, framehead, pluginsvc, rights, themes, traffic
 from .auth_web import COOKIE
@@ -194,7 +194,7 @@ def permitted(route: dict, method: str, headers: list[tuple[bytes, bytes]], quer
             return True
         if owner is None:
             return False
-        cars = [v for k, v in (p.partition("=")[::2] for p in query.split("&")) if k == "car" and v]
+        cars = [v for k, v in parse_qsl(query, keep_blank_values=True) if k == "car" and v]  # (decoded, as the service reads it)
         if any(car != str(owner[0]) for car in cars):  # (a car the page is not installed for)
             return False
         return rights.service(conn, person, owner[0], owner[1], method)
@@ -204,7 +204,7 @@ def identity(headers: list[tuple[bytes, bytes]], query: str, client: str) -> lis
     """The two headers a service gets for a non-public route: ``X-CA-Vehicle`` (the car of the page, from ``?car=``, only if it exists) and
     ``X-CA-User`` (the id of the signed-in person - no name - or ``ha`` inside Home Assistant). Never cookies."""
     out: list[tuple[str, str]] = []
-    car = next((v for k, v in (p.partition("=")[::2] for p in query.split("&")) if k == "car"), "")
+    car = next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "car"), "")
     with db.tx() as conn:
         if car.isdigit() and len(car) < 10 and conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (int(car),)).fetchone():
             out.append(("X-CA-Vehicle", car))

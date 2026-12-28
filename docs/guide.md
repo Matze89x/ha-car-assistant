@@ -926,7 +926,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 
 The pencils beside *Username* and *Password* open a small window. A new password asks for the old one; from outside a new name asks for the password, too. *Sign out other devices* ends every other sign-in of yours and keeps this one; *Sign out* ends this one.
 
-**Forgot the password?** An administrator sets a new one (*Users → Manage*); at the next sign-in from outside the person chooses their own. For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
+**Forgot the password?** An administrator sets a new one (*Settings → System → User management → Manage*); at the next sign-in from outside the person chooses their own. For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
 
 ### Passkeys
 
@@ -950,27 +950,31 @@ The passcode belongs to you and to the device. It exists only when you are signe
 
 ### Users and the administrator
 
-*Account & login → Users* lists everybody who may sign in, with their passkeys and the day of the last sign-in. Several people can be administrators; one always remains.
+**Your own account** stands on top, under *Account & login*. The user name is filled in from Home Assistant and *Rights* shows what you are - *Administrator* or *User*. You only type a password (twice). It belongs to Car Assistant, **not** to Home Assistant, and is needed only for the app's own address from outside. The switch *Sign in from outside* is beside it. Afterwards name and password are changed with the pencil. *User in Home Assistant* says which person the account belongs to; if it passes to another person, its password, passkeys and sign-ins are removed (also when it stood without a person in between). With *Rights management* on, another administrator changes this for your own account. The account of the owner of Home Assistant keeps its person.
 
-1. *Add user*: a name and a first password. Tell the person - at their first sign-in from outside they have to choose a password of their own.
+**Everybody** is listed under *Settings → System → User management*, which only administrators see: in front the users of the app, your own account first (*You*); people of Home Assistant who are no user here yet are folded under *Not added as users*; the users of Home Assistant are in it also while *Rights management* is off. The app keeps that list up to date - about once a minute and when you open *Settings → User*: a new name shows beside the account, and somebody deleted or switched off in Home Assistant is marked.
+
+1. *Create user* (for people without Home Assistant): a name and a first password, with *Rights management* on also their rights. You can create them once your own account has a password. *Sign in from outside* is off until you switch it on. Tell the person - at their first sign-in from outside they have to choose a password of their own.
 2. *Manage* beside a person opens their page: the account, the user of Home Assistant that belongs to it, the administrator switch, the switch *Sign in from outside*, a new password (every sign-in of that person ends), remove the passkeys or delete the person, and below it their rights.
 
-**Sign in from outside** is a switch on the person's page that only an administrator can set. Without it, or without an own password, there is no way in from outside - not by password, passkey or passcode. With *Rights per person* on, a new account starts with the switch off; accounts that existed before keep what they had.
+**Sign in from outside** can only be set by an administrator. Without it, or without an own password, there is no way in from outside - not by password, passkey or passcode.
 
-### Rights per person
+**The owner of Home Assistant** is always an administrator. Nobody else can delete that account, make it a user or set its password.
 
-Without the switch *Rights per person* everything stays as it was: whoever opens the panel inside Home Assistant has the administrator's rights, and a user signed in from outside works with all cars.
+### Rights management
 
-**Switching it on** (*Settings → User → Users*, at the bottom): Home Assistant tells the app who is who, so it has to be done **inside Home Assistant** by an administrator of Home Assistant. Choose *Your account here* - your user of Home Assistant is linked to that account, or a new one is made - and save.
+Without the switch *Rights management* everything stays as it was: whoever opens the panel inside Home Assistant has the administrator's rights, and a user signed in from outside works with all cars.
 
-From then on the app knows who opens it:
+**Switching it on** (*Settings → System → User management*, at the bottom): Home Assistant tells the app who is who, so it has to be done **inside Home Assistant** by an administrator of Home Assistant.
 
-- **Administrators of Home Assistant** (and its owner) are always administrators here.
-- **Other users of Home Assistant** get an account at their first visit (or with *Create* beside their name in the list). It has no password, and it sees **no car** until an administrator gives one. Car Assistant never sees a password of Home Assistant.
-- An account and a user of Home Assistant are linked once, on the person's page. Two people with the same name stay two people.
+- **The first time, every user added here is an administrator.** People of Home Assistant who are not added stay that way: they see no car until you add them and give one. Then make those who should be into users: on their page, switch *Administrator* off. Several people can be administrators; one always remains.
+- A user keeps the cars they had until you change them under *Rights*.
+- **Who comes later** (a new user in Home Assistant) is a user without any car, until an administrator gives one. Car Assistant never sees a password of Home Assistant.
+- **Users you created before** keep their password, and nothing is guessed by a name. If you already have a user, open *Settings → User* and enter **its name and password**: it becomes yours. A user that was made automatically and never set up (no password, no car of its own) makes way. Only when there is just one administrator in Home Assistant and just one such user is it taken as yours without asking. While users with a password belong to nobody and yours is not clear, switching the rights on says so and changes nothing. Did a second user come about by mistake? *Take over another user* on your own card does the same. Forgot that password? An administrator sets a new one under *User management*.
+- An account and a user of Home Assistant are linked once.
 - **From outside**, a person signs in with the account of the app, if an administrator has switched that on.
 
-**What can be given**, on the person's page under *Rights*:
+**What can be given** to a user, on their page under *Rights*:
 
 - *All cars, also new ones*: *No access*, *View* or *Edit*.
 - *This car*: the same for one car, or *As above*.
@@ -981,7 +985,7 @@ From then on the app knows who opens it:
 
 **Only administrators** add, archive or delete cars, change the settings of a car (design, photo, tiles of the start page, functions) and of the app, manage plugins, integrations and their buttons (commands to the car included), sources, backups and users.
 
-**Locked out?** Home Assistant administrators cannot lose their rights. If something is wrong anyway, switch on the option `ha_all_admins` of the app in Home Assistant (*Configuration* tab) and restart it: everybody who comes through Home Assistant is an administrator again.
+**Locked out, or the rights went wrong?** In Home Assistant open the app, tab *Configuration*, switch on *Reset the user rights*, save and restart the app. Everybody is an administrator again and *Rights management* is off. From outside only the owner of Home Assistant can still sign in - switch it on again for the others. It happens once; switch the option off afterwards.
 
 Pages that a plugin serves with a public route of its own (for devices without a login) are not covered: they are public on purpose.
 

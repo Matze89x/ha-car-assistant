@@ -1,6 +1,6 @@
-"""Settings -> User, the card *Users*: you stand on top, everybody else (with or without an account) is folded under one row that opens. A line stands between
-any two people, the buttons of the rows are one column, and on a phone *Manage* is the pencil while *Create* keeps its word. On a real browser; skipped
-without one."""
+"""Settings -> System, the card *User management*: the users of the app stand in front (you first), who Home Assistant knows but is no user is folded under one
+row that opens. A line stands between any two people, the buttons of the rows are one column, and on a phone *Manage* is the pencil while *Create* keeps its word.
+On a real browser; skipped without one."""
 
 import json
 import sys
@@ -33,7 +33,9 @@ MEASURE = """JSON.stringify((function () {
              word: !!span && getComputedStyle(span).display !== 'none', under: Array.prototype.some.call(li.querySelectorAll('.ar-v > *'), function (e) {
                var q = e.getBoundingClientRect(); return q.width && q.right > r.left + 1 && q.left < r.right - 1 && q.bottom > r.top + 1 && q.top < r.bottom - 1; }) };
   };
-  return { open: fold.open, people: document.querySelectorAll('.acct-users > li').length, summary: fold.querySelector('summary').innerText.replace(/\\s+/g, ' ').trim(), rows: rows.map(box),
+  var ul = document.querySelector('#users > .acct-users').getBoundingClientRect(), btn = document.querySelector('#users > .form-bar button').getBoundingClientRect(),
+      f = fold.getBoundingClientRect(), sw = document.querySelector('#users > #rights').getBoundingClientRect();
+  return { gap: f.top - ul.bottom, above: btn.top - f.bottom, below: sw.top - btn.bottom, open: fold.open, people: document.querySelectorAll('.acct-users > li').length, summary: fold.querySelector('summary').innerText.replace(/\\s+/g, ' ').trim(), rows: rows.map(box),
            over: document.documentElement.scrollWidth - window.innerWidth };
 })())"""
 
@@ -47,18 +49,21 @@ def users():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None, prepare=SEED) as (base, _slug, _pk), Browser() as b:
-        yield b, f"{base}/settings/user"
+        yield b, f"{base}/settings/system"
 
 
 @pytest.mark.parametrize("width", [390, 800])
-def test_everybody_but_you_is_folded_away_and_the_rows_stand_in_one_column(users, width):
+def test_the_users_stand_in_front_and_the_rows_in_one_column(users, width):
     b, page = users
     b.open(page, width, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('details.acct-more')", seconds=20)
     closed = json.loads(b.run(MEASURE))
-    assert not closed["open"] and len(closed["rows"]) == 1, closed  # only you
-    assert closed["summary"].startswith("Other people in the system") and closed["summary"].endswith(str(closed["people"] - 1)), closed
-    assert closed["people"] >= 5, closed  # the second account and three from Home Assistant, at least
+    assert not closed["open"] and len(closed["rows"]) >= 2, closed  # in front: the users of the app (you first)
+    assert closed["summary"] == "Not added as users", closed  # (no count)
+    assert abs(closed["gap"]) < 1 and abs(closed["above"] - closed["below"]) < 1, (
+        closed
+    )  # no extra air under the list; the button stands in the middle
+    assert closed["people"] - len(closed["rows"]) == 3, closed  # the three of Home Assistant without an account
     b.run("document.querySelector('details.acct-more > summary').click()")
     b.wait_for("document.querySelector('details.acct-more').open", seconds=10)
     got = json.loads(b.run(MEASURE))
@@ -71,3 +76,97 @@ def test_everybody_but_you_is_folded_away_and_the_rows_stand_in_one_column(users
         assert len({r["width"] for r in rows}) == 1 and all(r["word"] for r in rows), got
     else:
         assert [r["word"] for r in rows] == [not r["link"] for r in rows], got  # Manage is the pencil, Create keeps its word
+
+
+def test_a_choice_put_back_on_the_person_page_is_saved_too(users):
+    """The page does not reload after a right is chosen: what it says it showed must move along, or the way back is taken as "not touched"."""
+    b, page = users
+    person = page.replace("/settings/system", "/settings/users/2")
+    b.open(person, 800, 1500, 1, settle=1.0)
+    b.wait_for("document.querySelector('#rights select[name=all]')", seconds=20)
+    b.run(
+        "window.caSaved = function (ok) { document.body.setAttribute('data-saved', String((+document.body.getAttribute('data-saved') || 0) + (ok ? 1 : 100))); }"
+    )
+    choose = "(function () { var s = document.querySelector('#rights select[name=all]'); s.value = '%s'; s.dispatchEvent(new Event('change', {bubbles: true})); })()"
+    shown = b.run("document.querySelector('#rights select[name=all]').value")
+    other = "view" if shown != "view" else "hidden"
+    b.run(choose % other)
+    b.run(choose % shown)  # (back to what the page came with, at once, before the first one has answered)
+    b.wait_for("document.body.getAttribute('data-saved') === '2'", seconds=20)
+    b.open(person, 800, 1500, 1, settle=1.0)
+    b.wait_for("document.querySelector('#rights select[name=all]')", seconds=20)
+    assert b.run("document.querySelector('#rights select[name=all]').value") == shown
+
+
+NOBODY_LEFT = """JSON.stringify((function () {
+  var ul = document.querySelector('#users > .acct-users'), bar = document.querySelector('#users > .form-bar'), btn = bar.querySelector('button').getBoundingClientRect();
+  return { fold: !!document.querySelector('#users .acct-more'), line: parseFloat(getComputedStyle(ul).borderBottomWidth), above: btn.top - ul.getBoundingClientRect().bottom,
+           below: document.querySelector('#users > #rights').getBoundingClientRect().top - btn.bottom };
+})())"""
+
+
+def test_the_row_of_the_others_is_left_out_when_nobody_is_left_to_add():
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with (
+        running_app(None, prepare=SEED.replace('db.set_setting(conn, "rights.ha_users", json.dumps(people))', "pass")) as (
+            base,
+            _slug,
+            _pk,
+        ),
+        Browser() as b,
+    ):
+        b.open(f"{base}/settings/system", 800, 1500, 1, settle=1.0)
+        b.wait_for("document.querySelector('#users > .acct-users')", seconds=20)
+        got = json.loads(b.run(NOBODY_LEFT))
+    assert not got["fold"] and got["line"] >= 0.5 and abs(got["above"] - got["below"]) < 1, (
+        got
+    )  # one line, then the button, with the same air
+
+
+DELETE = """JSON.stringify((function () {
+  var r = function (e) { return e.getBoundingClientRect(); }, q = function (s) { return document.querySelector(s); };
+  var pw = q('#access .sub-card button'), del = q('#access > .form-bar button.danger'), card = q('#access');
+  var icon = function (b) { return Math.round(r(b.querySelector('.ico')).width); };
+  return { words: [pw.innerText.trim(), del.innerText.trim()], height: [r(pw).height, r(del).height], icon: [icon(pw), icon(del)],
+           above: r(del).top - r(q('#access > .sub-card')).bottom, edge: r(card).right - parseFloat(getComputedStyle(card).paddingRight) - parseFloat(getComputedStyle(card).borderRightWidth) - r(del).right };
+})())"""
+
+
+@pytest.mark.parametrize("width", [360, 800])
+def test_deleting_a_user_is_the_standard_button_under_the_password_window(users, width):
+    b, page = users
+    b.open(page.replace("/settings/system", "/settings/users/2"), width, 1500, 1, settle=1.0)
+    b.wait_for("document.querySelector('#access > .form-bar button.danger')", seconds=20)
+    got = json.loads(b.run(DELETE))
+    assert got["words"] == ["Create password", "Delete user"], got
+    assert got["icon"][0] == got["icon"][1] and abs(got["height"][0] - got["height"][1]) < 1, got  # built like the button over it
+    assert abs(got["above"] - 10) < 1 and abs(got["edge"]) < 1.5, (
+        got
+    )  # THE distance of the design, at the right edge of the window like every button
+
+
+FIELD_LINES = """JSON.stringify(Array.prototype.map.call(document.querySelectorAll('%s'), function (l) {
+  var s = getComputedStyle(l), c = l.querySelector('select, input').getBoundingClientRect();
+  return { line: Math.round(parseFloat(s.borderTopWidth)), above: Math.round(parseFloat(s.marginTop)), below: Math.round(parseFloat(s.paddingTop)) };
+}))"""
+
+
+def test_fields_under_each_other_have_one_line_between_them(users):
+    b, page = users
+    for path, sel, gap in (("/settings/user", "#prefs form > label:not(.nm-row)", 10), ("/settings/system", "#security form > label", 0)):
+        b.open(page.replace("/settings/system", path), 800, 2000, 1, settle=1.0)
+        b.wait_for(f"document.querySelectorAll('{sel}').length > 1", seconds=20)
+        got = json.loads(b.run(FIELD_LINES % sel))
+        assert got[0]["line"] == 0, (path, got)  # none above the first one
+        assert all(f["line"] >= 0 and f["below"] == 10 and f["above"] == gap for f in got[1:]), (
+            path,
+            got,
+        )  # (in a grid the gap is the air above)
+        assert b.run(
+            f"Array.prototype.every.call(document.querySelectorAll('{sel}'), function (l, i) {{ return !i || getComputedStyle(l).borderTopStyle === 'solid'; }})"
+        )

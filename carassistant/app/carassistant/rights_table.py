@@ -140,6 +140,7 @@ RULES: dict[tuple[str, str], str] = {
     ("POST", "/account/passcode/remove"): "signed",
     ("POST", "/account/lock"): "signed",
     ("POST", "/account/signout-all"): "signed",
+    ("POST", "/account/claim"): "admin",
     ("POST", "/account/create"): "admin",
     ("POST", "/account/password"): "signed",
     ("POST", "/account/username"): "signed",

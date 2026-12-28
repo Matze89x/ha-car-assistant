@@ -1,7 +1,7 @@
 ---
 # https://developers.home-assistant.io/docs/apps/configuration
 name: Car Assistant Developer
-version: "0.9.17.7"
+version: "0.9.18.1"
 slug: carassistant_dev
 image: "ghcr.io/matze89x/carassistant-dev"  # pulled ready-made, not built on the device (.github/workflows/images.yml; docs/maintaining.md)
 description: Developer version of Car Assistant - the newest development state from the dev branch, for testing. May contain unfinished features. Runs next to Car Assistant with its own data.
@@ -32,11 +32,11 @@ map:
 options:
   log_level: warning
   mqtt_sensors: true
-  ha_all_admins: false
+  rights_reset: false
 schema:
   log_level: list(debug|info|warning|error)
   mqtt_sensors: bool
-  ha_all_admins: bool
+  rights_reset: bool
   mqtt_host: str?
   mqtt_port: port?
   mqtt_user: str?

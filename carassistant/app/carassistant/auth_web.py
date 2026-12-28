@@ -195,6 +195,29 @@ def _acting_user(request: Request, conn: sqlite3.Connection):
     return accounts.get_user(conn, uid) if uid else None
 
 
+def own_account(request: Request, conn: sqlite3.Connection):
+    """The account that is THIS person's own: what the top card of Settings -> User shows and what the routes behind it change. Signed in from outside: that
+    account. In the panel the one linked to the person of Home Assistant. While nobody linked them, for an administrator: the user that can only be theirs
+    (``hausers.sure``) - with a way in, nothing is guessed, least of all by a name - and without one the account the panel acts as. Else there is none."""
+    user = getattr(request.state, "user", None)
+    if user is not None:
+        return accounts.get_user(conn, user["id"])
+    ha_id = rights.ha_user_id(request)
+    if not ha_id:
+        return _acting_user(request, conn)
+    linked = hausers.of_account(conn, ha_id)
+    if linked is not None:
+        return linked
+    if not rights.manages(conn, request):
+        return None
+    if hausers.person(conn, ha_id) is not None and hausers.unclaimed(conn, ha_id):
+        return hausers.sure(conn, ha_id)
+    first = _acting_user(request, conn)  # (no user with a way in waits for anybody - or Home Assistant has not told its users yet)
+    if first is None or first["ha_id"] or first["ha_was"] not in (None, ha_id):  # (it is, or was until now, somebody else's)
+        return None
+    return first
+
+
 def _rp(request: Request) -> tuple[str, str]:
     """(rp_id, origin) of the address the browser uses; the configured external URL wins."""
     if config.external_url():
@@ -330,12 +353,13 @@ async def setup_access_submit(request: Request):
     choice = str(form.get("choice") or "local")
     if not rights.is_admin(request):
         return go(request, "/", "acct.need_admin")
+    await _know_the_person(request)
     with db.tx() as conn:
         if choice == "external" and not accounts.has_users(conn):
             if str(form.get("password") or "") != str(form.get("password2") or ""):
                 return go(request, f"/setup/access?next={nxt}", "acct.pw_mismatch")
             try:
-                accounts.create_user(conn, str(form.get("username") or ""), str(form.get("password") or ""), admin=True)
+                give_access(request, conn, str(form.get("username") or ""), str(form.get("password") or ""), True)
             except accounts.AccountError as exc:
                 return go(request, f"/setup/access?next={nxt}", exc.key)
         db.set_setting(conn, SETUP_KEY, "1")
@@ -354,31 +378,49 @@ def _port_state() -> str:
 
 
 def account_context(request: Request, conn: sqlite3.Connection) -> dict:
-    me = _acting_user(request, conn)
+    me = own_account(request, conn)
     external = _is_external(request)
     admin = rights.is_admin(request)
-    ha_id = rights.ha_user_id(request) if admin else ""
-    linked = hausers.of_account(conn, ha_id) if ha_id else None
+    manages = rights.manages(conn, request)  # (the other people: the list, their pages, the switch)
+    ha_id = rights.ha_user_id(request)
+    person = hausers.person(conn, ha_id) if ha_id else None
+    people = hausers.known(conn) if manages else []  # what Home Assistant said last
+    active = {u["id"] for u in people if u["active"]}
+    by_ha = conn.execute("SELECT id, ha_id FROM users WHERE ha_id IS NOT NULL").fetchall() if people else []
+    mine = me["id"] if me else None
+    everybody = accounts.list_users(conn) if manages else []
     return {
         "acct_rights_on": rights.enabled(conn),
-        "acct_ha_link_me": bool(ha_id and linked is None),  # the panel names somebody who has no account yet
-        "acct_ha_name": (hausers.person(conn, ha_id) or {}).get("name", "") if ha_id else "",
-        "acct_ha_free": [u for u in hausers.known(conn) if u["active"] and hausers.of_account(conn, u["id"]) is None] if admin else [],
-        "acct_first_admin": accounts.admin_id(conn),
+        "acct_ha_link_me": bool(ha_id and person and me is not None and not me["ha_id"]),
+        "acct_ha_name": (person or {}).get("name", ""),
+        "acct_ha_username": (person or {}).get("username", ""),
+        # "other people": everybody but the one who is looking - their own account stands on top
+        "acct_others": [u for u in everybody if u["id"] != mine],
+        "acct_mine": next((u for u in everybody if u["id"] == mine), None),
+        "acct_ha_free": [u for u in people if u["active"] and u["id"] != ha_id and hausers.of_account(conn, u["id"]) is None],
+        "acct_ha_gone": {row["id"] for row in by_ha if row["ha_id"] not in active},
         "acct_has_users": accounts.has_users(conn),
         "acct_me": me,
         "acct_is_admin": admin,
-        "acct_users": accounts.list_users(conn) if admin else [],
-        "acct_passkeys": accounts.passkey_list(conn, me["id"]) if me else [],
+        "acct_manages": manages,
+        "acct_may_create": me is None and manages,  # an own account can be made here
+        # (their user may be among those that wait: asked while they have none of their own, or one that nobody set up)
+        "acct_maybe_mine": bool(
+            manages and person and (me is None or (me["ha_id"] == ha_id and hausers.automatic(conn, me))) and hausers.unclaimed(conn, ha_id)
+        ),
+        "acct_ha_id": ha_id,
+        # (their own user is there, another one still waits for somebody: it can be taken over)
+        "acct_can_claim": bool(manages and person and me is not None and me["ha_id"] == ha_id and hausers.unclaimed(conn, ha_id)),
+        "acct_ha_choices": hausers.free_for(conn, mine) if me and manages else [],
+        "acct_passkeys": accounts.passkey_list(conn, mine) if me else [],
         "acct_external": external,
-        "acct_old_pw": bool(me and _old_password_needed(request, conn, me["id"])),
+        "acct_old_pw": bool(me and me["has_password"] and _old_password_needed(request, conn, mine)),
         "acct_port": _port_state(),
         "acct_signed_in": getattr(request.state, "user", None) is not None,
         "acct_strict": accounts.strict(),
-        "acct_has_pin": bool(me and accounts.has_passcode(conn, me["id"])),
+        "acct_has_pin": bool(me and accounts.has_passcode(conn, mine)),
         "acct_lock_choices": accounts.LOCK_CHOICES,
-        "acct_lock_minutes": (me and conn.execute("SELECT lock_minutes FROM users WHERE id = ?", (me["id"],)).fetchone()["lock_minutes"])
-        or 15,
+        "acct_lock_minutes": (me and conn.execute("SELECT lock_minutes FROM users WHERE id = ?", (mine,)).fetchone()["lock_minutes"]) or 15,
     }
 
 
@@ -498,12 +540,12 @@ async def account_passcode(request: Request):
     form = await request.form()
     try:
         with db.tx() as conn:
-            me = _acting_user(request, conn)
+            me = own_account(request, conn)
             if me is None or getattr(request.state, "user", None) is None:
                 raise accounts.AccountError("acct.pin_session")
             if str(form.get("code") or "") != str(form.get("code2") or ""):
                 raise accounts.AccountError("acct.pw_mismatch")
-            if not accounts._own_password_ok(conn, me["id"], str(form.get("current") or "")):
+            if not accounts.own_password_ok(conn, me["id"], str(form.get("current") or "")):
                 raise accounts.AccountError("acct.pw_wrong")
             minutes = str(form.get("minutes") or "15")
             accounts.set_passcode(conn, me["id"], str(form.get("code") or ""), int(minutes) if minutes.isdigit() else 15)
@@ -516,7 +558,7 @@ async def account_passcode(request: Request):
 @app.post("/account/passcode/remove")
 def account_passcode_remove(request: Request):
     with db.tx() as conn:
-        me = _acting_user(request, conn)
+        me = own_account(request, conn)
         if me is not None:
             accounts.clear_passcode(conn, me["id"])
     return _back(request, "pin_removed", "#passcode")
@@ -533,7 +575,7 @@ def account_lock(request: Request):
 @app.post("/account/signout-all")
 def account_signout_all(request: Request):
     with db.tx() as conn:
-        me = _acting_user(request, conn)
+        me = own_account(request, conn)
         if me is not None:
             accounts.delete_user_sessions(conn, me["id"], request.cookies.get(COOKIE))
     return _back(request, "signed_out_all", "#account")
@@ -543,28 +585,97 @@ def _back(request: Request, msg: str, anchor: str = "") -> RedirectResponse:
     return go(request, "/settings/user" + anchor, msg)
 
 
+def _people(request: Request, msg: str) -> RedirectResponse:
+    """Back to the user management (Settings -> System): what was done there is answered there."""
+    return go(request, "/settings/system#users", msg)
+
+
 def _need_admin(request: Request, conn: sqlite3.Connection):
-    me = _acting_user(request, conn)
-    if me is None or not rights.is_admin(request):
+    """The own account of who is about to do something with OTHER people."""
+    me = own_account(request, conn)
+    if me is None or not rights.manages(conn, request):
         raise accounts.AccountError("acct.need_admin")
     return me
 
 
+def _not_the_owners(conn: sqlite3.Connection, uid: int, me_id: int) -> None:
+    """The account of the owner of Home Assistant is nobody else's to change."""
+    user = accounts.get_user(conn, uid)
+    if user is not None and user["ha_owner"] and uid != me_id:
+        raise accounts.AccountError("acct.owner_fixed")
+
+
+async def _know_the_person(request: Request) -> None:
+    """Before an account is made for who is here: the list of Home Assistant, so the account can be linked to them (never inside a transaction)."""
+    if rights.ha_user_id(request):
+        await run_in_threadpool(hausers.refresh, hausers.OPEN_S)
+
+
+def claim_user(request: Request, conn: sqlite3.Connection, username: str, password: str) -> int | None:
+    """An administrator says "this user is me": the name and password of a user that belongs to nobody (``hausers.claim``). None: no such user waits."""
+    ha_id = rights.ha_user_id(request)
+    if not (ha_id and rights.manages(conn, request) and hausers.person(conn, ha_id) is not None):
+        return None
+    name = username.strip().casefold()
+    theirs = next((a for a in hausers.unclaimed(conn, ha_id) if a["username"].casefold() == name), None)
+    if theirs is None:
+        return None
+    if not accounts.own_password_ok(conn, theirs["id"], password):
+        raise accounts.AccountError("acct.claim_pw")
+    hausers.claim(conn, theirs["id"], ha_id)
+    return theirs["id"]
+
+
+def give_access(request: Request, conn: sqlite3.Connection, username: str, password: str, outside: bool) -> None:
+    """User name and password for signing in from outside, on ONE'S OWN account: the one that is there without a password gets them; an administrator who
+    has none gets it now, linked to their person of Home Assistant. Nobody makes a second account for themselves, or writes into somebody else's."""
+    ha_id = rights.ha_user_id(request)
+    claimed = claim_user(request, conn, username, password)  # (their user is there already: its password says so)
+    if claimed is not None:
+        if not outside:  # (the switch of the form closes the way in; it never opens one that was closed)
+            accounts.set_outside(conn, claimed, False)
+        return
+    me = own_account(request, conn)
+    if me is not None:
+        # an ordinary user - also one of Home Assistant who is an administrator here only while the rights are off (or since they were reset): the way
+        # in from outside is an administrator's to switch on
+        if me["has_password"] or not me["is_admin"] or not rights.manages(conn, request):
+            raise accounts.AccountError("acct.need_admin")
+        accounts.own_access(conn, me["id"], username, password, outside)
+        return
+    if not rights.manages(conn, request) or (not ha_id and accounts.has_users(conn)):
+        raise accounts.AccountError("acct.need_admin")
+    uid = accounts.create_user(conn, username, password, admin=True, outside=outside)
+    conn.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (uid,))
+    if ha_id and hausers.person(conn, ha_id) is not None:
+        hausers.link(conn, uid, ha_id, by=ha_id)
+
+
+@app.post("/account/claim")
+async def account_claim(request: Request):
+    """*Take over another user*, on the own card: also when one already has a user (a second one made by mistake is put right this way)."""
+    form = await request.form()
+    await _know_the_person(request)
+    try:
+        with db.tx() as conn:
+            if claim_user(request, conn, str(form.get("username") or ""), str(form.get("password") or "")) is None:
+                raise accounts.AccountError("acct.claim_pw")
+    except accounts.AccountError as exc:
+        return _back(request, exc.key, "#account")
+    return _back(request, "saved", "#account")
+
+
 @app.post("/account/create")
 async def account_create(request: Request):
-    """First account (administrator) from the Home Assistant panel; afterwards direct access works with a login."""
+    """The own user name and password, from the top card: afterwards signing in from outside works (when the switch of the form is on)."""
     form = await request.form()
     if str(form.get("password") or "") != str(form.get("password2") or ""):
         return _back(request, "acct.pw_mismatch", "#account")
+    outside = "outside" in form if "outside_shown" in form else True
+    await _know_the_person(request)
     try:
         with db.tx() as conn:
-            who = rights.who(request)
-            if not who.admin or accounts.has_users(conn):
-                raise accounts.AccountError("acct.need_admin")
-            if who.on and who.uid:  # this person has an account already (their user of Home Assistant): it gets its way in from outside
-                accounts.own_access(conn, who.uid, str(form.get("username") or ""), str(form.get("password") or ""))
-            else:
-                accounts.create_user(conn, str(form.get("username") or ""), str(form.get("password") or ""), admin=True)
+            give_access(request, conn, str(form.get("username") or ""), str(form.get("password") or ""), outside)
             db.set_setting(conn, SETUP_KEY, "1")
     except accounts.AccountError as exc:
         return _back(request, exc.key, "#account")
@@ -586,7 +697,7 @@ async def account_password(request: Request):
         return _back(request, "acct.pw_mismatch", "#account")
     try:
         with db.tx() as conn:
-            me = _acting_user(request, conn)
+            me = own_account(request, conn)
             if me is None:
                 raise accounts.AccountError("acct.no_user")
             token = request.cookies.get(COOKIE)
@@ -604,7 +715,7 @@ async def account_username(request: Request):
     form = await request.form()
     try:
         with db.tx() as conn:
-            me = _acting_user(request, conn)
+            me = own_account(request, conn)
             if me is None:
                 raise accounts.AccountError("acct.no_user")
             accounts.change_username(
@@ -620,20 +731,27 @@ async def account_user_add(request: Request):
     form = await request.form()
     try:
         with db.tx() as conn:
-            _need_admin(request, conn)
-            told_apart = rights.enabled(conn)  # (then a new person starts with nothing: no car, no way in from outside)
+            me = _need_admin(request, conn)
+            if not me["has_password"]:  # (the own way in first: else the other person would be the only one who can sign in)
+                raise accounts.AccountError("acct.own_first")
+            told_apart = rights.enabled(conn)  # (then a new person starts with nothing: no car)
             uid = accounts.create_user(
                 conn,
                 str(form.get("username") or ""),
                 str(form.get("password") or ""),
                 str(form.get("display_name") or ""),
                 must_change=True,  # (a password somebody else chose)
-                outside=not told_apart,
+                outside="outside" in form,
                 all_cars=None if told_apart else "edit",
             )
+            admin = told_apart and str(form.get("role") or "") == "admin"  # (without the switch there are no roles to choose)
+            if admin:
+                accounts.set_admin(conn, uid, True)
     except accounts.AccountError as exc:
-        return _back(request, exc.key, "#account")
-    return go(request, f"/settings/users/{uid}", "user_added") if told_apart else _back(request, "user_added", "#account")
+        return _people(request, exc.key)
+    if told_apart and not admin:  # (an ordinary user starts with nothing: their page, to give them a car)
+        return go(request, f"/settings/users/{uid}", "user_added")
+    return _people(request, "user_added")
 
 
 @app.post("/account/users/{uid}/delete")
@@ -643,8 +761,8 @@ def account_user_delete(request: Request, uid: int):
             me = _need_admin(request, conn)
             accounts.delete_user(conn, uid, me["id"])
     except accounts.AccountError as exc:
-        return _back(request, exc.key, "#account")
-    return _back(request, "user_deleted", "#account")
+        return _people(request, exc.key)
+    return _people(request, "user_deleted")
 
 
 @app.post("/account/users/{uid}/password")
@@ -653,6 +771,7 @@ async def account_user_password(request: Request, uid: int):
     try:
         with db.tx() as conn:
             me = _need_admin(request, conn)
+            _not_the_owners(conn, uid, me["id"])
             accounts.admin_set_password(conn, uid, str(form.get("new") or ""), must_change=uid != me["id"])
     except accounts.AccountError as exc:
         return go(request, f"/settings/users/{uid}", exc.key)
@@ -663,11 +782,11 @@ async def account_user_password(request: Request, uid: int):
 def account_user_passkeys_clear(request: Request, uid: int):
     try:
         with db.tx() as conn:
-            _need_admin(request, conn)
+            _not_the_owners(conn, uid, _need_admin(request, conn)["id"])
             accounts.passkeys_clear(conn, uid)
     except accounts.AccountError as exc:
-        return _back(request, exc.key, "#account")
-    return _back(request, "passkey_removed", "#account")
+        return _people(request, exc.key)
+    return _people(request, "passkey_removed")
 
 
 @app.post("/account/passkey/options")
@@ -676,7 +795,7 @@ def account_passkey_options(request: Request):
         return JSONResponse({"ok": False, "error": _translate("acct.passkey_external")}, status_code=400)
     rp_id, _origin = _rp(request)
     with db.tx() as conn:
-        me = _acting_user(request, conn)
+        me = own_account(request, conn)
         if me is None:
             return JSONResponse({"ok": False, "error": _translate("acct.no_user")}, status_code=400)
         return JSONResponse(dict(accounts.passkey_register_begin(conn, me["id"], rp_id), ok=True))
@@ -692,7 +811,7 @@ async def account_passkey_register(request: Request):
 
         def work():
             with db.tx() as conn:
-                me = _acting_user(request, conn)
+                me = own_account(request, conn)
                 if me is None:
                     raise accounts.AccountError("acct.no_user")
                 return accounts.passkey_register_finish(
@@ -710,7 +829,7 @@ async def account_passkey_register(request: Request):
 @app.post("/account/passkey/{pk_id}/delete")
 def account_passkey_delete(request: Request, pk_id: int):
     with db.tx() as conn:
-        me = _acting_user(request, conn)
+        me = own_account(request, conn)
         if me is not None:
             accounts.passkey_delete(conn, me["id"], pk_id)
     return _back(request, "passkey_removed", "#account")

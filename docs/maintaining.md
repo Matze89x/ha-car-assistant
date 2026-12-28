@@ -37,14 +37,32 @@ The package repository `ha-car-assistant-sources` is copied into `carassistant/a
 
 ## Ready-made images
 
-The Developer add-on can be **pulled instead of built**: with `image: ghcr.io/matze89x/carassistant-dev` in `carassistant-dev/config.yaml`, Home Assistant downloads exactly `image:version`. `.github/workflows/images.yml` builds it on every push to `dev` that changes that file, on a real ARM and a real Intel/AMD machine, from the Dockerfile of the released app plus the mark of the Developer add-on; each image is started and asked before it is pushed. A tag that exists is never built again.
+Both add-ons are **pulled instead of built**: with `image:` in its `config.yaml`, Home Assistant downloads exactly `image:version`. Each version is built by GitHub on a real ARM and a real Intel/AMD machine; each image is started and asked before it is pushed, and a tag that exists is never built again.
 
-- **Order:** push `dev` → CI and the image jobs green → `tools/publish_dev.sh`. It asks `tools/image_check.py` first: without a login, both architectures, and nothing in `carassistant/` changed since the number was set - else the number does not go to `main`. `--number-only` publishes just the number and the `image` line.
-- **At a release** `dev` goes to `main` with the next base number of the Developer add-on: wait for the image jobs of that commit and run `python3 tools/image_check.py carassistant-dev` **before** pushing `main`.
+| | Released app | Developer add-on |
+|---|---|---|
+| `image:` in | `carassistant/config.yaml`: `ghcr.io/matze89x/carassistant` | `carassistant-dev/config.yaml`: `ghcr.io/matze89x/carassistant-dev` |
+| Workflow | `.github/workflows/release-image.yml` | `.github/workflows/images.yml` |
+| Built on a push that changes `config.yaml` or the workflow | to `dev`; to `main` only if the tag is still missing | to `dev` |
+| Content | `carassistant/Dockerfile` as it is | the same, plus the mark of the Developer add-on |
+
+The released app is pulled from the first release whose `carassistant/config.yaml` has the `image` line; older versions are built on the device.
+
+**A release, in this order** (Home Assistant reads `main`: the number must not be there before its image):
+
+1. On `dev`: merge `origin/main`, so that `main` can be moved forward to the release commit without a new commit.
+2. The **release commit**: the version set by `tools/release.py`, the changelog texts and everything else under `carassistant/` (the `image` line too). **After the commit that sets the version, nothing under `carassistant/` changes**, else no image is built under that number. The next base of the Developer add-on (`python tools/release.py dev <next>`) may follow: it leaves `carassistant/` alone.
+3. `git push origin dev`, then `tools/ci_wait.sh`: it waits for the CI **and** the image jobs.
+4. `python3 tools/image_check.py carassistant` and `python3 tools/image_check.py carassistant-dev`: without a login, both architectures. Both must say the image is there.
+5. Only now push **the same commit** to `main`: `git push origin <SHA>:refs/heads/main`.
+
+A failed image job with a passing cause (network) is started again on GitHub (*Re-run failed jobs*). If the app itself has to be changed after the version was set, count the version up (`tools/release.py fix`) and start again at step 2.
+
+**The Developer add-on between releases:** push `dev` → CI and the image jobs green → `tools/publish_dev.sh`. It asks `tools/image_check.py` first, and checks that nothing in `carassistant/` changed since the number was set - else the number does not go to `main`. `--number-only` publishes just the number and the `image` line.
+
 - **Never delete old tags:** installing, restoring a backup and going back a version pull them.
-- **Once, by hand:** a new package on GitHub starts **private**. Make it public (GitHub → your profile → Packages → the package → Package settings → Change visibility), or nobody can pull it.
-- **Back to building on the device:** take the `image` line out and count the version up; the `Dockerfile` of `carassistant-dev/` is still there for that.
-- The released app is still built on the device; it follows with a release, once the Developer add-on has proven the way.
+- **Once, by hand:** a new package on GitHub starts **private** - `ghcr.io/matze89x/carassistant` too, at its first build. Make it public (GitHub → your profile → Packages → the package → Package settings → Change visibility), or nobody can pull it; step 4 fails until then.
+- **Back to building on the device:** take the `image` line out and count the version up; the `Dockerfile` of each folder is still there for that.
 
 ## Labels and automation
 

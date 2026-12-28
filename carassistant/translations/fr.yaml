@@ -17,8 +17,8 @@ configuration:
   mqtt_password:
     name: Broker MQTT personnel - mot de passe
     description: "Facultatif."
-  ha_all_admins:
-    name: "Urgence : tous depuis Home Assistant sont administrateurs"
-    description: "Interrupteur d'urgence pour les droits des utilisateurs : activé, toute personne qui ouvre l'application via Home Assistant est administrateur, quels que soient les droits dans l'application. Seuls les administrateurs de Home Assistant accèdent à cette page. Redémarrez l'application après un changement, puis désactivez-le."
+  rights_reset:
+    name: "Réinitialiser les droits des utilisateurs"
+    description: "Si les droits des utilisateurs posent problème : activez, enregistrez, redémarrez l'application. Ensuite tout le monde est de nouveau administrateur, \"Gestion des droits\" est désactivé et seul le propriétaire de Home Assistant peut encore se connecter de l'extérieur. Cela n'arrive qu'une fois - désactivez ensuite l'interrupteur."
 network:
   8099/tcp: "Site accessible de l'extérieur : saisissez un port libre pour ouvrir l'application directement dans un navigateur ou via un reverse proxy. Cela ne fonctionne qu'après avoir créé un utilisateur avec nom et mot de passe dans l'application (Réglages > Utilisateur) ; jusque-là la page reste verrouillée. Laissez vide et l'application n'est disponible que dans Home Assistant."

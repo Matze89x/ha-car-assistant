@@ -46,9 +46,11 @@ def test_an_own_password_first_on_the_pages_of_a_service_too(world, monkeypatch)
     monkeypatch.setattr(pluginsvc, "_routes", routes)
     monkeypatch.setattr(proxy, "_forward", lambda *a: (200, [("content-type", "text/plain")], b"ok"))
     monkeypatch.setattr(proxy, "_owner", lambda pk: (world.a, "echo-svc"))
-    world.get("/more", headers=world.boss)  # (the administrator has been here: they have an account)
+    world.post(
+        "/account/create", data={"username": "chief", "password": PW, "password2": PW}, headers=world.boss
+    )  # (their own way in first)
     _switch("0")  # (the check of a service asks nothing then: the password still has to be an own one)
-    added = world.post("/account/users/add", data={"username": "typed", "password": PW}, headers=world.boss)
+    added = world.post("/account/users/add", data={"username": "typed", "password": PW, "outside": "1"}, headers=world.boss)
     assert "user_added" in added.headers["location"], added.headers["location"]
     assert _rows("SELECT must_change FROM users WHERE username = 'typed'") == [{"must_change": 1}]
     out = TestClient(proxy.PluginProxy(web.app), client=("203.0.113.7", 5000), follow_redirects=False)
@@ -68,24 +70,28 @@ def test_home_assistant_is_asked_also_while_the_switch_is_off(world, monkeypatch
     assert asked
 
 
-def test_who_switches_on_never_gets_another_persons_account_by_default(world, monkeypatch):
-    from carassistant import accounts, db, halive, hausers
+def test_a_second_administrator_never_gets_the_first_ones_account(world, monkeypatch):
+    from carassistant import halive, hausers
 
     second = "c" * 32
+    head = {"X-Ingress-Path": PANEL, "X-Remote-User-Id": second}
     world.post("/account/create", data={"username": "chief", "password": PW, "password2": PW}, headers=world.boss)
-    world.post("/account/users/add", data={"username": "kid", "password": PW}, headers=world.boss)
+    linked = _rows("SELECT ha_id FROM users WHERE username = 'chief'")[0]["ha_id"]
     _switch("0")
     people = [*halive.users(), {"id": second, "name": "Second", "username": "second", "admin": True, "owner": False, "active": True}]
     monkeypatch.setattr(halive, "users", lambda *a, **k: people)
     monkeypatch.setattr(hausers, "_asked", 0.0)
-    with db.tx() as conn:
-        first = accounts.admin_id(conn)
-    linked = _rows("SELECT ha_id FROM users WHERE id = ?", first)[0]["ha_id"]
-    page = world.get("/settings/user", headers={"X-Ingress-Path": PANEL, "X-Remote-User-Id": second}).text
-    if linked:  # the first administrator's account is somebody's already: a new one is chosen
-        assert '<option value="new" selected>' in page
-    else:
-        assert '<option value="new" >' in page
+    page = world.get("/settings/user", headers=head).text
+    assert "/account/create" in page and 'value="second"' in page  # their own card: still to be set up, under their name
+    assert "acct-pw-dlg" not in page  # and no way to the first one's password from "their" card
+    assert (
+        "m=acct_created"
+        in world.post("/account/create", data={"username": "second", "password": PW, "password2": PW}, headers=head).headers["location"]
+    )
+    assert _rows("SELECT username, ha_id FROM users WHERE username IN ('chief', 'second') ORDER BY username") == [
+        {"username": "chief", "ha_id": linked},
+        {"username": "second", "ha_id": second},
+    ]
 
 
 def test_the_address_of_a_cars_own_web_app_asks_like_the_car(world):

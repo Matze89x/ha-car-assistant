@@ -12,7 +12,7 @@ Voraussetzung: Home Assistant OS oder Supervised (Apps). Eine reine „Home Assi
 
 - Home Assistant OS oder Supervised mit **Supervisor 2024.01 oder neuer** (das ist Home Assistant 2024.1 oder neuer; der Supervisor aktualisiert sich selbst). Ältere Versionen verstehen den Ordner-Eintrag der App-Datei (`map` mit einem `type`) nicht. Getestet mit Home Assistant 2026.11 und Supervisor 2026.12.
 - Ein **64-Bit**-System: `aarch64` (zum Beispiel ein Raspberry Pi 3, 4 oder 5 mit 64-Bit-Home-Assistant-OS) oder `amd64`. 32-Bit-Systeme (`armv7`, `i386`) werden nicht angeboten.
-- Einmal Internet, während die App auf deinem Home Assistant gebaut wird (und für die Dienste, die du selbst einschaltest).
+- Internet, um die fertig gebaute App bei der Installation und bei jedem Update zu laden (und für die Dienste, die du selbst einschaltest). Auf deinem Gerät wird nichts gebaut.
 
 **Browser und Handy** - Car Assistant ist eine Webseite, ihr Aussehen kommt also vom Browser, nicht von Home Assistant:
 
@@ -38,7 +38,7 @@ Oder manuell: App Store → ⋮ → Repositories → `https://github.com/Matze89
 ## Alternative: lokale App (zum Testen, oder ohne GitHub)
 1. Den Ordner `carassistant` aus diesem Repository in die Freigabe `local_apps` von Home Assistant kopieren (Samba-Freigabe `local_apps`, oder per SSH `/local_apps/carassistant`).
 2. Einstellungen → Apps → *App Store* (unten rechts) → ⋮ → *Nach Updates suchen*. Erscheint nichts, den Browser hart neu laden.
-3. „Car Assistant“ erscheint oben im Bereich *Lokale Apps* → Installieren → Starten. Das Image wird auf deinem Home Assistant gebaut (einmalig Internet nötig).
+3. „Car Assistant“ erscheint oben im Bereich *Lokale Apps* → Installieren → Starten. Home Assistant lädt das fertige Image zur Version in `config.yaml` (Internet nötig). Wenn du den Code selbst geändert hast, entferne die Zeile `image:` aus `config.yaml`: dann wird er auf deinem Home Assistant gebaut.
 4. *In Seitenleiste anzeigen* aktivieren.
 
 Erscheint sie nicht, ist evtl. die `config.yaml` ungültig – prüfe Einstellungen → System → Protokolle → *Supervisor*.

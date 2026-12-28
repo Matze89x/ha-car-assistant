@@ -1,44 +1,80 @@
-{% from "_macros.html" import icon, sub_h, form_bar, help_link, field_box, field_act with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, help_link, field_box, field_act, switch_row with context %}
 {% set pwmin = 12 if acct_strict else 10 %}
 <section class="card acct" id="account">
-  {% if not acct_has_users and not acct_is_admin %}{# rights per person and nobody can sign in from outside yet: a normal person only chooses their OWN password #}
-    <h2>{{ icon('account') }} {{ _('account.title') }}{{ help_link('account') }}</h2>
-    <p class="hint">{{ icon('info', 14) }} {{ _('users.pw_own_hint') }}</p>
-    <form method="post" action="{{ base }}/account/password" class="acct-form">
-      <label>{{ _('account.new') }}<input type="password" name="new" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <label>{{ _('login.new_pw2') }}<input type="password" name="new2" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+  <h2>{{ icon('account') }} {{ _('account.title') }} {% if acct_me and acct_me.has_password %}{% if acct_port == 'off' or not acct_me.outside %}<span class="badge">{{ _('account.badge_off') }}</span>{% else %}<span class="badge ok">{{ _('account.badge_on') }}</span>{% endif %}{% endif %}{{ help_link('account') }}</h2>
+  {% if acct_strict %}<p class="hint">{{ icon('info', 14) }} {{ _('account.intro_strict') }}</p>{% endif %}
+  {# THIS person's own account and nobody else's; all accounts are managed under Settings -> System (_users_card.html). ONE list of rows with the same field in every row -
+     before there is a password and afterwards - and one button that saves #}
+  {% macro row(label) %}{% set inner = caller() %}<div class="mk-field"><span class="mk-fl">{{ label }}</span>{% call field_box() %}{{ inner }}{% endcall %}</div>{% endmacro %}
+  {% macro role_row(admin) %}{% call row(_('users.rights')) %}<input type="text" value="{{ _('account.role_admin') if admin else _('account.user') }}" disabled aria-label="{{ _('users.rights') }}">{% endcall %}{% endmacro %}
+  {% macro new_pw_rows(label, name, name2, short=False) %}{# short: the password may be one that exists already (the server still checks a new one) #}
+    {% call row(label) %}<input type="password" name="{{ name }}" autocomplete="new-password"{% if not short %} minlength="{{ pwmin }}"{% endif %} maxlength="128" required aria-label="{{ label }}">{% endcall %}
+    {% call row(_('login.new_pw2')) %}<input type="password" name="{{ name2 }}" autocomplete="new-password"{% if not short %} minlength="{{ pwmin }}"{% endif %} maxlength="128" required aria-label="{{ _('login.new_pw2') }}">{% endcall %}
+  {% endmacro %}
+  {% macro save(label) %}<div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ label }}</span></button></div>{% endmacro %}
+  {% macro first_access(username, admin, label) %}
+    {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.status_none_off') }}</p>{% elif not acct_has_users %}<p class="acct-warn">{{ icon('lock', 14) }} {{ _('account.status_blocked') }}</p>{% endif %}
+    <form method="post" action="{{ base }}/account/create"{% if acct_maybe_mine %} data-confirm="{{ _('users.claim_confirm') }}" data-confirm-ok="{{ _('btn.save') }}"{% endif %}>
+      <p class="hint">{{ icon('info', 14) }} {{ _('users.claim_hint') if acct_maybe_mine else _('users.own_pw_hint') }}</p>
+      <div class="acct-fields">
+        {% call row(_('login.username')) %}<input type="text" name="username" value="{{ '' if acct_maybe_mine else username }}" autocomplete="username" autocapitalize="off" required aria-label="{{ _('login.username') }}">{% endcall %}
+        {{ role_row(admin) }}
+        {{ new_pw_rows(_('login.password'), 'password', 'password2', acct_maybe_mine) }}
+      </div>
+      <input type="hidden" name="outside_shown" value="1">{{ switch_row('outside', _('users.outside'), True) }}
+      {{ save(_('btn.save') if acct_maybe_mine else label) }}
     </form>
-  {% elif not acct_has_users %}
-    <h2>{{ icon('account') }} {{ _('account.title') }}{{ help_link('account') }}</h2>
-    {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.status_none_off') }}</p>{% else %}<p class="acct-warn">{{ icon('lock', 14) }} {{ _('account.status_blocked') }}</p>{% endif %}
-    <form method="post" action="{{ base }}/account/create" class="acct-form">
-      <label>{{ _('login.username') }}<input type="text" name="username" autocomplete="username" autocapitalize="off" required></label>
-      <label>{{ _('login.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <label>{{ _('login.new_pw2') }}<input type="password" name="password2" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <div class="form-bar"><button class="primary">{{ icon('plus', 18) }}<span>{{ _('account.create_first') }}</span></button></div>
-    </form>
-  {% else %}
-    <h2>{{ icon('account') }} {{ _('account.title') }} {% if acct_me %}{% if acct_port == 'off' %}<span class="badge">{{ _('account.badge_off') }}</span>{% else %}<span class="badge ok">{{ _('account.badge_on') }}</span>{% endif %}{% endif %}{{ help_link('account') }}</h2>
-    {% if acct_strict %}<p class="hint">{{ icon('info', 14) }} {{ _('account.intro_strict') }}</p>{% endif %}
-    {% if acct_me %}
+  {% endmacro %}
+  {% if acct_me %}
     <div class="sub-card">
       {{ sub_h('account', _('account.you'), help='account-name') }}
       <div class="acct-head">
-        <i class="acct-av" aria-hidden="true">{{ acct_me.username[:1]|upper }}</i>
-        <div class="acct-who"><b>{{ acct_me.username }}</b><small>{{ _('account.admin') if acct_me.is_admin else _('account.user') }}</small></div>
+        <i class="acct-av" aria-hidden="true">{{ (acct_me.display_name or acct_me.username)[:1]|upper }}</i>
+        <div class="acct-who"><b>{{ acct_me.display_name or acct_me.username }}</b>{% if acct_me.ha_id %}<small>{{ _('users.badge_ha') }}{% if acct_me.ha_name %}: {{ acct_me.ha_name }}{% endif %}</small>{% endif %}</div>
       </div>
-      <div class="acct-fields">
-        <div class="mk-field"><span class="mk-fl">{{ _('account.name') }}</span>
-          {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-name-dlg')]) %}<input type="text" value="{{ acct_me.username }}" disabled aria-label="{{ _('account.name') }}">{% endcall %}</div>
-        <div class="mk-field"><span class="mk-fl">{{ _('account.pw') }}</span>
-          {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-pw-dlg')]) %}<input type="text" value="••••••••••" disabled aria-label="{{ _('account.pw') }}">{% endcall %}</div>
-      </div>
+      {% if not acct_me.has_password %}
+        {% if acct_me.is_admin and acct_manages %}
+          {{ first_access(acct_me.username, True, _('users.pw_create')) }}
+        {% else %}
+          <p class="hint">{{ icon('info', 14) }} {{ _('users.pw_own_hint') }}</p>
+          <form method="post" action="{{ base }}/account/password">
+            <div class="acct-fields">
+              {% call row(_('login.username')) %}<input type="text" value="{{ acct_me.username }}" autocomplete="username" disabled aria-label="{{ _('login.username') }}">{% endcall %}
+              {{ role_row(acct_me.is_admin) }}
+              {{ new_pw_rows(_('account.new'), 'new', 'new2') }}
+            </div>
+            {{ save(_('users.pw_create')) }}
+          </form>
+        {% endif %}
+      {% else %}
+      {% if acct_manages %}<form method="post" action="{{ base }}/account/users/{{ acct_me.id }}/access" data-live data-reload{% if (acct_me.ha_id or acct_me.ha_was) and not acct_me.ha_owner %} data-ask="{{ _('users.ha_change_confirm') }}" data-ask-when="ha" data-ask-not="{{ acct_me.ha_id or acct_me.ha_was }}"{% elif acct_me.has_password and acct_ha_id and not acct_me.ha_id %} data-ask="{{ _('users.ha_give_confirm') }}" data-ask-when="ha" data-ask-not="{{ acct_ha_id }}"{% endif %}>{% endif %}
+        {% if acct_manages %}<input type="hidden" name="back" value="account"><input type="hidden" name="outside_shown" value="1"><input type="hidden" name="was_outside" value="{{ '1' if acct_me.outside else '0' }}"><input type="hidden" name="was_ha" value="{{ acct_me.ha_id or '' }}">{% endif %}
+        <div class="acct-fields">
+          <div class="mk-field"><span class="mk-fl">{{ _('account.name') }}</span>
+            {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-name-dlg')]) %}<input type="text" value="{{ acct_me.username }}" disabled aria-label="{{ _('account.name') }}">{% endcall %}</div>
+          <div class="mk-field"><span class="mk-fl">{{ _('account.pw') }}</span>
+            {% call field_box(acts=[field_act('pencil', _('account.edit'), open='acct-pw-dlg')]) %}<input type="text" value="••••••••••" disabled aria-label="{{ _('account.pw') }}">{% endcall %}</div>
+          {{ role_row(acct_me.is_admin) }}
+          {% if acct_manages and acct_ha_choices %}{# which person of Home Assistant this account belongs to; the owner keeps theirs #}
+            {% call row(_('users.ha')) %}<select name="ha" aria-label="{{ _('users.ha') }}"{{ ' disabled' if acct_me.ha_owner or (acct_rights_on and acct_me.ha_id) }}>
+              <option value="">{{ _('users.ha_none') }}</option>
+              {% for p in acct_ha_choices %}<option value="{{ p.id }}" {{ 'selected' if p.id == acct_me.ha_id }}>{{ p.name or p.username }}{% if p.username and p.username != p.name %} ({{ p.username }}){% endif %}</option>{% endfor %}
+            </select>{% endcall %}
+          {% endif %}
+        </div>
+      {% if acct_manages %}
+        {{ switch_row('outside', _('users.outside'), acct_me.outside) }}
+      </form>
+      {% endif %}
       {% if acct_signed_in %}<div class="form-bar">
         <form method="post" action="{{ base }}/account/signout-all" class="inline"><button class="small">{{ _('account.signout_all') }}</button></form>
         <form method="post" action="{{ base }}/logout" class="inline"><button class="small danger">{{ _('account.logout') }}</button></form>
       </div>{% endif %}
+      {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.reset_here') }}</p>{% endif %}
+      {% endif %}
+      {% if acct_can_claim %}<div class="form-bar"><button type="button" class="small" data-open="acct-claim-dlg">{{ icon('account', 16) }}<span>{{ _('users.claim') }}</span></button></div>{% endif %}
     </div>
+    {% if acct_me.has_password %}
     {% if ext_set or not acct_external %}
     <div class="sub-card" id="passkeys">
       {{ sub_h('key-variant', _('account.passkeys'), help='account-passkeys') }}
@@ -60,23 +96,14 @@
     </div>
     {% endif %}
     {% endif %}
-    {% if acct_is_admin %}
-    <div class="sub-card" id="users">
-      {{ sub_h('account-group', _('account.users'), help='account-users') }}
-      {% include "_users.html" %}
-      {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.reset_here') }}</p>{% endif %}
-    </div>
-    {% endif %}
+  {% elif acct_may_create %}
+    {{ first_access(acct_ha_username, True, _('account.create_first')) }}
+  {% else %}
+    <p class="hint">{{ icon('info', 14) }} {{ _('users.pw_own_hint') }}</p>
   {% endif %}
   <script src="{{ base }}/static/auth.js?v={{ asset_v }}" defer></script>
 </section>
-{% if acct_is_admin and not acct_has_users %}{# nobody has a password yet: the people and the switch stand in a window of their own #}
-<section class="card acct" id="users">
-  <h2>{{ icon('account-group') }} {{ _('account.users') }}{{ help_link('account-users') }}</h2>
-  {% include "_users.html" %}
-</section>
-{% endif %}
-{% if acct_has_users and acct_me %}
+{% if acct_me and acct_me.has_password %}
 <dialog id="acct-pw-dlg" class="vsw addon-dlg" aria-label="{{ _('account.pw') }}">
   <div class="vsw-head"><h2>{{ icon('lock', 20) }} {{ _('account.pw') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
@@ -89,6 +116,17 @@
     </form>
   </div>
 </dialog>
+{% if acct_can_claim %}<dialog id="acct-claim-dlg" class="vsw addon-dlg" aria-label="{{ _('users.claim') }}">
+  <div class="vsw-head"><h2>{{ icon('account', 20) }} {{ _('users.claim') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
+    <form method="post" action="{{ base }}/account/claim" class="acct-form">
+      <p class="hint">{{ icon('info', 14) }} {{ _('users.claim_dlg_hint') }}</p>
+      <label>{{ _('login.username') }}<input type="text" name="username" autocapitalize="off" autocomplete="username" required></label>
+      <label>{{ _('login.password') }}<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+      <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+    </form>
+  </div>
+</dialog>{% endif %}
 <dialog id="acct-name-dlg" class="vsw addon-dlg" aria-label="{{ _('account.name') }}">
   <div class="vsw-head"><h2>{{ icon('account', 20) }} {{ _('account.name') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
@@ -113,18 +151,6 @@
     </form>
     {% if acct_has_pin %}<form method="post" action="{{ base }}/account/passcode/remove" id="pin-remove" hidden></form>
     <div class="form-bar dlg-more"><button type="submit" form="pin-remove" class="small danger">{{ icon('delete', 14) }} {{ _('account.passcode_remove') }}</button></div>{% endif %}
-  </div>
-</dialog>
-{% endif %}
-{% if acct_is_admin %}
-<dialog id="acct-add-dlg" class="vsw addon-dlg" aria-label="{{ _('account.add_user') }}">
-  <div class="vsw-head"><h2>{{ icon('plus', 20) }} {{ _('account.add_user') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
-  <div class="addon-dlg-body">
-    <form method="post" action="{{ base }}/account/users/add" class="acct-form">
-      <label>{{ _('login.username') }}<input type="text" name="username" autocapitalize="off" required></label>
-      <label>{{ _('login.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('plus', 18) }}<span>{{ _('btn.add') }}</span></button></div>
-    </form>
   </div>
 </dialog>
 {% endif %}

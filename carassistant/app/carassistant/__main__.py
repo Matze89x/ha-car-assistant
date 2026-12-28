@@ -5,7 +5,7 @@ import signal
 
 import uvicorn
 
-from . import config, db, diag, events, logsetup, pluginsvc, sources, worker
+from . import config, db, diag, events, logsetup, pluginsvc, rights, sources, worker
 from .mqtt_ha import publisher
 
 
@@ -30,6 +30,9 @@ def main() -> None:
         config.data_dir(),
     )
     db.migrate()
+    with db.tx() as conn:
+        if rights.reset_from_option(conn):
+            log.warning("The user rights were reset (add-on option rights_reset): everybody is an administrator, rights per person are off")
     try:
         with db.tx() as conn:
             sources.seed_bundled(conn)  # the standard source as it came with this version: its list needs no connection

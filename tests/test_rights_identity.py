@@ -64,10 +64,14 @@ def _create(panel, ha_id, name="chief"):
     return panel.as_person(ha_id, "POST", "/account/create", data={"username": name, "password": PW, "password2": PW})
 
 
-def test_switched_off_everybody_in_the_panel_is_the_administrator_as_before(panel):
-    assert _create(panel, GUEST).headers["location"].startswith(f"{PANEL}/settings/user")
-    assert [u["is_admin"] for u in _rows("SELECT is_admin FROM users")] == [1]
-    assert _rows("SELECT count(*) AS n FROM users WHERE ha_id IS NOT NULL")[0]["n"] == 0  # nobody is linked behind their back
+def test_switched_off_only_an_administrator_of_home_assistant_makes_an_own_account(panel):
+    assert "need_admin" in _create(panel, GUEST).headers["location"]
+    assert _rows("SELECT count(*) AS n FROM users")[0]["n"] == 0
+    assert panel.as_person(GUEST, "GET", "/settings/system").status_code == 200  # (the panel is as before: the switch is off)
+    assert "m=acct_created" in _create(panel, BOSS).headers["location"]
+    assert _rows("SELECT is_admin, ha_id, outside FROM users") == [{"is_admin": 1, "ha_id": BOSS, "outside": 1}]
+    assert 'id="users"' in panel.as_person(BOSS, "GET", "/settings/system").text
+    assert 'id="users"' not in panel.as_person(GUEST, "GET", "/settings/system").text  # no list of people for who is no administrator
 
 
 def test_a_new_person_of_home_assistant_gets_an_account_with_nothing(panel, outside):
@@ -125,11 +129,32 @@ def test_the_name_header_is_no_word_from_outside(panel, outside):
     assert r.status_code == 303 and "/login" in r.headers["location"]
 
 
-def test_the_emergency_switch_makes_everybody_of_home_assistant_an_administrator(panel, monkeypatch):
+def test_the_reset_option_gives_everybody_their_rights_back_once(panel, monkeypatch):
+    from carassistant import db, rights
+
     _switch_on()
-    monkeypatch.setenv("CARASSISTANT_HA_ALL_ADMINS", "true")
-    _create(panel, GUEST)
-    assert _rows("SELECT count(*) AS n FROM users WHERE pw_hash IS NOT NULL")[0]["n"] == 1
+    _create(panel, BOSS)
+    assert panel.as_person(GUEST, "GET", "/").status_code == 200
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET outside = 1 WHERE ha_id = ?", (GUEST,))
+        assert not rights.reset_from_option(conn)  # (not asked for)
+    monkeypatch.setenv("CARASSISTANT_RIGHTS_RESET", "true")
+    with db.tx() as conn:
+        assert rights.reset_from_option(conn)
+    assert _rows("SELECT is_admin, outside, all_cars FROM users ORDER BY ha_owner DESC") == [
+        {"is_admin": 1, "outside": 1, "all_cars": "edit"},  # the owner of Home Assistant keeps the way in from outside
+        {"is_admin": 1, "outside": 0, "all_cars": "edit"},
+    ]
+    with db.tx() as conn:
+        assert not rights.enabled(conn)
+        db.set_setting(conn, rights.SWITCH, "1")
+        assert not rights.reset_from_option(conn) and rights.enabled(conn)  # once: the option may stay on
+    monkeypatch.setenv("CARASSISTANT_RIGHTS_RESET", "false")
+    with db.tx() as conn:
+        rights.reset_from_option(conn)
+    monkeypatch.setenv("CARASSISTANT_RIGHTS_RESET", "true")
+    with db.tx() as conn:
+        assert rights.reset_from_option(conn)  # off and on again: it counts again
 
 
 def test_outside_switched_off_ends_the_session_and_the_sign_in(panel, outside):
@@ -223,3 +248,103 @@ def test_accounts_that_exist_keep_every_car_and_the_way_from_outside(env, monkey
     monkeypatch.setattr(db, "MIGRATIONS", everything)
     db.migrate()
     assert _rows("SELECT outside, all_cars, ha_id FROM users") == [{"outside": 1, "all_cars": "edit", "ha_id": None}]
+
+
+# ------------------------------------------------------------------ the people of Home Assistant are listed before anybody switches anything
+
+
+def test_the_people_are_listed_and_stay_current_with_the_switch_off(panel, monkeypatch):
+    from carassistant import halive, hausers, worker
+
+    worker.run_once({"publish": 0.0, "notify": 0.0}, 0.0)
+    page = panel.as_person(BOSS, "GET", "/settings/system").text
+    assert "Guest Example" in page
+    assert f'name="ha" value="{BOSS}"' not in page  # "other people": the one who looks is not among them
+
+    people = [*_people(), {"id": "c" * 32, "name": "Newcomer Example", "username": "new", "admin": False, "owner": False, "active": True}]
+    monkeypatch.setattr(halive, "users", lambda *a, **k: people)
+    monkeypatch.setattr(hausers, "_asked", 0.0)  # (some seconds later)
+    assert "Newcomer Example" in panel.as_person(BOSS, "GET", "/settings/system").text  # opening the page asks
+
+
+def test_a_rename_and_a_removal_in_home_assistant_show_beside_the_account(panel, monkeypatch):
+    from carassistant import halive, hausers
+
+    _switch_on()
+    assert panel.as_person(GUEST, "GET", "/").status_code == 200  # the guest's account
+    people = _people()
+    people[1]["name"] = "Renamed Example"
+    monkeypatch.setattr(halive, "users", lambda *a, **k: people)
+    monkeypatch.setattr(hausers, "_asked", 0.0)
+    page = panel.as_person(BOSS, "GET", "/settings/system").text
+    assert "Home Assistant: Renamed Example" in page
+    assert (
+        _rows("SELECT display_name FROM users WHERE ha_id = ?", GUEST)[0]["display_name"] == "Guest Example"
+    )  # the account keeps its name
+
+    monkeypatch.setattr(halive, "users", lambda *a, **k: [_people()[0]])
+    monkeypatch.setattr(hausers, "_asked", 0.0)
+    assert "Home Assistant: not active there any more" in panel.as_person(BOSS, "GET", "/settings/system").text
+
+
+def test_asking_again_writes_nothing_when_nothing_changed(env):
+    from carassistant import db, hausers
+
+    with db.tx() as conn:
+        hausers.apply(conn, _people())
+        hausers.create(conn, GUEST)
+    with db.tx() as conn:
+        before = conn.total_changes
+        hausers.apply(conn, _people())
+        assert conn.total_changes == before
+
+
+def test_an_administrator_sets_the_own_password_on_the_own_card(panel, outside):
+    _switch_on()
+    assert panel.as_person(BOSS, "GET", "/").status_code == 200
+    (boss,) = _rows("SELECT id FROM users")
+    page = panel.as_person(BOSS, "GET", "/settings/user").text
+    assert "/account/create" in page and 'value="boss"' in page  # the name is there, only the password is typed
+    back = panel.as_person(BOSS, "GET", f"/settings/users/{boss['id']}")
+    assert back.status_code == 303 and back.headers["location"].endswith("/settings/user#account")  # one place for the own account
+    other = panel.as_person(BOSS, "POST", "/account/create", data={"username": "chief", "password": PW, "password2": PW + "x"})
+    assert "pw_mismatch" in other.headers["location"]
+    assert _create(panel, BOSS).status_code == 303
+    (now,) = _rows("SELECT id, username, outside, pw_hash FROM users")
+    assert (now["id"], now["username"], now["outside"]) == (boss["id"], "chief", 1) and now["pw_hash"]
+    assert outside.post("/login", data={"username": "chief", "password": PW, "next": "/"}).status_code == 303
+    page = panel.as_person(BOSS, "GET", "/settings/user").text
+    assert "/account/create" not in page and "acct-pw-dlg" in page and 'id="users"' not in page  # (managing is under System)
+
+
+def test_the_owner_of_home_assistant_stays_as_they_are(panel):
+    second = "c" * 32
+    _switch_on()
+    assert _create(panel, BOSS).status_code == 303
+    assert panel.as_person(GUEST, "GET", "/").status_code == 200
+    boss = _rows("SELECT id FROM users WHERE ha_id = ?", BOSS)[0]["id"]
+    guest = _rows("SELECT id FROM users WHERE ha_id = ?", GUEST)[0]["id"]
+    made = panel.as_person(BOSS, "POST", f"/account/users/{guest}/access", data={"admin_shown": "1", "admin": "1"})
+    assert made.status_code == 303 and second  # the guest is an administrator now
+    before = _rows("SELECT * FROM users WHERE id = ?", boss)
+    for url, data in (
+        (f"/account/users/{boss}/access", {"admin_shown": "1"}),
+        (f"/account/users/{boss}/access", {"outside_shown": "1"}),
+        (f"/account/users/{boss}/access", {"ha": ""}),
+        (f"/account/users/{boss}/password", {"new": PW + "-other"}),
+        (f"/account/users/{boss}/passkeys/clear", {}),
+        (f"/account/users/{boss}/delete", {}),
+    ):
+        r = panel.as_person(GUEST, "POST", url, data=data)
+        assert "owner_fixed" in r.headers["location"], (url, data, r.headers["location"])
+    assert _rows("SELECT * FROM users WHERE id = ?", boss) == before
+
+
+def test_the_first_password_goes_to_the_account_one_already_has_with_the_switch_off_too(panel):
+    from carassistant import db, hausers
+
+    with db.tx() as conn:
+        hausers.apply(conn, _people())
+        uid = hausers.create(conn, BOSS)  # (made with the switch on, or with Create; the switch is off now)
+    assert _create(panel, BOSS).status_code == 303
+    assert _rows("SELECT id, username, outside FROM users") == [{"id": uid, "username": "chief", "outside": 1}]

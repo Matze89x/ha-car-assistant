@@ -387,7 +387,7 @@ def test_account_status_depends_on_the_port(ing, monkeypatch):
 
     monkeypatch.setattr(ha, "network_port", lambda: (True, None))  # no port: only the Home Assistant panel
     page = ing.get("/settings/user").text
-    assert "no account is needed" in page and "direct access from outside is locked" not in page
+    assert "you need none" in page and "direct access from outside is locked" not in page
     make_admin(ing)
     page = ing.get("/settings/user").text
     assert (
@@ -405,7 +405,7 @@ def test_account_status_depends_on_the_port(ing, monkeypatch):
 def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
     """The backup holds every user, token and car; a restore replaces it all. Only an administrator may read or change system settings."""
     make_admin(ing)
-    ing.post("/account/users/add", data={"username": "guest", "password": PW})
+    ing.post("/account/users/add", data={"username": "guest", "password": PW, "outside": "1"})
     chose_own_password()
     ext.post("/login", data={"username": "guest", "password": PW, "next": "/"})
     assert ext.get("/").status_code == 200  # signed in as a normal user

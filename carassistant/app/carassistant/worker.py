@@ -20,7 +20,6 @@ from . import (
     hausers,
     notify,
     regional,
-    rights,
     routes,
     simulator,
     trips,
@@ -71,14 +70,7 @@ def run_once(state: dict[str, float], now: float) -> None:
     except Exception:
         log.exception("Looking for ended drives failed")
     try:
-        with (
-            db.tx() as conn
-        ):  # (accounts linked while the switch was on keep their rights from outside: they are looked after when it is off, too)
-            told_apart = rights.enabled(conn) or conn.execute("SELECT 1 FROM users WHERE ha_id IS NOT NULL LIMIT 1").fetchone() is not None
-        if (
-            told_apart
-        ):  # who became or stopped being an administrator in Home Assistant (asked at most every few minutes, never inside a transaction)
-            hausers.refresh()
+        hausers.refresh()  # the users of Home Assistant, kept up to date (at most once a minute, never inside a transaction)
     except Exception:
         log.exception("Reading the users of Home Assistant failed")
     with db.tx() as conn:

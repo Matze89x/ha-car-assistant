@@ -3,7 +3,10 @@
 Home Assistant reads the version from ``main`` and pulls exactly ``image:version``. A number that is there before its image (or an image in a package that is
 still private) is an update nobody can install - so tools/publish_dev.sh asks this first. An add-on without ``image:`` is built on the device: nothing to ask.
 
-    python3 tools/image_check.py carassistant-dev [version]        exit 0 = fine, 1 = not (with the reason)
+    python3 tools/image_check.py carassistant-dev [version]        the Developer add-on (the default)
+    python3 tools/image_check.py carassistant [version]            the released app: before its release commit goes to main (docs/maintaining.md)
+
+Exit 0 = fine, 1 = not (with the reason).
 
 No packages beyond Python: publish_dev.sh runs it with the Python of the system.
 """

@@ -1,5 +1,6 @@
-# The app is built on the device of the person who installs it, from several internet sources (the base image, Alpine packages, PyPI): each step that needs
-# the internet is therefore tried again a few times - one lost connection must not end in "Unknown error, see supervisor logs".
+# The released app is built on GitHub and pulled ready-made (.github/workflows/release-image.yml, `image` in config.yaml). It can still be built on a device
+# (a local copy without that line), from several internet sources (the base image, Alpine packages, PyPI): each step that needs the internet is therefore
+# tried again a few times - one lost connection must not end in "Unknown error, see supervisor logs".
 # There is no "syntax" line at the top on purpose: it makes every build fetch a Dockerfile front end from Docker Hub first - one more place that can fail
 # on the device (a rate limit, a hiccup), and nothing in this file needs it.
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23

@@ -13,6 +13,8 @@ def test_no_stacked_label_rule_adds_a_gap_around_switch_rows():
         selector, body = match.group(1), match.group(2)
         if "var(--sp-field)" in body and ".nm-row.sw-row" in selector:
             continue  # the ONE deliberate gap: a switch row right under a field keeps the air of the design, so its line does not touch the field
+        if ":not(.sw-row ~ .sw-row)" in selector:
+            continue  # the same gap on the settings pages: only the FIRST switch row, and only under fields
         if "margin-top" in body or re.search(r"margin\s*:", body):
             assert selector.count(":not(.sw-row)") >= 2, selector.strip()
 

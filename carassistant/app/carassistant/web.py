@@ -57,6 +57,7 @@ from . import (
     ha_legacy,
     habridge,
     hacheck,
+    hausers,
     helplinks,
     i18n,
     icons,
@@ -715,7 +716,7 @@ BACK_RULES = (
     (r"(/v/[^/]+)/trips/\d+", r"\1/trips"),
     (r"(/v/[^/]+)/invoices/\d+", r"\1/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
     (r"(/v/[^/]+)/media", r"\1/vehicle"),
-    (r"/settings/users/\d+", "/settings/user"),  # one person: Back to the list, where they stand
+    (r"/settings/users/\d+", "/settings/system"),  # one person: Back to the list, where they stand
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
     (r"(/v/[^/]+)/(plugin|integration)s/sources", r"\1/\2s/add"),
@@ -3943,6 +3944,8 @@ def _ha_check_text(step: dict) -> str:
 
 
 def _settings_section(request: Request, section: str):
+    if section in ("user", "system") and rights.is_admin(request):
+        hausers.refresh(max_age=hausers.OPEN_S)  # the people of Home Assistant as they are now (over the network: before the transaction)
     with db.tx() as conn:
         account = auth_web.account_context(request, conn)
         map_tiles = vehicle_status.map_tiles_enabled(conn)

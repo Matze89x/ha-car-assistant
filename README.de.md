@@ -7,7 +7,7 @@
 [![CI](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml) [![Lizenz: GPL v3](https://img.shields.io/badge/Lizenz-GPLv3-blue.svg)](LICENSE)
 
 <!-- release:start -->
-[![Release](https://img.shields.io/badge/release-0.9.16%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
+[![Release](https://img.shields.io/badge/release-0.9.17%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
 <!-- release:end -->
 
 📷 **[Screenshots](docs/screenshots.de.md)** · 📖 **[Doku-Webseite](https://matze89x.github.io/ha-car-assistant/de/)** · 🧭 **[Architektur](docs/architecture.de.md)** · [🇬🇧 English](README.md) · 🇩🇪 Deutsch
@@ -59,6 +59,8 @@ Jeder kann ein Plugin schreiben und mit einer einzigen HTTP-Anfrage andocken –
 
 ## Installation
 [![Repository zu meinem Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FMatze89x%2Fha-car-assistant)
+
+**📦 Fertige Pakete:** Dein Home Assistant lädt die App fertig gebaut herunter - auf deinem Gerät wird nichts übersetzt, Installieren und Aktualisieren geht schnell.
 
 Der Button fügt das Repository in dein Home Assistant ein; installiere dann *Car Assistant* im App Store. Im selben Store steht auch *Car Assistant Developer* (der neueste Entwicklungsstand, Version wie `0.5.1.3`, eigene Daten, zum Testen). Weitere Wege (auch ohne GitHub): [docs/install.de.md](docs/install.de.md).
 

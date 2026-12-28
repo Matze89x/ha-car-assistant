@@ -1,7 +1,7 @@
 # Car Assistant
 
 <!-- release:start -->
-**0.9.16 Beta** - The public test version. Please try it and report what you find.
+**0.9.17 Beta** - The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 **Drive · Log · Go** – the logbook and dashboard of your cars, fully local.
@@ -35,7 +35,7 @@ Open the app (*Settings → Apps → Car Assistant*) and its *Configuration* tab
 | Option | Meaning |
 |---|---|
 | `log_level` | How much the app writes to its log (the *Log* tab in Home Assistant). `warning` (default) = errors and warnings, `error` = only errors, `info` adds what the app does (start, connections, updates, backups, the lines it writes for plugins), `debug` one line for every page request and every delivery of values - never a value, a token or a name. Use `info` or `debug` only to find a problem, then switch back. [More about the logs](https://matze89x.github.io/ha-car-assistant/logs.html) |
-| `ha_all_admins` | Emergency switch for the user rights: when on, everybody who opens the app through Home Assistant is an administrator, whatever the rights in the app say. Off by default. Restart the app after changing it. |
+| `rights_reset` | The way out when the user rights went wrong: switch on and restart. Once, everybody is an administrator again, *Rights management* is off, and from outside only the owner of Home Assistant can still sign in. Off by default; switch it off again afterwards. |
 | `mqtt_sensors` | No longer needed - kept only so that existing configurations stay valid. The sensors in Home Assistant (MQTT) are on by default whenever a broker is found and are switched in the app (*Settings → System*). |
 | `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password` | Only for your own broker. Empty = the broker of Home Assistant (for example the Mosquitto app), found automatically. |
 
@@ -44,11 +44,11 @@ Everything else (language, units, notifications, the external address, fuel pric
 If a browser fills the *user name* field with an old login, empty it before saving: Home Assistant draws this page, the app cannot switch the autofill off.
 
 ## Who can reach Car Assistant
-- **Through Home Assistant** (the panel in the sidebar): always works, nothing to set up, no login needed. Everybody who can open the panel there has the administrator's rights in Car Assistant - until you switch on *Rights per person* (*Settings → User → Users*): then administrators of Home Assistant stay administrators, and everybody else sees only the cars and areas they were given.
+- **Through Home Assistant** (the panel in the sidebar): always works, nothing to set up, no login needed. Everybody who can open the panel there has the administrator's rights in Car Assistant - until you switch on *Rights management* (*Settings → System → User management*): on the first switch-on every user already added is an administrator, the owner of Home Assistant always is, and whoever is not added sees no car until they are given one.
 - **Directly** (a browser on `http://<Home Assistant address>:<port>`, a reverse proxy, a tunnel, a phone): needs a **port** and a **user**.
   - **Port:** empty by default, which means no direct access. Enter any free port of your choice under *Network* in the *Configuration* tab. If it is used by something else, the app does not start: pick another.
-  - **User:** create one under *Settings → User* (or in the short setup step after your first car): name and password (with *Rights per person* on, a new account also needs the switch *Sign in from outside* on its page), optionally a **passkey** (Face ID, fingerprint, security key; add it while the app is opened through your https address). Without a user the direct address shows a page that says so, nothing else.
-  - After 5 wrong attempts an address is locked for 15 minutes. A forgotten password is set anew by the administrator (*Settings → User → Users*); the administrator's own is set in the Home Assistant panel, which asks for no old password.
+  - **User:** create your own under *Settings → User* (or in the short setup step after your first car), everybody else's under *Settings → System → User management*: name and password (with *Rights management* on, a new account also needs the switch *Sign in from outside* on its page), optionally a **passkey** (Face ID, fingerprint, security key; add it while the app is opened through your https address). Without a user the direct address shows a page that says so, nothing else.
+  - After 5 wrong attempts an address is locked for 15 minutes. A forgotten password is set anew by the administrator (*Settings → System → User management*); the administrator's own is set in the Home Assistant panel, which asks for no old password.
 - **From outside your network:** your router (port forwarding) or your reverse proxy / tunnel (Nginx Proxy Manager, Caddy, Cloudflare Tunnel, ...) decides. Always use **HTTPS**: without it a password travels unencrypted. Point the proxy to `http://<Home Assistant address>:<port>`, let it pass the `Host` header and give it its own subdomain (no sub-path), then enter the address under *Settings → System → External address*. Every way, step by step: https://matze89x.github.io/ha-car-assistant/web-app.html
 - The public routes of a plugin's service (for devices without a login) are not covered by this: they are public on purpose.
 

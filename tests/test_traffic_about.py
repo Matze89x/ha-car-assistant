@@ -156,7 +156,7 @@ def test_the_switch_and_clear_are_for_administrators(ing, ext):  # noqa: F811
     for path in ("/about/data/log", "/about/data/log/clear"):
         assert auth_web.admin_only(path)
     make_admin(ing)
-    ing.post("/account/users/add", data={"username": "guest", "password": PW})
+    ing.post("/account/users/add", data={"username": "guest", "password": PW, "outside": "1"})
     chose_own_password()
     ext.post("/login", data={"username": "guest", "password": PW, "next": "/"})
     assert ext.get("/about/data?tab=requests").status_code == 200  # reading is fine

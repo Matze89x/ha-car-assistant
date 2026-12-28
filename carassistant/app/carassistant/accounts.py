@@ -181,7 +181,7 @@ def check_username(name: str) -> str:
 # Who may sign in from outside: an administrator switched it on for the account AND it has an own password. An account without (one made for a user of Home
 # Assistant) has no way in from outside at all - not by password, not by passkey, and there is no session it could unlock with a passcode.
 MAY_ENTER = "u.outside = 1 AND u.pw_hash IS NOT NULL AND u.pw_hash <> ''"
-ADMIN_SQL = "(u.is_admin OR u.ha_admin)"  # an administrator of the app: made one here, or an administrator of Home Assistant
+ADMIN_SQL = "(u.is_admin OR u.ha_owner)"  # an administrator: the role given here; the owner of Home Assistant is one for good
 
 
 def has_users(conn: sqlite3.Connection) -> bool:
@@ -194,14 +194,14 @@ def may_enter(conn: sqlite3.Connection, uid: int) -> bool:
 
 
 def admin_id(conn: sqlite3.Connection) -> int | None:
-    row = conn.execute("SELECT id FROM users WHERE is_admin = 1 OR ha_admin = 1 ORDER BY is_admin DESC, id LIMIT 1").fetchone()
+    row = conn.execute("SELECT id FROM users WHERE is_admin = 1 OR ha_owner = 1 ORDER BY is_admin DESC, id LIMIT 1").fetchone()
     return row["id"] if row else None
 
 
 # every account is read the same way: ``is_admin`` says whether it IS an administrator (made one here or in Home Assistant), ``app_admin`` only the first
 USER_COLUMNS = (
     f"u.id, u.username, u.display_name, {ADMIN_SQL} AS is_admin, u.is_admin AS app_admin, u.created_at, u.last_login, u.outside, u.must_change, "
-    "u.ha_id, u.ha_name, u.ha_admin, u.all_cars, u.pw_hash IS NOT NULL AND u.pw_hash <> '' AS has_password"
+    "u.ha_id, u.ha_was, u.ha_name, u.ha_admin, u.ha_owner, u.all_cars, u.pw_hash IS NOT NULL AND u.pw_hash <> '' AS has_password"
 )
 
 
@@ -223,11 +223,13 @@ def usable_admins(conn: sqlite3.Connection, without: int | None = None) -> int:
 
 
 def set_admin(conn: sqlite3.Connection, uid: int, admin: bool) -> None:
-    """Make an account an administrator of the app, or take that back. One administrator always stays; who administers Home Assistant stays one here."""
+    """Make an account an administrator, or an ordinary user. One administrator always stays; the owner of Home Assistant stays one for good."""
     user = get_user(conn, uid)
     if user is None:
         raise AccountError("acct.no_user")
-    if not admin and user["app_admin"] and not user["ha_admin"] and not usable_admins(conn, without=uid):
+    if not admin and user["ha_owner"]:
+        raise AccountError("acct.owner_fixed")
+    if not admin and user["is_admin"] and not usable_admins(conn, without=uid):
         raise AccountError("acct.last_admin")
     conn.execute("UPDATE users SET is_admin = ? WHERE id = ?", (1 if admin else 0, int(uid)))
 
@@ -288,7 +290,7 @@ def choose_password(conn: sqlite3.Connection, uid: int, new: str, keep_token: st
     change_password(conn, uid, "", new, keep_token, trusted=True)
 
 
-def own_access(conn: sqlite3.Connection, uid: int, username: str, password: str) -> None:
+def own_access(conn: sqlite3.Connection, uid: int, username: str, password: str, outside: bool = True) -> None:
     """An administrator sets up the way in from outside for their OWN account (one that was made for their user of Home Assistant has no password)."""
     username = check_username(username)
     check_new_password(password, username)
@@ -296,9 +298,11 @@ def own_access(conn: sqlite3.Connection, uid: int, username: str, password: str)
         raise AccountError("acct.name_taken")
     salt, iters, digest = _hash(password)
     conn.execute(
-        "UPDATE users SET username = ?, pw_salt = ?, pw_iter = ?, pw_hash = ?, outside = 1, must_change = 0, all_cars = 'edit' WHERE id = ?",
-        (username, salt, iters, digest, int(uid)),
+        "UPDATE users SET username = ?, pw_salt = ?, pw_iter = ?, pw_hash = ?, outside = ?, must_change = 0 WHERE id = ?",
+        (username, salt, iters, digest, 1 if outside else 0, int(uid)),
     )
+    row = conn.execute("SELECT display_name FROM users WHERE id = ?", (int(uid),)).fetchone()
+    _a_driver(conn, (row["display_name"] if row else "") or username)
 
 
 def authenticate(conn: sqlite3.Connection, username: str, password: str):
@@ -321,8 +325,16 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
         raise AccountError("acct.no_user")
     if acting_uid is not None and int(uid) == int(acting_uid):
         raise AccountError("acct.no_self_delete")
-    if user["is_admin"] and (user["ha_admin"] or not usable_admins(conn, without=uid)):
+    if user["ha_owner"]:
+        raise AccountError("acct.owner_fixed")
+    if user["is_admin"] and not usable_admins(conn, without=uid):
         raise AccountError("acct.no_admin_delete")
+    remove_user(conn, user)
+
+
+def remove_user(conn: sqlite3.Connection, user) -> None:
+    """The user goes with everything that hangs on its number (who may delete whom: ``delete_user``, ``hausers.link``)."""
+    uid = user["id"]
     conn.execute("DELETE FROM users WHERE id = ?", (int(uid),))  # sessions, passkeys, codes, preferences cascade
     tripnames.account_gone(conn, user["display_name"] or user["username"])
     conn.execute("DELETE FROM user_notify_vehicle WHERE user_id = ?", (int(uid),))  # (these two have no link to the users)
@@ -332,7 +344,7 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
     )  # what they were already told: the number may be given again
 
 
-def _own_password_ok(conn: sqlite3.Connection, uid: int, current: str) -> bool:
+def own_password_ok(conn: sqlite3.Connection, uid: int, current: str) -> bool:
     row = conn.execute("SELECT pw_salt, pw_iter, pw_hash FROM users WHERE id = ?", (int(uid),)).fetchone()
     return bool(row and row["pw_hash"] and _verify(current or "", row["pw_salt"], row["pw_iter"], row["pw_hash"]))
 
@@ -342,7 +354,7 @@ def change_password(
 ) -> None:
     """Change the own password. ``trusted``: the request comes from the Home Assistant panel (already authenticated) or a fresh passkey session."""
     # a trusted request need not give the old password - but one that IS given (the popup always asks) must be the right one
-    if (not trusted or current) and not _own_password_ok(conn, uid, current):
+    if (not trusted or current) and not own_password_ok(conn, uid, current):
         raise AccountError("acct.pw_wrong")
     check_new_password(new, (get_user(conn, uid) or {"username": ""})["username"])
     salt, iters, digest = _hash(new)
@@ -363,6 +375,17 @@ def admin_set_password(conn: sqlite3.Connection, uid: int, new: str, *, must_cha
     delete_user_sessions(conn, uid)
 
 
+def forget_access(conn: sqlite3.Connection, uid: int) -> None:
+    """Every way in from outside goes: the password, the passcode, the passkeys, the sessions and the phones."""
+    conn.execute(
+        "UPDATE users SET pw_salt = NULL, pw_iter = NULL, pw_hash = NULL, pin_hash = NULL, outside = 0, must_change = 0 WHERE id = ?",
+        (int(uid),),
+    )
+    passkeys_clear(conn, uid)
+    delete_user_sessions(conn, uid)
+    conn.execute("DELETE FROM push_devices WHERE user_id = ?", (int(uid),))
+
+
 def set_outside(conn: sqlite3.Connection, uid: int, on: bool) -> None:
     """Allow or take away the way in from outside. Taken away: the sessions end and the phones get nothing any more."""
     user = get_user(conn, uid)
@@ -377,7 +400,7 @@ def set_outside(conn: sqlite3.Connection, uid: int, on: bool) -> None:
 
 
 def change_username(conn: sqlite3.Connection, uid: int, current: str, new: str, *, trusted: bool = False) -> str:
-    if not (trusted or _own_password_ok(conn, uid, current)):
+    if not (trusted or own_password_ok(conn, uid, current)):
         raise AccountError("acct.pw_wrong")
     new = check_username(new)
     if conn.execute("SELECT 1 FROM users WHERE lower(username) = lower(?) AND id <> ?", (new, int(uid))).fetchone():

@@ -78,10 +78,9 @@ def log_level() -> str:
     return os.environ.get("CARASSISTANT_LOG_LEVEL", "info").upper()
 
 
-def ha_all_admins() -> bool:
-    """The emergency switch (add-on option ``ha_all_admins``): everybody who comes through the Home Assistant panel is an administrator, whatever the rights in
-    the app say. Only an administrator of Home Assistant can set it, so a mistake in the rights of the app never locks the household out."""
-    return os.environ.get("CARASSISTANT_HA_ALL_ADMINS", "").strip().lower() == "true"
+def rights_reset() -> bool:
+    """The add-on option ``rights_reset``: at the next start everybody is an administrator again and rights per person are off (rights.reset_from_option)."""
+    return os.environ.get("CARASSISTANT_RIGHTS_RESET", "").strip().lower() == "true"
 
 
 def mqtt_discovery_enabled() -> bool:

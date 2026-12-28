@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from . import accounts, auth_web, config, db, events, hausers, modules, rights
 from .web import app, form_dict, go, render, signed_in_name
 
-BACK = "/settings/user#users"
+BACK = "/settings/system#users"
 
 
 def _page(uid: int) -> str:
@@ -20,10 +20,16 @@ def _page(uid: int) -> str:
 
 
 def _admin(request: Request, conn: sqlite3.Connection):
-    """The account of the administrator who asks (None: nobody has an account yet)."""
-    if not rights.is_admin(request):
+    """The own account of the administrator who asks (None: they have none yet)."""
+    if not rights.manages(conn, request):
         raise rights.Denied()
-    return auth_web._acting_user(request, conn)
+    return auth_web.own_account(request, conn)
+
+
+def _moved(form, name: str, stored: bool) -> bool:
+    """Was this switch changed by the person - against what the page showed them - and is that another thing than what is stored?"""
+    wanted, shown = name in form, form.get(f"was_{name}")
+    return wanted != stored and (shown is None or wanted != (shown == "1"))
 
 
 def _car_areas(conn: sqlite3.Connection, vid: int) -> list[str]:
@@ -53,6 +59,8 @@ def user_page(request: Request, uid: int):
         user = accounts.get_user(conn, uid)
         if user is None:
             raise HTTPException(404)
+        if me is not None and me["id"] == uid:  # the own account is looked after on the top card of Settings -> User
+            return go(request, "/settings/user#account")
         given = rights.grants(conn, uid)
         cars = []
         for v in conn.execute("SELECT id, name FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall():
@@ -70,9 +78,10 @@ def user_page(request: Request, uid: int):
             request,
             "user_rights.html",
             person=user,
-            is_me=bool(me and me["id"] == uid),
             passkeys=len(accounts.passkey_list(conn, uid)),
-            ha_free=hausers.free_for(conn, uid),
+            ha_free=hausers.free_for(conn, uid, by=rights.ha_user_id(request)),
+            my_ha_id=rights.ha_user_id(request),
+            ha_gone=bool(user["ha_id"] and hausers.known(conn)) and not (hausers.person(conn, user["ha_id"]) or {}).get("active"),
             rights_on=rights.enabled(conn),
             all_cars=user["all_cars"] or "hidden",
             cars=cars,
@@ -82,25 +91,34 @@ def user_page(request: Request, uid: int):
 
 @app.post("/account/users/{uid}/access")
 async def user_access(request: Request, uid: int):
-    """Administrator, user of Home Assistant and the way in from outside."""
+    """Administrator or user, the person of Home Assistant and the way in from outside. ``back`` = "account": sent from the own card."""
     form = await form_dict(request)
+    back = "/settings/user#account" if form.get("back") == "account" else _page(uid)
     try:
         with db.tx() as conn:
-            _admin(request, conn)
+            me = _admin(request, conn)
             user = accounts.get_user(conn, uid)
             if user is None:
                 raise accounts.AccountError("acct.no_user")
-            if "ha" in form and form["ha"] != (user["ha_id"] or ""):
-                hausers.link(conn, uid, form["ha"] or None)
-            # (the switch is only in the form where it can be moved: not for who is an administrator through Home Assistant)
-            if "admin_shown" in form and ("admin" in form) != bool(user["app_admin"]):
+            if user["ha_owner"] and (me is None or me["id"] != uid):
+                raise accounts.AccountError("acct.owner_fixed")
+            linked = user["ha_id"] or ""
+            if "ha" in form and form["ha"] != linked and form["ha"] != form.get("was_ha"):
+                new = form["ha"]
+                # one's own account must not go away from under one's feet: with rights per person it takes the role with it, from outside the password
+                drops = (user["ha_id"] or user["ha_was"]) not in (None, new)
+                if me is not None and me["id"] == uid and ((linked and rights.enabled(conn)) or (request.state.external and new and drops)):
+                    raise accounts.AccountError("acct.own_link")
+                hausers.link(conn, uid, new or None, by=rights.ha_user_id(request))
+            # (a switch is only in the form where it can be moved. ``was_*`` = how the page showed it: a page that is out of date moves nothing it did not touch)
+            if "admin_shown" in form and _moved(form, "admin", bool(user["app_admin"])):
                 accounts.set_admin(conn, uid, "admin" in form)
-            if "outside_shown" in form and ("outside" in form) != bool(user["outside"]):
+            if "outside_shown" in form and _moved(form, "outside", bool(user["outside"])):
                 accounts.set_outside(conn, uid, "outside" in form)
     except accounts.AccountError as exc:
-        return go(request, _page(uid), exc.key)
+        return go(request, back, exc.key)
     events.changed()
-    return go(request, _page(uid), "saved")
+    return go(request, back, "saved")
 
 
 @app.post("/account/users/{uid}/rights")
@@ -113,12 +131,13 @@ async def user_rights(request: Request, uid: int):
         if accounts.get_user(conn, uid) is None:
             raise HTTPException(404)
         every = form.get("all", "")
-        conn.execute("UPDATE users SET all_cars = ? WHERE id = ?", (every if every in ("view", "edit") else None, uid))
+        if form.get("was-all") != every:  # (``was-*`` = what the page showed: what was not touched is not written)
+            conn.execute("UPDATE users SET all_cars = ? WHERE id = ?", (every if every in ("view", "edit") else None, uid))
         cars = {r["id"] for r in conn.execute("SELECT id FROM vehicles")}
         for name, value in form.items():
             kind, _, rest = name.partition("-")
             vid, _, part = rest.partition("-")
-            if not vid.isdigit() or int(vid) not in cars:
+            if not vid.isdigit() or int(vid) not in cars or form.get(f"was-{name}") == value:
                 continue
             if kind == "car":
                 conn.execute("DELETE FROM user_cars WHERE user_id = ? AND vehicle_id = ?", (uid, int(vid)))
@@ -166,22 +185,42 @@ async def rights_switch(request: Request):
     told = bool(on and not dev and await run_in_threadpool(hausers.refresh, 0))  # (over the network: never inside a transaction)
     try:
         with db.tx() as conn:
+            _admin(request, conn)
             ha_id = rights.ha_user_id(request)
-            if on and not dev and not config.ha_all_admins():
+            if on and not dev:
                 if not ha_id and not request.state.external:  # the panel names nobody: after switching on, nobody here could be told apart
                     raise accounts.AccountError("acct.ha_list")
+                if (
+                    request.state.external
+                ):  # from outside only with a user that is somebody's: else their next visit inside makes a second one
+                    signed_in = auth_web.own_account(request, conn)
+                    if signed_in is None or not signed_in["ha_id"]:
+                        raise accounts.AccountError("acct.ha_inside")
                 if not told and not hausers.known(conn):
                     raise accounts.AccountError("acct.ha_list")
                 if ha_id and not (hausers.person(conn, ha_id) or {}).get("admin"):
                     raise accounts.AccountError("acct.ha_list")
             if on and ha_id and hausers.person(conn, ha_id) is not None:
-                account = hausers.of_account(conn, ha_id)
-                pick = form.get("me", "")
-                if account is None or (pick.isdigit() and int(pick) != account["id"] and hausers.empty(conn, account)):
-                    if pick.isdigit():
-                        hausers.link(conn, int(pick), ha_id)
+                mine = hausers.of_account(conn, ha_id)
+                if mine is None:
+                    own = auth_web.own_account(
+                        request, conn
+                    )  # (who switches on: the account on their card becomes theirs, else one is made)
+                    if own is not None and not own["ha_id"]:
+                        hausers.link(conn, own["id"], ha_id, by=ha_id)
+                    elif hausers.unclaimed(conn, ha_id):  # (never a second user beside one that may be theirs: they say which it is)
+                        raise accounts.AccountError("acct.ha_whose")
                     else:
                         hausers.create(conn, ha_id, signed_in_name(request))
+                elif not db.get_setting(conn, hausers.SEEDED, "") and hausers.automatic(conn, mine) and hausers.unclaimed(conn, ha_id):
+                    raise accounts.AccountError(
+                        "acct.ha_whose"
+                    )  # (the first switch-on: the user they made before is not left behind unasked)
+            if on:
+                hausers.seed(conn)  # (the first time: everybody who is there starts as an administrator)
+            switcher = hausers.of_account(conn, ha_id) if on and ha_id else None
+            if switcher is not None and not switcher["is_admin"]:  # (else they would stand in front of a locked door the moment it is on)
+                accounts.set_admin(conn, switcher["id"], True)
             db.set_setting(conn, rights.SWITCH, "1" if on else None)
     except accounts.AccountError as exc:
         return go(request, BACK, exc.key)

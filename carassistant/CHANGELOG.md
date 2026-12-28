@@ -4,6 +4,20 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.17 Beta
+### 📦 New: ready-made packages
+**Car Assistant is no longer built on your Home Assistant.** It is built once on GitHub, for both kinds of device (amd64 and aarch64), and your Home Assistant only downloads it. Installing and updating is much quicker, and a build can no longer fail on your device.
+
+### Also new
+- **Rights management** (off until you switch it on): people of Home Assistant are recognised and can be added as users. Each sees only the cars and areas they were given (hidden, view, edit). At the first switch-on every user already added is an administrator; the owner of Home Assistant always is.
+- **User management** is now its own window under *Settings → System*, for administrators. Your own name and password stay under *Settings → User*.
+- A user you create now signs in from outside only when *Sign in from outside* is switched on for them. Users you already have keep their access.
+- **Users you created before** keep their password. To make one yours, enter its name and password under *Settings → User*; nothing is guessed by a name.
+- **Locked out?** The add-on option *Reset the user rights* makes everybody an administrator again after a restart and switches the rights off. Signing in from outside then works only for the owner of Home Assistant, until you switch it on again for the others.
+- **Fixed:** a delete button tapped right after changing pages could delete without asking first; two settings changed very quickly one after the other could store the older one.
+- **Fixed:** the short-trip look of a diesel counted 31 days instead of 30; the made-up drivers of a demo car leave the driver list when the car is deleted.
+- **Better:** three new demo cars with drivers on every drive, place names, repeating appointments and believable consumption.
+
 ## 0.9.16 Beta
 - **Default driver and default category:** a star beside each entry in the two lists. New trips of the car get it; an administrator is asked once whether all earlier trips of the car get it too.
 - **Home tile Driving style:** rates all drivers (standard), the signed-in person or one driver, and opens the analysis narrowed to them.

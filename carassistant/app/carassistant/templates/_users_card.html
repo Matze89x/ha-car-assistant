@@ -1,0 +1,26 @@
+{# User management (Settings -> System, administrators): everybody who uses the app, your own account on top, and the switch "rights per person". #}
+{% from "_macros.html" import icon, help_link, switch_row with context %}
+{% if acct_manages %}
+{% set pwmin = 12 if acct_strict else 10 %}
+<section class="card acct" id="users">
+  <h2>{{ icon('account-group') }} {{ _('users.admin_title') }}{{ help_link('account-users') }}</h2>
+  {% include "_users.html" %}
+</section>
+{% endif %}
+{% if acct_manages and acct_me and acct_me.has_password %}
+<dialog id="acct-add-dlg" class="vsw addon-dlg" aria-label="{{ _('account.add_user') }}">
+  <div class="vsw-head"><h2>{{ icon('plus', 20) }} {{ _('account.add_user') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
+    <form method="post" action="{{ base }}/account/users/add" class="acct-form">
+      <label>{{ _('login.username') }}<input type="text" name="username" autocapitalize="off" required></label>
+      <label>{{ _('login.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
+      {% if acct_rights_on %}<label>{{ _('users.rights') }}<select name="role">
+        <option value="user">{{ _('account.user') }}</option>
+        <option value="admin">{{ _('account.role_admin') }}</option>
+      </select></label>{% endif %}
+      {{ switch_row('outside', _('users.outside'), False) }}
+      <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('plus', 18) }}<span>{{ _('btn.create') }}</span></button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}

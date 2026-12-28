@@ -1,0 +1,118 @@
+# The released app as a ready-made image: built here once per version, for both architectures Home Assistant knows, and only pulled by Home Assistant
+# (carassistant/config.yaml, key `image`). The release commit is pushed to `dev` FIRST and the image is built from that push; the SAME commit goes to `main`
+# - where Home Assistant reads it - only after tools/image_check.py says the image is there for everybody (docs/maintaining.md, "Ready-made images").
+# A push to `main` builds only what is still missing. A tag that exists is never built again, and a version is only built while carassistant/ is exactly as
+# it was when the number was set: a tag is never filled with unreleased code. Never for a pull request. The Developer add-on has its own: images.yml.
+name: Released image
+on:
+  push:
+    branches: [dev, main]
+    paths: [carassistant/config.yaml, .github/workflows/release-image.yml]
+permissions:
+  contents: read
+concurrency:
+  group: release-image  # (one for both branches: the same number is never built twice at the same time)
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/matze89x/carassistant
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+jobs:
+  prepare:
+    name: released image (version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # (the history: which commit set the version)
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - id: v
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' carassistant/config.yaml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if out=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1); then
+            echo "$IMAGE:$version is there already: not built again"
+            echo "build=no" >> "$GITHUB_OUTPUT"
+          elif ! echo "$out" | grep -qiE "not found|manifest unknown|403|denied"; then  # (a package that does not exist yet answers "denied")
+            echo "cannot tell whether $IMAGE:$version exists: $out"
+            exit 1
+          else
+            set_by=$(git log -1 --format=%H -S"version: \"$version\"" -- carassistant/config.yaml)
+            test -n "$set_by"
+            if git diff --quiet "$set_by" HEAD -- carassistant; then
+              echo "build=yes" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::carassistant/ changed after version $version was set: that is not the released code, nothing is built under this number"
+              echo "build=no" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  build:
+    name: released image (${{ matrix.arch }})
+    needs: prepare
+    if: needs.prepare.outputs.build == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            machine: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            machine: aarch64
+            runner: ubuntu-24.04-arm  # (a real ARM machine: nothing is emulated, and the image is tried on what it is made for)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+      # the released app's Dockerfile as it is, without the mark of the Developer add-on
+      - name: Build
+        run: |
+          docker build --pull --build-arg BUILD_VERSION="$VERSION" --build-arg BUILD_ARCH="$ARCH" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION-$ARCH" carassistant
+      - name: Try it
+        run: |
+          docker run -d --name try -e CARASSISTANT_DATA=/data --entrypoint /opt/venv/bin/python -w /app "$IMAGE:$VERSION-$ARCH" -m carassistant
+          ok=no
+          for _ in $(seq 1 60); do
+            if docker exec try curl -sf -m 3 http://127.0.0.1:8099/healthz; then ok=yes; break; fi
+            sleep 1
+          done
+          docker logs try
+          test "$ok" = yes
+          test "$(docker exec try uname -m)" = "${{ matrix.machine }}"
+          docker exec try sh -c 'test -x /run.sh && command -v bashio && tesseract --list-langs | grep -qx deu && tesseract --list-langs | grep -qx eng'
+          docker exec -e VERSION="$VERSION" try /opt/venv/bin/python -c 'import os; from carassistant import config, sources; assert config.app_version() == os.environ["VERSION"], config.app_version(); assert not sources.dev_active()'
+          docker rm -f try
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$VERSION-$ARCH"
+
+  manifest:
+    name: released image (both)
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-aarch64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
