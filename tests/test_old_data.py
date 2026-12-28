@@ -174,6 +174,7 @@ def test_the_update_removes_the_settings_of_cars_that_are_gone(client):
     since_115 = (
         "driver_default",
         "category_default",
+        "demo.drivers",
     )  # (came after migration 115: taken along by a delete from their first day, nothing to clean up)
     later = [p for p in PREFIXES if p not in (*PREFIXES_AT_74, *since_115)]  # (the keys that came after migration 74)
     script = (db.SCHEMA_DIR / "migrations_115.sql").read_text(encoding="utf-8")
