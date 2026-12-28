@@ -11,9 +11,9 @@ The same app as **Car Assistant**, built from the `dev` branch. Everything in th
 
 ## Updates
 
-When a new development version appears in the store, press *Update*. The app is then built again from the newest `dev` state on your device and fetches its parts from the internet.
+When a new development version appears in the store, press *Update*. Home Assistant then downloads the ready-made image of that version, built by GitHub from the `dev` branch; nothing is built on your device. Make a backup of the app with the update (Home Assistant offers it): that is the way back.
 
-If the install or an update ends with *Unknown error, see supervisor logs*, that is only Home Assistant's own wording. The reason is in *Settings → System → Logs*: choose *Supervisor* (and also *Core*) at the top right and look for `Can't build`, `Docker build failed` or `Client error on /addons/`. A lost internet connection is a common reason: try again, and restart the host if it stays.
+If the install or an update ends with *Unknown error, see supervisor logs*, that is only Home Assistant's own wording. The reason is in *Settings → System → Logs*: choose *Supervisor* (and also *Core*) at the top right and look for `Can't install`, `denied` or `Client error on /addons/`. A lost internet connection is a common reason: try again, and restart the host if it stays.
 
 If the store shows an old version, open the store, use the three dots at the top right and choose *Check for updates*.
 

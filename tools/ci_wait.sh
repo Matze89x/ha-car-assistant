@@ -51,10 +51,10 @@ if not runs:
     print("RETRY no run yet")
 elif any(r["status"] != "completed" for r in runs):
     print("RETRY running")
-elif all(r["conclusion"] == "success" for r in runs):
+elif all(r["conclusion"] in ("success", "skipped", "neutral") for r in runs):  # (skipped: an image of that number is there already)
     print("GREEN")
 else:
-    bad = [r for r in runs if r["conclusion"] != "success"]
+    bad = [r for r in runs if r["conclusion"] not in ("success", "skipped", "neutral")]
     print("RED " + str(next((r["id"] for r in bad if r["name"] != "test"), bad[0]["id"])))  # (a part of the tests before the check "test" that only sums them up)
 ')
   case "$verdict" in

@@ -1,8 +1,9 @@
 ---
 # https://developers.home-assistant.io/docs/apps/configuration
 name: Car Assistant Developer
-version: "0.9.17.6"
+version: "0.9.17.7"
 slug: carassistant_dev
+image: "ghcr.io/matze89x/carassistant-dev"  # pulled ready-made, not built on the device (.github/workflows/images.yml; docs/maintaining.md)
 description: Developer version of Car Assistant - the newest development state from the dev branch, for testing. May contain unfinished features. Runs next to Car Assistant with its own data.
 url: https://github.com/Matze89x/ha-car-assistant
 stage: experimental  # the flag of Home Assistant (stable | experimental | deprecated): the Developer version is the newest, untested state - Home Assistant marks it as experimental
