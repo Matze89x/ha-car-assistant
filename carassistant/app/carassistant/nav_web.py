@@ -29,6 +29,7 @@ from . import (
     pkginstall,
     pluginsvc,
     regional,
+    rights,
     scanlog,
     scans,
     slugs,
@@ -286,8 +287,8 @@ def marked_path(groups: list[dict], path: str, back: str | None) -> str:
 
 
 def _current_vid(conn: sqlite3.Connection) -> int | None:
-    row = conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE LIMIT 1").fetchone()
-    return row["id"] if row else None
+    cars = rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall())
+    return cars[0]["id"] if cars else None
 
 
 @app.get("/more")

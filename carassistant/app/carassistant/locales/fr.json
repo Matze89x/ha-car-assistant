@@ -2495,6 +2495,8 @@
   "tires.mount": "Monter",
   "err.module_off": "Ce module est désactivé",
   "err.module_off_hint": "Réactivez-le dans Intégrations – vos données sont toujours là.",
+  "err.no_access": "Vous n'avez pas accès à ceci.",
+  "err.no_access_hint": "Un administrateur peut vous l'accorder.",
   "err.nf_title": "Mauvaise route",
   "err.nf_text": "Cette page n'existe pas (ou plus). Si vous avez renommé un véhicule, son adresse a changé avec le nom.",
   "welcome.text": "Le carnet de bord et le tableau de bord de vos voitures : entretien, trajets, carburant, échéances et plus - gardés chez vous, dans Home Assistant, avec des rappels.",

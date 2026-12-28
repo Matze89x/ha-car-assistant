@@ -7,7 +7,7 @@ import sqlite3
 from importlib import metadata
 from pathlib import Path
 
-from . import STAGE, addons, config, i18n, integrations, regional
+from . import STAGE, addons, config, i18n, integrations, regional, rights
 from .links import CHAT_URL, PROJECT_URL
 
 SUPPORT_URL = "https://ko-fi.com/matze89x"  # a coffee; shown only on this page
@@ -161,7 +161,8 @@ def _global() -> list[dict]:
 def collect(conn: sqlite3.Connection) -> dict:
     db = config.db_path()
     counts = _counts(conn)
-    vehicles = [_vehicle(conn, r, counts) for r in conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY id")]
+    cars = rights.only_visible(conn, conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY id").fetchall())
+    vehicles = [_vehicle(conn, r, counts) for r in cars]
     db_bytes = _size(db) + _size(db.with_name(db.name + "-wal"))
     files_bytes = _size(config.files_dir())
     try:

@@ -115,7 +115,7 @@ def test_a_header_added_a_second_time_names_nobody(panel):
         data={"username": "chief", "password": PW, "password2": PW},
         headers=[("X-Ingress-Path", PANEL), ("X-Remote-User-Id", BOSS), ("x-remote-user-id", GUEST)],
     )
-    assert r.status_code == 303 and _rows("SELECT count(*) AS n FROM users")[0]["n"] == 0
+    assert r.status_code == 403 and _rows("SELECT count(*) AS n FROM users")[0]["n"] == 0
 
 
 def test_the_name_header_is_no_word_from_outside(panel, outside):

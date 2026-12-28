@@ -26,7 +26,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
-from . import config, connectors, db, summary
+from . import config, connectors, db, rights, summary
 
 PASSPORT_FIELDS = ("vin", "first_reg", "hsn", "tsn")  # what the registration certificate says and its scan fills in
 
@@ -96,7 +96,7 @@ def mark_seen(conn: sqlite3.Connection, vehicle_id: int, key: str) -> None:
     the key and writing it all back lets the request that writes last wipe out the mark of the other (the row then comes back on the next visit), so the new set is
     written only where the old one still stands (``WHERE value = <what was read>``) and, when another request was quicker, read and merged again. A key that is
     there already writes nothing at all."""
-    if key not in ROWS:
+    if key not in ROWS or not rights.may_now(conn, vehicle_id, "overview", "edit"):
         return
     name = _seen_key(vehicle_id)
     for _ in range(TRIES):

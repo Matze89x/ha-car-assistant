@@ -26,6 +26,7 @@ from . import (
     icons,
     navigation,
     pagemods,
+    rights,
     sources,
 )
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
@@ -126,11 +127,11 @@ def _frame_address(request: Request, conn, vehicle, page: dict) -> str:
     of the head and of the map tiles."""
     from urllib.parse import quote
 
-    from . import ha, themes, units, userprefs
+    from . import themes, units, userprefs
 
     base = request.state.base
     theme = themes.current(conn)
-    me = auth_web._acting_user(request, conn) if ha.network_port()[1] is not None else None
+    me = auth_web._acting_user(request, conn) if rights.personal(request) else None
     mine = userprefs.get(conn, me["id"] if me else None, "design")
     if mine and mine in themes.available():
         theme = mine
@@ -528,7 +529,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 range_choices=reminders.RANGE_CHOICES,
                 base_url=f"/v/{vehicle['slug']}/pages/{addon_id}/{page['id']}",
             )
-        raw = request.query_params.get("reveal", "")
+        raw = "" if rights.limited(request) else request.query_params.get("reveal", "")  # (a stored secret is for administrators)
         ctx = _context(conn, vehicle, mod, page, int(raw) if raw.isdigit() else None)
         ctx["manage"] = _manage_buttons(conn, request, vehicle, page)
     response = render(request, "module_page.html", status=status, form=form or {}, error=error, edit_id=edit_id, **ctx)
@@ -725,8 +726,9 @@ async def reminder_plan(request: Request, vid: int, addon_id: str, rule_id: str)
                 choices=[{"name": form.get(f"cn{n}"), "amount": form.get(f"ca{n}"), "unit": form.get(f"cu{n}")} for n in range(1, 5)]
                 if part in ("", "adds")
                 else None,
-                on=(form.get("on") == "1") if part in ("", "rem") else None,
-                range_km=form.get("range") if part in ("", "rem") else None,
+                # (whether the car reminds, and from when, is a setting of the car: administrators)
+                on=(form.get("on") == "1") if part in ("", "rem") and not rights.limited(request) else None,
+                range_km=form.get("range") if part in ("", "rem") and not rights.limited(request) else None,
             )
         elif form.get("answer") in ("yes", "no"):
             reminders.plan_answer(conn, vid, addon_id, rule_id, form["answer"] == "yes")

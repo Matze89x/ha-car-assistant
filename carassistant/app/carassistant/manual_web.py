@@ -6,7 +6,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import config, db, events, i18n, manual, userprefs
+from . import config, db, events, i18n, manual, rights, userprefs
 from .web import app, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -97,6 +97,8 @@ async def manual_import(request: Request, vid: int):
     def work() -> None:  # (in a thread: unpacking a manual and building its pages take a while)
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
+            if rights.limited(request) and manual.info(conn, vid):  # it would delete the manual that is there
+                raise rights.Denied()
             if zipped:
                 manual.import_package(conn, vid, upload.filename, upload.file)
             else:

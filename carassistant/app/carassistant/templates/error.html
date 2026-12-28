@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-{% if module_off %}
+{% if denied %}
+<section class="card empty">
+  <h2>{{ icon('lock', 28) }}<br>{{ _('err.no_access') }}</h2>
+  <p>{{ _('err.no_access_hint') }}</p>
+  <p><a class="button primary" href="{{ base }}/">{{ icon('speedometer') }} {{ _('tab.overview') }}</a></p>
+</section>
+{% elif module_off %}
 <section class="card empty">
   <h2>{{ icon('plug', 28) }}<br>{{ _('err.module_off') }}</h2>
   <p>{{ _('err.module_off_hint') }}</p>

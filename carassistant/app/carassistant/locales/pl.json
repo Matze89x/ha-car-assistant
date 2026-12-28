@@ -562,6 +562,8 @@
   "tab.edit": "Dane pojazdu",
   "err.module_off": "Ten moduł jest wyłączony",
   "err.module_off_hint": "Włącz go ponownie w sekcji Integracje – Twoje dane nadal tam są.",
+  "err.no_access": "Nie masz do tego uprawnień.",
+  "err.no_access_hint": "Administrator może je nadać.",
   "tab.counters": "Liczniki km",
   "tab.parts": "Części",
   "nav.integrations": "Integracje",

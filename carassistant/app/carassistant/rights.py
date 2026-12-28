@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from fastapi import Request
 
-from . import accounts, config, db, hausers
+from . import accounts, config, db, ha, hausers, rights_table
 
 SWITCH = "rights.on"
 HA_ID = re.compile(r"^[0-9a-fA-F-]{8,64}$")
@@ -94,3 +95,216 @@ def who(request: Request) -> Who:
 
 def is_admin(request: Request) -> bool:
     return who(request).admin
+
+
+# ------------------------------------------------------------------ what a person may do with a car and its areas
+
+LEVELS = ("hidden", "view", "edit")
+# the areas of a car, as its functions are switched (modules.py); each installed package adds "pkg:<id>"
+AREAS = ("overview", "passport", "trips", "fuel", "service", "tires", "appointments", "costs", "documents", "security", "map")
+ALWAYS = ("overview", "passport")  # who sees the car sees these: they can be given to look at or to edit, never be taken away
+MODULE_AREA = {
+    "overview": "overview",
+    "edit": "passport",
+    "trips": "trips",
+    "counters": "trips",
+    "fuel": "fuel",
+    "stations": "fuel",
+    "service": "service",
+    "tasks": "service",
+    "parts": "service",
+    "mods": "service",
+    "tires": "tires",
+    "appointments": "appointments",
+    "report": "costs",
+    "manual": "documents",
+    "files": "documents",
+    "security": "security",
+    "map": "map",
+}
+
+
+@dataclass(frozen=True)
+class Grants:
+    """What one account was given: ``every`` car (also later ones), single ``cars``, single ``areas`` of a car."""
+
+    every: str = "hidden"
+    cars: dict | None = None
+    areas: dict | None = None
+
+
+def grants(conn: sqlite3.Connection, uid: int | None) -> Grants:
+    if not uid:
+        return Grants(cars={}, areas={})
+    row = conn.execute("SELECT all_cars FROM users WHERE id = ?", (uid,)).fetchone()
+    return Grants(
+        every=row["all_cars"] if row and row["all_cars"] in LEVELS else "hidden",
+        cars={r["vehicle_id"]: r["level"] for r in conn.execute("SELECT vehicle_id, level FROM user_cars WHERE user_id = ?", (uid,))},
+        areas={
+            (r["vehicle_id"], r["area"]): r["level"]
+            for r in conn.execute("SELECT vehicle_id, area, level FROM user_areas WHERE user_id = ?", (uid,))
+        },
+    )
+
+
+def car_level(given: Grants, vid: int) -> str:
+    level = (given.cars or {}).get(vid) or given.every
+    return level if level in LEVELS else "hidden"
+
+
+def area_level(given: Grants, vid: int, area: str) -> str:
+    """One area of one car. A car that is not given shows nothing of it. A package (``pkg:<id>``) is to look at unless more was said: what its page sends
+    can reach the car."""
+    car = car_level(given, vid)
+    if car == "hidden":
+        return "hidden"
+    own = (given.areas or {}).get((vid, area))
+    if own not in LEVELS:
+        own = "view" if area.startswith("pkg:") else car
+    return "view" if own == "hidden" and area in ALWAYS else own
+
+
+def may(conn: sqlite3.Connection, person: Who, vid: int, area: str, level: str) -> bool:
+    if person.admin or not person.on:
+        return True
+    given = grants(conn, person.uid)
+    have = car_level(given, vid) if area == "car" else area_level(given, vid, area)
+    return LEVELS.index(have) >= LEVELS.index(level)
+
+
+# ------------------------------------------------------------------ for handlers that decide more than their route says
+
+
+def limited(request: Request) -> bool:
+    """Rights per person are on and this person is no administrator: what they may not, the handler leaves out."""
+    person = who(request)
+    return person.on and not person.admin
+
+
+def personal(request: Request) -> bool:
+    """Is a person's choice (design, touch feedback ...) their own? Yes when people are told apart: they sign in over a port, or rights per person are on."""
+    return who(request).on or ha.network_port()[1] is not None
+
+
+def allows(conn: sqlite3.Connection, request: Request, vid: int, area: str, level: str) -> bool:
+    return may(conn, who(request), vid, area, level)
+
+
+def allows_somewhere(conn: sqlite3.Connection, request: Request, area: str, level: str) -> bool:
+    """On at least one car (for what is one list for all of them)."""
+    return any(allows(conn, request, r["id"], area, level) for r in conn.execute("SELECT id FROM vehicles"))
+
+
+def may_now(conn: sqlite3.Connection, vid: int, area: str, level: str) -> bool:
+    """The same for code that has no request at hand: the person whose request is being answered (True away from any request)."""
+    person = _limited()
+    return person is None or may(conn, person, vid, area, level)
+
+
+def account(conn: sqlite3.Connection, uid: int) -> Who:
+    """An account away from any request (who gets a notification)."""
+    user = accounts.get_user(conn, uid)
+    if user is None:
+        return Who(on=enabled(conn))
+    return Who(uid=uid, admin=bool(user["is_admin"]), on=enabled(conn))
+
+
+# ------------------------------------------------------------------ for the pages: what is not there for the person who looks
+
+# who the request being answered is (set by the guard); None: no request (the worker, Home Assistant entities) - nothing is left out there
+_current: ContextVar[Who | None] = ContextVar("rights_who", default=None)
+
+
+def use(person: Who) -> None:
+    _current.set(person)
+
+
+def _limited() -> Who | None:
+    person = _current.get()
+    return person if person is not None and person.on and not person.admin else None
+
+
+def hidden_modules(conn: sqlite3.Connection, vid: int | None) -> set[str]:
+    """The functions of a car that are not there for the person who looks."""
+    person = _limited()
+    if person is None or not vid:
+        return set()
+    given = grants(conn, person.uid)
+    return {module for module, area in MODULE_AREA.items() if area not in ALWAYS and area_level(given, vid, area) == "hidden"}
+
+
+def visible_cars(conn: sqlite3.Connection) -> set[int] | None:
+    """The cars the person who looks may see; None: every car."""
+    person = _limited()
+    if person is None:
+        return None
+    given = grants(conn, person.uid)
+    return {r["id"] for r in conn.execute("SELECT id FROM vehicles") if car_level(given, r["id"]) != "hidden"}
+
+
+def only_visible(conn: sqlite3.Connection, rows: list, key: str = "id") -> list:
+    """``rows`` of cars (or of things of a car, ``key`` = their car number) without the cars the person who looks may not see."""
+    seen = visible_cars(conn)
+    return rows if seen is None else [r for r in rows if r[key] in seen]
+
+
+# ------------------------------------------------------------------ the one check in front of every route
+
+
+class Denied(Exception):
+    """``status`` 404: a car the person may not even know about; 403: there, but not allowed."""
+
+    def __init__(self, status: int = 403):
+        super().__init__(status)
+        self.status = status
+
+
+def require(request: Request) -> None:
+    """Every route of the app passes here (``web.app`` dependency). With rights per person off it changes nothing. On: the route says what it asks for
+    (``rights_table.RULES``); a route that is not named there is for administrators only, so that a new one is never open by accident."""
+    person = who(request)
+    if not person.on or person.admin:
+        return
+    route = request.scope.get("route")
+    method = "GET" if request.method == "HEAD" else request.method
+    rule = rights_table.RULES.get((method, getattr(route, "path", "")), "admin")
+    if rule in ("public", "token"):
+        return
+    if person.uid is None or rule == "admin":
+        raise Denied()
+    if rule == "signed":
+        return
+    area, _, level = rule.partition(":")
+    try:
+        vid = int(request.path_params.get("vid"))
+    except (TypeError, ValueError):
+        raise Denied() from None
+    with db.tx() as conn:
+        if area == "entry":  # one route for several lists (fuel, service, tyres ...)
+            from .entities import key_of_url
+
+            key = key_of_url(str(request.path_params.get("key") or ""))
+            area = "costs" if key == "fixed" else MODULE_AREA.get(key, "")
+            if not area:
+                raise Denied()
+        elif area == "package":
+            row = _package(conn, request)
+            if row is None or row["vehicle_id"] != vid:
+                raise Denied(404)
+            area = f"pkg:{row['addon_id']}"
+        if may(conn, person, vid, "car", "view") and may(conn, person, vid, area, level):
+            return
+        raise Denied(403 if may(conn, person, vid, "car", "view") else 404)
+
+
+def _package(conn: sqlite3.Connection, request: Request):
+    """The installed package a route is about: by its number (``pk``) or by its id (``addon_id``, on the car of the path)."""
+    params = request.path_params
+    if str(params.get("pk") or "").isdigit():
+        return conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (int(params["pk"]),)).fetchone()
+    addon = params.get("addon_id")
+    if addon:
+        return conn.execute(
+            "SELECT vehicle_id, addon_id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (params.get("vid"), str(addon))
+        ).fetchone()
+    return None

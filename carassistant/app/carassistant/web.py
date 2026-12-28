@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse, urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -144,6 +144,7 @@ MAX_DOC = 25 * 1024 * 1024
 # The app uses no OpenTelemetry: FastAPI's own telemetry (spans, metrics, logs of every request) stays OFF, so that a new version of a package nobody asked for
 # (opentelemetry-api, 2026-12-04) cannot break a request (tests/test_requirements_pins.py).
 app = FastAPI(
+    dependencies=[Depends(rights.require)],  # rights per person: ONE check in front of every route (rights.py, rights_table.py)
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -476,6 +477,7 @@ async def guard(request: Request, call_next):
         await run_in_threadpool(rights.welcome, request, signed_in_name(request))  # (a user of Home Assistant who is new: their account)
     with db.tx() as conn:
         request.state.who = rights.of(conn, request, request.state.user)
+        rights.use(request.state.who)  # (the pages leave out what is not there for this person)
     if request.method == "GET" and drawn:
         forget_home_assistant_address(
             request
@@ -506,7 +508,8 @@ async def guard(request: Request, call_next):
         )  # the numeric form: /v/<name>/... was rewritten above
         if module_key:
             owner = re.match(r"^/v/(\d+)/", request.scope["path"])
-            off = modules.is_enabled(conn, module_key, int(owner.group(1)) if owner else None) is False
+            # (only what the CAR has switched off says so; what is hidden from this person is refused by rights.require)
+            off = module_key in modules.vehicle_off(conn, int(owner.group(1)) if owner else None)
         if found and not off and not request.scope["path"].startswith("/static"):
             lists.use(
                 conn, request.state.user["id"] if request.state.user else None
@@ -699,7 +702,8 @@ def _app_car(request: Request, conn) -> sqlite3.Row | None:
     token = request.cookies.get(APP_COOKIE, "")
     if not token or len(token) > 80:
         return None
-    return conn.execute("SELECT id, name, slug FROM vehicles WHERE slug = ? AND archived = 0", (token,)).fetchone()
+    car = conn.execute("SELECT id, name, slug FROM vehicles WHERE slug = ? AND archived = 0", (token,)).fetchone()
+    return car if car is not None and rights.only_visible(conn, [car]) else None
 
 
 BACK_RULES = (
@@ -857,7 +861,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["port_on"] = (
             ha.network_port()[1] is not None
         )  # a port is set: people sign in, and design and touch feedback are theirs; otherwise the system's
-        me_id = (auth_web._acting_user(request, conn) or {"id": None})["id"] if ctx["port_on"] else None
+        me_id = (auth_web._acting_user(request, conn) or {"id": None})["id"] if rights.personal(request) else None
         theirs = userprefs.get(conn, me_id, "design")
         if theirs and theirs in themes.available():
             ctx["theme"] = theirs  # a person's own design (only with a port) ...
@@ -899,6 +903,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         active = conn.execute(
             "SELECT id, name, slug, plate, photo FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE"
         ).fetchall()
+        active = rights.only_visible(conn, active)  # (rights per person: no car that was not given)
         app_car = _app_car(request, conn)
         vehicle = ctx.get("v")
         nav_vid = vehicle["id"] if vehicle else ctx.get("nav_vid", active[0]["id"] if active else None)
@@ -1089,9 +1094,10 @@ def index(request: Request):
         if mine:  # the web app of one car: never a car list
             return RedirectResponse(f"{request.state.base}/v/{mine['slug']}", status_code=303)
         wanted = userprefs.start_vehicle(conn, me["id"] if me else None)
-        if wanted is not None:  # this user chose a car to start with
+        seen = rights.visible_cars(conn)
+        if wanted is not None and (seen is None or wanted in seen):  # this user chose a car to start with
             return RedirectResponse(f"{request.state.base}{slugs.pretty(conn, '/v/' + str(wanted))}", status_code=303)
-        only = conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall()
+        only = rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall())
         if len(only) == 1:  # one vehicle: no vehicle list, go straight to it
             return RedirectResponse(f"{request.state.base}{slugs.pretty(conn, '/v/' + str(only[0]['id']))}", status_code=303)
     return vehicle_list(request, manage=False)  # two or more cars: just choose one
@@ -1100,7 +1106,7 @@ def index(request: Request):
 @app.get("/vehicles")
 def vehicle_list(request: Request, manage: bool = True):  # Weiteres -> Vehicles: add, restore, save, delete
     with db.tx() as conn:
-        vehicles = conn.execute("SELECT * FROM vehicles ORDER BY archived, name COLLATE NOCASE").fetchall()
+        vehicles = rights.only_visible(conn, conn.execute("SELECT * FROM vehicles ORDER BY archived, name COLLATE NOCASE").fetchall())
         cards = [summary.vehicle_summary(conn, v) for v in vehicles]
         for card in cards:
             card["has_tasks"] = (
@@ -1942,6 +1948,9 @@ async def vehicle_update(request: Request, vid: int):
         vehicle = vehicle_or_404(conn, vid)
         try:
             values = parse_vehicle(form, vehicle)
+            if rights.limited(request):  # (design and warning levels are settings of the car, not its data)
+                for key in ("theme", "energy_mode", "warn_pct", "crit_pct", "warn_range_km", "crit_range_km", "warn2_pct", "crit2_pct"):
+                    values.pop(key, None)
             values["vin_verified"] = (
                 vehicle["vin_verified"] if values["vin"] == vehicle["vin"] else 0
             )  # another VIN: the car has not confirmed it yet
@@ -3109,8 +3118,11 @@ def from_abroad(values: dict, rate: tuple[str, float | None] | None) -> dict:
     return {"paid_total": paid, "paid_cur": code} if paid is not None else {}
 
 
-def note_paid(conn: sqlite3.Connection, row_id: int, paid: dict) -> None:
-    conn.execute("UPDATE fuel SET paid_total = ?, paid_cur = ? WHERE id = ?", (paid.get("paid_total"), paid.get("paid_cur"), row_id))
+def note_paid(conn: sqlite3.Connection, vid: int, row_id: int, paid: dict) -> None:
+    conn.execute(
+        "UPDATE fuel SET paid_total = ?, paid_cur = ? WHERE id = ? AND vehicle_id = ?",
+        (paid.get("paid_total"), paid.get("paid_cur"), row_id, vid),
+    )
 
 
 @app.post("/v/{vid}/{key:entity}")
@@ -3142,10 +3154,12 @@ async def entity_add(request: Request, vid: int, key: str):
             if key == "trips" and (me := tripnames.mine(conn, signed_in_name(request))) and tripnames.same(values.get("driver"), me):
                 tripnames.merge(conn, "driver", [me])  # (a drive saved as yourself: you are on the list of drivers from now on)
             if paid:
-                note_paid(conn, new_id, paid)
+                note_paid(conn, vid, new_id, paid)
             asked = (form.get("invoice") or "").strip()
-            from_invoice = asked.isdigit() and invoice_book.finish(
-                conn, vid, int(asked), entity.table
+            from_invoice = (
+                asked.isdigit()
+                and rights.allows(conn, request, vid, "costs", "edit")
+                and invoice_book.finish(conn, vid, int(asked), entity.table)
             )  # booked from a paper: it was only read, it goes
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, status=400)
@@ -3179,7 +3193,7 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
                 old = conn.execute("SELECT price_total FROM fuel WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
                 was, now = (old["price_total"] if old else None), values.get("price_total")
                 if paid:
-                    note_paid(conn, row_id, paid)
+                    note_paid(conn, vid, row_id, paid)
                 elif not (was and now and abs(now - was) <= was * 0.1):  # a small change is the bank's own rate: what was paid stays
                     conn.execute("UPDATE fuel SET paid_total = NULL, paid_cur = NULL WHERE id = ? AND vehicle_id = ?", (row_id, vid))
             if key == "trips":
@@ -3476,6 +3490,8 @@ async def trip_names_change(request: Request, kind: str):
     changed = 0
     try:
         with db.tx() as conn:
+            if rights.limited(request) and (action != "add" or not rights.allows_somewhere(conn, request, "trips", "edit")):
+                raise rights.Denied()
             if action == "add":
                 value, message = tripnames.add(conn, kind, name, say), say("tn.added")
             elif action == "rename":
@@ -3687,8 +3703,8 @@ def docs_moved(request: Request, vid: int):
 def stations_legacy(request: Request):
     """Stations belong to ONE vehicle: the old address leads to the first car."""
     with db.tx() as conn:
-        row = conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE LIMIT 1").fetchone()
-        target = f"/v/{slugs.slug_of(conn, row['id'])}/stations" if row else "/vehicles"
+        cars = rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall())
+        target = f"/v/{slugs.slug_of(conn, cars[0]['id'])}/stations" if cars else "/vehicles"
     return RedirectResponse(f"{request.state.base}{target}", status_code=303)
 
 
@@ -3835,7 +3851,9 @@ def integrations_page(request: Request):
     car has ONE page for its integrations. The address keeps working: it leads to the page of the car in use (the web app's own, the one asked for, the one
     opened last, the first); without a car, to the vehicles."""
     with db.tx() as conn:
-        cars = conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+        cars = rights.only_visible(
+            conn, conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+        )
     car = _current_car(request, cars)
     return RedirectResponse(
         f"{request.state.base}/v/{car['slug']}/integrations" if car else f"{request.state.base}/vehicles", status_code=303
@@ -3928,7 +3946,7 @@ def _settings_section(request: Request, section: str):
         auto_install = db.get_setting(conn, autoupdate.SETTING, "") == "1"
         auto_last = autoupdate.last(conn)
         me = account.get("acct_me")
-        cars = conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+        cars = rights.only_visible(conn, conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall())
         car = _current_car(request, cars)
         notify_prefs = notify.prefs(conn, me["id"]) if me else {"service": "", "events": [], "enabled": True}
         notify_matrix = notify.matrix(conn, me["id"]) if me and section == "user" else None
@@ -3951,6 +3969,7 @@ def _settings_section(request: Request, section: str):
         vehicle_rows = conn.execute(
             "SELECT id, name, slug, plate, archived FROM vehicles ORDER BY archived, name COLLATE NOCASE"
         ).fetchall()
+        vehicle_rows = rights.only_visible(conn, vehicle_rows)
     car_interval, log_limits = None, (None, None)
     if section == "car" and car:
         with db.tx() as conn:
@@ -4236,7 +4255,7 @@ async def settings_haptics(request: Request):
     form = await form_dict(request)
     with db.tx() as conn:
         me = auth_web._acting_user(request, conn)
-        if me is not None and ha.network_port()[1] is not None:  # a port is set: everybody changes only their own choice
+        if me is not None and rights.personal(request):  # people are told apart: everybody changes only their own choice
             userprefs.put(conn, me["id"], "haptics", "1" if form.get("haptics") else "0")
         else:  # no port: one setting for the system
             db.set_setting(conn, "ui.haptics", "1" if form.get("haptics") else "0")
@@ -4327,11 +4346,11 @@ async def settings_prefs(request: Request):
         else:
             if "start_car" in form:
                 choice = str(form.get("start_car") or "")
-                valid = {str(r["id"]) for r in conn.execute("SELECT id FROM vehicles WHERE archived = 0")}
+                valid = {
+                    str(r["id"]) for r in rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall())
+                }
                 userprefs.put(conn, me["id"], "start_car", choice if choice in valid else None)
-            if (
-                ha.network_port()[1] is not None and "design" in form
-            ):  # design and touch feedback are personal only when people sign in over a port
+            if rights.personal(request) and "design" in form:  # design and touch feedback are personal only when people sign in over a port
                 design = str(form.get("design") or "")
                 userprefs.put(conn, me["id"], "design", design if design in themes.available() else None)
             if size is not None:
@@ -4342,14 +4361,14 @@ async def settings_prefs(request: Request):
             if f"{key}_set" not in form:  # the switch is in the form (an unticked switch sends nothing)
                 continue
             value = "1" if form.get(key) else "0"
-            if me is not None and ha.network_port()[1] is not None:  # people sign in over a port: the choice is theirs
+            if me is not None and rights.personal(request):  # people are told apart: the choice is theirs
                 userprefs.put(conn, me["id"], key, value)
             else:  # nobody signs in (or Home Assistant only): ONE setting for everybody
                 db.set_setting(conn, setting, value)
         if zoom:
-            if (
-                me is not None and ha.network_port()[1] is not None
-            ):  # people sign in over a port: the choice is theirs (a page asks the same way: render)
+            if me is not None and rights.personal(
+                request
+            ):  # people are told apart: the choice is theirs (a page asks the same way: render)
                 userprefs.put(conn, me["id"], "zoom", "1" if form.get("zoom") else "0")
             else:  # nobody signs in (or Home Assistant only): ONE setting for everybody
                 db.set_setting(conn, userprefs.ZOOM_SETTING, "1" if form.get("zoom") else None)
@@ -4621,7 +4640,10 @@ async def settings_notifications_test(request: Request):
                 return None
             # as a car's own message looks: its name on top (the car of this web app, else the one opened last) - the phone writes the app's name under it
             car = _current_car(
-                request, conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+                request,
+                rights.only_visible(
+                    conn, conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+                ),
             )
             title = car["name"] if car else "Car Assistant"
             ok, _error = notify._deliver(conn, me["id"], service, title, t("notify.test"), "", again=True)
@@ -4764,6 +4786,16 @@ async def not_found(request: Request, exc):
         if hasattr(request.state, "base")
         else Response("Not found", status_code=404)
     )
+
+
+@app.exception_handler(rights.Denied)
+async def no_access(request: Request, exc: rights.Denied):
+    """Rights per person: what this person may not. A car they may not know about answers like a page that does not exist."""
+    if exc.status == 404:
+        return render(request, "error.html", status=404, nf_path=request.url.path[:120])
+    if request.headers.get("x-requested-with") or "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"ok": False, "error": i18n.translator(config.language())("err.no_access")}, status_code=403)
+    return render(request, "error.html", status=403, denied=True)
 
 
 from . import (  # noqa: E402,F401

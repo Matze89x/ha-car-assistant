@@ -17,7 +17,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import config, energy, events, ha, i18n, push, regional, repeat, scans, shorttrips, status, summary, units
+from . import config, energy, events, ha, i18n, push, regional, repeat, rights, scans, shorttrips, status, summary, units
 
 log = logging.getLogger(__name__)
 REPEAT_DAYS = 3
@@ -86,7 +86,20 @@ EVENTS = (
     "trip_end",
     "refuel",
 )  # what a user can ask to be told about, for every car on its own
-GENERAL = ("addon_update",)  # ... and what is not about one car
+GENERAL = ("addon_update",)  # ... and what is not about one car (for administrators, with rights per person)
+EVENT_AREA = {  # which area of a car a message is about (rights.py); what is not named: the car's start page
+    "maint_due": "service",
+    "appointment": "appointments",
+    "short_trips": "trips",
+    "trip_end": "trips",
+    "car_message": "security",
+    "open_closure": "security",
+    "alarm": "security",
+    "low_energy": "fuel",
+    "low_energy2": "fuel",
+    "refuel": "fuel",
+    "tyre_pressure": "tires",
+}
 DEFAULT_EVENTS = ("alarm",)  # what a person has before any choice of their own: on by default
 
 
@@ -130,6 +143,9 @@ def prefs(conn: sqlite3.Connection, user_id: int, vehicle_id: int | None = None)
         own = conn.execute("SELECT events FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle_id)).fetchone()
         if own:
             events = _events_of(own["events"])
+        # rights per person: what the person may not see of this car is not told to them either
+        person = rights.account(conn, user_id)
+        events = [e for e in events if rights.may(conn, person, vehicle_id, EVENT_AREA.get(e, "overview"), "view")]
     return {"service": row["service"] if row else "", "events": events, "enabled": True}
 
 
@@ -198,7 +214,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
 
     default_choice = _energy_choice(row["energy_pct"] if row else None, row["energy_km"] if row else None, shown)
     cars = []
-    for v in conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall():
+    for v in rights.only_visible(conn, conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()):
         own = conn.execute(
             "SELECT events, energy_pct, energy_km, plan_km, energy2_pct, lead_days FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
             (user_id, v["id"]),
@@ -395,7 +411,7 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
         conn.execute("UPDATE user_notify SET lead_days = ? WHERE user_id = ?", (_lead_of(form.get("lead_new")), user_id))
     if "at_hour" in form:  # the hour of the day the dates and jobs are told (one for the person)
         conn.execute("UPDATE user_notify SET at_hour = ? WHERE user_id = ?", (_hour_of(form.get("at_hour")), user_id))
-    for v in conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall():
+    for v in rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall()):
         ticked = {*form.getlist(f"ev_{v['id']}"), *form.getlist(f"keep_{v['id']}")}
         chosen = [e for e in EVENTS if e in ticked]
         conn.execute(
@@ -1040,7 +1056,8 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
                 _remember(conn, keys, now)
             else:
                 log.warning("Notification for user %s failed: %s", row["user_id"], error)
-        if "addon_update" in _general_of(row["general"]) and updates:
+        person = rights.account(conn, row["user_id"])
+        if "addon_update" in _general_of(row["general"]) and updates and (person.admin or not person.on):
             user_key = f"u{row['user_id']}"
             fresh = [(f"{user_key}:{k}", n, v) for k, n, v in updates if not _recently_sent(conn, f"{user_key}:{k}", now)]
             if fresh:

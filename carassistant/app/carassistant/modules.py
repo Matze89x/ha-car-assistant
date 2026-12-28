@@ -10,7 +10,7 @@ import re
 import sqlite3
 from dataclasses import dataclass
 
-from . import db
+from . import db, rights
 
 SETTING = "modules.disabled"  # the OLD list "switched off for all cars" (0.6.1 and before): ``fold_system_level`` moves it into the cars and removes it
 
@@ -234,8 +234,9 @@ def _follow(off: set[str]) -> set[str]:
 
 
 def disabled(conn: sqlite3.Connection, vehicle_id: int | None = None) -> set[str]:
-    """What the car hides (nothing without a car: a function belongs to a car)."""
-    return vehicle_off(conn, vehicle_id)
+    """What is not there on the pages of a car: what the car hides, and what is hidden from the person who looks (rights.py). Nothing without a car: a
+    function belongs to a car."""
+    return vehicle_off(conn, vehicle_id) | rights.hidden_modules(conn, vehicle_id)
 
 
 def is_enabled(conn: sqlite3.Connection, key: str, vehicle_id: int | None = None) -> bool:
