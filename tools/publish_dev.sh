@@ -35,8 +35,11 @@ src, dst = (open(f, encoding="utf-8").read().split("\n") for f in sys.argv[1:3])
 def line(lines, key):
     return next((x for x in lines if x.startswith(key + ":")), None)
 out = [x for x in dst if not x.startswith("image:")]
-at = out.index(line(out, "version"))
-out[at : at + 1] = [x for x in (line(src, "version"), line(src, "image")) if x]
+out[out.index(line(out, "version"))] = line(src, "version")
+image = line(src, "image")
+if image:  # where dev has it (after the same key): the two files then differ only in what dev holds back, and merging main into dev stays clean
+    after = src[src.index(image) - 1].split(":")[0]
+    out.insert(out.index(line(out, after) or line(out, "version")) + 1, image)
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out))
 PY
 else

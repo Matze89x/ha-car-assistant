@@ -113,7 +113,7 @@ def _repo(tmp_path: Path, image: str) -> Path:
     _git(work, "push", "-q", "origin", "main")
     _git(work, "checkout", "-q", "-b", "dev")
     (work / "carassistant-dev" / "config.yaml").write_text(
-        f'name: X\nversion: "1.0.0.2"\n{image}slug: x\noptions:\n  old: 1\n  new: 2\n', encoding="utf-8"
+        f'name: X\nversion: "1.0.0.2"\nslug: x\n{image}options:\n  old: 1\n  new: 2\n', encoding="utf-8"
     )
     (work / "release.json").write_text('{"version": "1.0.0", "dev": 2}\n', encoding="utf-8")
     _git(work, "commit", "-q", "-am", "two")
@@ -138,7 +138,7 @@ def test_number_only_puts_the_number_and_the_image_line_on_main_and_nothing_else
     assert done.returncode == 0, done.stdout + done.stderr
     assert ("asked" in done.stdout) is bool(image)  # (the image is asked for before the number goes)
     there = _git(work, "show", "origin/main:carassistant-dev/config.yaml")
-    assert there == f'name: X\nversion: "1.0.0.2"\n{image}slug: x\noptions:\n  old: 1\n'
+    assert there == f'name: X\nversion: "1.0.0.2"\nslug: x\n{image}options:\n  old: 1\n'
     assert '"dev": 2' in _git(work, "show", "origin/main:release.json")
 
 
