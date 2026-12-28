@@ -1844,13 +1844,15 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 
 /* On a phone the edit buttons in the rows of this card keep only their icon (the standard small button, 36 px wide); a button that ADDS something keeps its words everywhere */
 @media (max-width: 640px) {
-  .ar-line .ar-edit:not(.ar-new) > button > span { display: none; }
-  .ar-line .ar-edit:not(.ar-new) > button { width: 36px; padding: 0; }
+  .ar-line .ar-edit:not(.ar-new) > :is(button, .button) > span { display: none; }
+  .ar-line .ar-edit:not(.ar-new) > :is(button, .button) { width: 36px; min-width: 0; padding: 0; }
+  .acct-users .ar-line .ar-edit > * { min-width: 0; }  /* (narrow: the name needs the room) */
 }
 .acct { container-type: inline-size; }
 @container (max-width: 470px) {  /* a narrow window (a column beside the More list, not only a phone): the edit buttons of the rows keep only their icon, so a row stays on ONE line; a button that creates (.ar-new) keeps its word */
-  .ar-line .ar-edit:not(.ar-new) > button > span { display: none; }
-  .ar-line .ar-edit:not(.ar-new) > button { width: 36px; padding: 0; }
+  .ar-line .ar-edit:not(.ar-new) > :is(button, .button) > span { display: none; }
+  .ar-line .ar-edit:not(.ar-new) > :is(button, .button) { width: 36px; min-width: 0; padding: 0; }
+  .acct-users .ar-line .ar-edit > * { min-width: 0; }  /* (narrow: the name needs the room) */
 }
 
 .acct > .sub-card { margin-top: 0; }  /* the card is a grid: its gap (the same token) spaces the windows */
@@ -1863,6 +1865,9 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .acct-form label { margin: 0; }
 .acct-users .ar-v { flex-direction: row; }
 .acct-users .ar-edit { margin-left: auto; }
+.acct-users .ar-edit > * { min-width: 118px; justify-content: center; }  /* Manage and Create: one column of equally wide buttons */
+.acct-users .ar-v { min-width: min-content; }  /* a long name stays whole: the button moves under it */
+.acct-users .ar-v > b { max-width: 13em; overflow-wrap: break-word; }  /* (only a name longer than a whole phone line breaks) */
 
 .acct-warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--r-m); background: rgba(var(--overdue-rgb), .12); border: 1px solid rgba(var(--overdue-rgb), .3); color: var(--overdue); font-size: 14px; }
 .acct-msg { margin: 8px 0 0; color: var(--overdue); font-size: 14px; }
@@ -4122,6 +4127,19 @@ label.nm-row.sw-row, .card label.nm-row.sw-row, form label.nm-row.sw-row { borde
 .card > label.nm-row.sw-row:last-child, .card > form:last-child > label.nm-row.sw-row:last-child { border-bottom: 0; padding-bottom: 0; padding-top: calc(var(--sp-card) - 1px); min-height: 0; }  /* the same air above the text (line + padding) as below it (the card's padding): the text stands in the middle between its line and the card's edge */  /* a switch that ends its card: no line at the bottom edge, and no extra air under it (the card's own padding is enough) */
 .card .sub-card label.nm-row.sw-row:first-child, .card .sub-card :is(.hint, .sub-h, .seg-tabs) + label.nm-row.sw-row, form .sub-card label.nm-row.sw-row:first-child, form .sub-card :is(.hint, .sub-h, .seg-tabs) + label.nm-row.sw-row { border-top: 0; }  /* ... and none above the first one */
 .acct-users > li:first-child { border-top: 0; }
+/* everybody but you, folded: a row like the others that opens. Its lines stand on the fold and on the list inside, never on the head or the first row. */
+.acct-more { border-top: 1px solid var(--glass-b); }
+.acct-more > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 0; list-style: none; cursor: pointer; }
+.acct-more > summary::-webkit-details-marker { display: none; }
+.acct-more[open] > summary { margin-bottom: 0; }
+.acct-more > .acct-users { border-top: 1px solid var(--glass-b); }
+.acct-more > summary > b { min-width: 0; overflow-wrap: break-word; }
+.acct-more > summary > .ico { flex: 0 0 auto; margin-left: auto; color: var(--muted); transition: transform .15s ease; }
+.acct-more[open] > summary > .ico { transform: rotate(180deg); }
+:is(h2, .sub-h) + .acct-more { border-top: 0; }  /* none directly under the label of the window */
+.acct-more:has(+ .form-bar) { margin-bottom: 10px; border-bottom: 1px solid var(--glass-b); }
+.card .form-bar + .acct-form { margin-top: 10px; border-top: 1px solid var(--glass-b); }  /* a switch under the button that adds a person: a line and air between them */
+.card .form-bar + .acct-form > label.nm-row.sw-row:first-child { margin-top: 0; }
 .acct-users:has(+ .form-bar) { margin-bottom: 10px; border-bottom: 1px solid var(--glass-b); }  /* the list of people, a line, then the button that adds one */
 .sw-row + .sw-row, form + form > .sw-row:first-child, form:has(> .sw-row:last-child) + form > .sw-row:first-child, form:has(> .sw-row:last-child) + .fold:not([hidden]) > form:first-child > .sw-row:first-child { border-top: 0 !important; }
 .sw-row + input[type=hidden] + .sw-row:not(.sub-card *) { border-top: 0 !important; }  /* (a hidden field between two rows changes nothing: the line under the first row is the line) */
@@ -4754,6 +4772,10 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 }
 .sub-card .acct-users { margin-inline: calc(-1 * var(--bleed)); }  /* the list of people: the list reaches the edges, each row pads its content back in - so the line between two rows and the line under the list run through the window */
 .sub-card .acct-users > li { padding-inline: var(--bleed); }
+.sub-card .acct-more, .sub-card .form-bar + .acct-form { margin-inline: calc(-1 * var(--bleed)); }
+.sub-card .form-bar + .acct-form { padding-inline: var(--bleed); }
+.sub-card .acct-more > summary { padding-inline: var(--bleed); }
+.sub-card .acct-more .acct-users { margin-inline: 0; }
 .card > h2 + .icon-row { border-top: 0; }  /* none directly under the heading of a window */
 /* In a sub-window the lines of a list of switches stand BETWEEN the rows (a row carries the line ABOVE itself, the first has none): the rules above that share one line in a plain card must not take them away here. tools/check_ui.py fails when two rows stand one under the other without a line. */
 .sub-card .sw-row + .sw-row, .sub-card form + form > .sw-row:first-child, .sub-card form:has(> .sw-row:last-child) + form > .sw-row:first-child { border-top: 1px solid var(--glass-b) !important; }

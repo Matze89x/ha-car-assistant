@@ -485,7 +485,9 @@ def test_an_empty_sub_window_shows_the_compact_empty_state_and_a_create_button()
         )
         == 1
     ), "one compact definition for a sub-window and the detail of the connection map"
-    assert ".ar-edit:not(.ar-new) > button > span" in css, "a create button keeps its word where the edit buttons keep only the pencil"
+    assert ".ar-edit:not(.ar-new) > :is(button, .button) > span" in css, (
+        "a create button keeps its word where the edit buttons keep only the pencil"
+    )
     account = (TEMPLATES / "_account.html").read_text(encoding="utf-8")
     assert account.count('class="empty-state"') == 2 and "account.passkeys_none" in account and "account.passcode_none" in account
     assert '<span class="muted">–</span>' not in account, "no dash for an empty window"
