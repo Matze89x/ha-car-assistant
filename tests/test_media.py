@@ -145,8 +145,9 @@ def test_settings_are_three_tabs_car_user_system(client):
         'href="/settings/design"' not in client.get("/settings/user").text
         and 'href="/settings/region"' not in client.get("/settings/user").text
     )
-    assert 'id="account"' in client.get("/settings/user").text and 'id="blocked"' in client.get("/settings/user").text
+    assert 'id="account"' in client.get("/settings/user").text and 'id="blocked"' not in client.get("/settings/user").text
     system = client.get("/settings/system").text
+    assert 'id="blocked"' in system  # who is locked out is about the whole app, and only an administrator sees it (tests/test_auth.py)
     assert (
         'name="theme"' in system and 'name="language"' in system and 'name="units"' in system
     )  # Design and Region are cards of System now
