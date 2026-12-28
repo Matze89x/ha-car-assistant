@@ -174,7 +174,7 @@ document.addEventListener("change", function (event) {
 window.caSend = function (form, reload) {
   var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
   return fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin" }).then(function (r) {
-    var ok = r.ok && !/[?&]m=(err\.|acct\.need_admin|[a-z_.]*\.err_)/.test(r.url || "");
+    var ok = r.ok && !/[?&]m=(err\.|acct\.(need_admin|last_admin|ha_taken|ha_list)|[a-z_.]*\.err_)/.test(r.url || "");
     if (ok && reload) {
       try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no toast after the reload */ }
       location.reload(); return ok;

@@ -55,20 +55,19 @@
     {% if acct_is_admin %}
     <div class="sub-card" id="users">
       {{ sub_h('account-group', _('account.users'), help='account-users') }}
-      {% if acct_users|length > 1 %}
-      <ul class="acct-users">
-        {% for u in acct_users %}<li>
-          <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ u.username[:1]|upper }}</i><span class="ar-v"><b>{{ u.username }}</b>{% if u.is_admin %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
-            <small class="muted">{% if u.passkeys %}{{ icon('key-variant', 12) }} {{ u.passkeys }}{% endif %}{% if u.last_login %} · {{ u.last_login[:10] }}{% endif %}</small></span>
-            {% if not acct_external or not u.is_admin %}<div class="ar-edit"><button type="button" class="small" data-open="acct-user-{{ u.id }}" aria-label="{{ _('account.manage') }}">{{ icon('pencil', 16) }}<span>{{ _('account.manage') }}</span></button></div>{% endif %}</div></li>{% endfor %}
-      </ul>{% endif %}
-      <div class="form-bar"><button type="button" class="small" data-open="acct-add-dlg">{{ icon('plus', 16) }}<span>{{ _('account.add_user') }}</span></button></div>
+      {% include "_users.html" %}
       {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.reset_here') }}</p>{% endif %}
     </div>
     {% endif %}
   {% endif %}
   <script src="{{ base }}/static/auth.js?v={{ asset_v }}" defer></script>
 </section>
+{% if acct_is_admin and not acct_has_users %}{# nobody has a password yet: the people and the switch stand in a window of their own #}
+<section class="card acct" id="users">
+  <h2>{{ icon('account-group') }} {{ _('account.users') }}{{ help_link('account-users') }}</h2>
+  {% include "_users.html" %}
+</section>
+{% endif %}
 {% if acct_has_users and acct_me %}
 <dialog id="acct-pw-dlg" class="vsw addon-dlg" aria-label="{{ _('account.pw') }}">
   <div class="vsw-head"><h2>{{ icon('lock', 20) }} {{ _('account.pw') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
@@ -120,19 +119,5 @@
     </form>
   </div>
 </dialog>
-{% for u in acct_users if (not acct_external or not u.is_admin) %}
-<dialog id="acct-user-{{ u.id }}" class="vsw addon-dlg" aria-label="{{ u.username }}">
-  <div class="vsw-head"><h2>{{ icon('account', 20) }} {{ u.username }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
-  <div class="addon-dlg-body">
-    <form method="post" action="{{ base }}/account/users/{{ u.id }}/password" class="acct-form">
-      <label>{{ _('account.new') }}<input type="password" name="new" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
-      <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
-    </form>
-    {% if u.passkeys or not u.is_admin %}<form method="post" action="{{ base }}/account/users/{{ u.id }}/passkeys/clear" id="uk-{{ u.id }}" hidden></form>
-    <form method="post" action="{{ base }}/account/users/{{ u.id }}/delete" id="ud-{{ u.id }}" data-confirm="{{ _('confirm.delete') }}" hidden></form>
-    <div class="form-bar dlg-more">{% if u.passkeys %}<button type="submit" form="uk-{{ u.id }}" class="small">{{ icon('key-variant', 14) }} {{ _('account.passkeys_clear') }}</button>{% endif %}{% if not u.is_admin %}<button type="submit" form="ud-{{ u.id }}" class="small danger">{{ icon('delete', 14) }} {{ _('btn.delete') }}</button>{% endif %}</div>{% endif %}
-  </div>
-</dialog>
-{% endfor %}
 {% endif %}
 {% endif %}

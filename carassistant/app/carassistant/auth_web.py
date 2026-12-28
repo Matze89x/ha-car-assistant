@@ -14,7 +14,7 @@ from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from . import accounts, config, db, i18n, rights
+from . import accounts, config, db, hausers, i18n, rights
 from . import icons as icon_set
 from .jsonbody import json_dict
 from .web import app, go, render, templates
@@ -356,11 +356,19 @@ def _port_state() -> str:
 def account_context(request: Request, conn: sqlite3.Connection) -> dict:
     me = _acting_user(request, conn)
     external = _is_external(request)
+    admin = rights.is_admin(request)
+    ha_id = rights.ha_user_id(request) if admin else ""
+    linked = hausers.of_account(conn, ha_id) if ha_id else None
     return {
+        "acct_rights_on": rights.enabled(conn),
+        "acct_ha_link_me": bool(ha_id and linked is None),  # the panel names somebody who has no account yet
+        "acct_ha_name": (hausers.person(conn, ha_id) or {}).get("name", "") if ha_id else "",
+        "acct_ha_free": [u for u in hausers.known(conn) if u["active"] and hausers.of_account(conn, u["id"]) is None] if admin else [],
+        "acct_first_admin": accounts.admin_id(conn),
         "acct_has_users": accounts.has_users(conn),
         "acct_me": me,
-        "acct_is_admin": rights.is_admin(request),
-        "acct_users": accounts.list_users(conn) if rights.is_admin(request) else [],
+        "acct_is_admin": admin,
+        "acct_users": accounts.list_users(conn) if admin else [],
         "acct_passkeys": accounts.passkey_list(conn, me["id"]) if me else [],
         "acct_external": external,
         "acct_port": _port_state(),
@@ -400,6 +408,33 @@ async def settings_unblock(request: Request):
     return go(request, "/settings/system#blocked", "unblocked")
 
 
+@app.get("/password", response_class=HTMLResponse)
+def password_page(request: Request):
+    user = getattr(request.state, "user", None)
+    if user is None or not user["must_change"]:
+        return RedirectResponse(f"{request.state.base}/", status_code=303)
+    return _unlock_page(request, template="password_change.html", pwmin=12 if accounts.strict() else 10)
+
+
+@app.post("/password")
+async def password_submit(request: Request):
+    user = getattr(request.state, "user", None)
+    if user is None or not user["must_change"]:
+        return RedirectResponse(f"{request.state.base}/", status_code=303)
+    form = await request.form()
+    new = str(form.get("new") or "")
+    error = "" if new == str(form.get("new2") or "") else "acct.pw_mismatch"
+    if not error:
+        try:
+            with db.tx() as conn:
+                accounts.choose_password(conn, user["id"], new, request.cookies.get(COOKIE))
+        except accounts.AccountError as exc:
+            error = exc.key
+    if error:
+        return _unlock_page(request, 400, template="password_change.html", pwmin=12 if accounts.strict() else 10, error=_translate(error))
+    return RedirectResponse(f"{request.state.base}/", status_code=303)
+
+
 _pin_fail: dict[str, int] = {}
 
 
@@ -411,11 +446,11 @@ def unlock_page(request: Request, next: str = "/"):
     return _unlock_page(request, name=user["username"], next=_safe_next(next))
 
 
-def _unlock_page(request: Request, status: int = 200, **ctx):
+def _unlock_page(request: Request, status: int = 200, template: str = "unlock.html", **ctx):
     t = i18n.translator(config.language())
     return templates.TemplateResponse(
         request,
-        "unlock.html",
+        template,
         dict(
             ctx,
             _=t,
@@ -578,7 +613,11 @@ async def account_user_add(request: Request):
         with db.tx() as conn:
             _need_admin(request, conn)
             accounts.create_user(
-                conn, str(form.get("username") or ""), str(form.get("password") or ""), str(form.get("display_name") or "")
+                conn,
+                str(form.get("username") or ""),
+                str(form.get("password") or ""),
+                str(form.get("display_name") or ""),
+                must_change=True,  # (a password somebody else chose)
             )
     except accounts.AccountError as exc:
         return _back(request, exc.key, "#account")
@@ -601,11 +640,11 @@ async def account_user_password(request: Request, uid: int):
     form = await request.form()
     try:
         with db.tx() as conn:
-            _need_admin(request, conn)
-            accounts.admin_set_password(conn, uid, str(form.get("new") or ""))
+            me = _need_admin(request, conn)
+            accounts.admin_set_password(conn, uid, str(form.get("new") or ""), must_change=uid != me["id"])
     except accounts.AccountError as exc:
-        return _back(request, exc.key, "#account")
-    return _back(request, "pw_changed", "#account")
+        return go(request, f"/settings/users/{uid}", exc.key)
+    return go(request, f"/settings/users/{uid}", "pw_changed")
 
 
 @app.post("/account/users/{uid}/passkeys/clear")

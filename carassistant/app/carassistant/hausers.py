@@ -107,6 +107,23 @@ def create(conn: sqlite3.Connection, ha_id: str, name: str = "") -> int:
     return int(cur.lastrowid)
 
 
+def empty(conn: sqlite3.Connection, account) -> bool:
+    """An account that never got anything (made at somebody's first visit): it may make way for the account a person really has."""
+    if account["has_password"] or account["app_admin"] or account["all_cars"]:
+        return False
+    return not conn.execute("SELECT 1 FROM user_cars WHERE user_id = ?", (account["id"],)).fetchone()
+
+
+def free_for(conn: sqlite3.Connection, uid: int) -> list[dict]:
+    """The users of Home Assistant this account can be given to."""
+    found = []
+    for u in known(conn):
+        other = of_account(conn, u["id"])
+        if other is None or other["id"] == int(uid) or empty(conn, other):
+            found.append(u)
+    return found
+
+
 def link(conn: sqlite3.Connection, uid: int, ha_id: str | None) -> None:
     """Give an account to a user of Home Assistant (or take the link away, ``None``). One account per user of Home Assistant: an account that was made for
     this person at their first visit and never got anything goes."""
@@ -123,9 +140,7 @@ def link(conn: sqlite3.Connection, uid: int, ha_id: str | None) -> None:
         raise accounts.AccountError("acct.no_user")
     other = of_account(conn, ha_id)
     if other is not None and other["id"] != int(uid):
-        empty = not other["has_password"] and not other["app_admin"] and not other["all_cars"]
-        empty = empty and not conn.execute("SELECT 1 FROM user_cars WHERE user_id = ?", (other["id"],)).fetchone()
-        if not empty:
+        if not empty(conn, other):
             raise accounts.AccountError("acct.ha_taken")
         conn.execute("DELETE FROM users WHERE id = ?", (other["id"],))
     conn.execute(

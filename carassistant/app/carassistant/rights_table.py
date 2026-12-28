@@ -8,6 +8,13 @@ itself) · ``admin`` administrators · ``<area>:view`` / ``<area>:edit`` a right
 
 RULES: dict[tuple[str, str], str] = {
     # web
+    ("GET", "/password"): "signed",
+    ("POST", "/password"): "signed",
+    ("GET", "/settings/users/{uid}"): "admin",
+    ("POST", "/account/rights"): "admin",
+    ("POST", "/account/users/ha"): "admin",
+    ("POST", "/account/users/{uid}/access"): "admin",
+    ("POST", "/account/users/{uid}/rights"): "admin",
     ("GET", "/healthz"): "public",
     ("GET", "/"): "signed",
     ("GET", "/vehicles"): "signed",

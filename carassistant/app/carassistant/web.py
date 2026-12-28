@@ -456,6 +456,10 @@ async def guard(request: Request, call_next):
                             target = path + (f"?{request.url.query}" if request.url.query else "")
                             return RedirectResponse(f"/unlock?next={quote(target)}", status_code=303)
                         return Response("Locked.", status_code=401)
+                elif user["must_change"] and path not in ("/password", "/logout"):  # the password an administrator gave: own one first
+                    if request.method in ("GET", "HEAD"):
+                        return RedirectResponse("/password", status_code=303)  # (from outside: no ingress path)
+                    return Response("Choose your own password first.", status_code=403)
                 elif user["has_pin"]:
                     with db.tx() as conn:
                         accounts.mark_active(conn, token, user)
@@ -711,6 +715,7 @@ BACK_RULES = (
     (r"(/v/[^/]+)/trips/\d+", r"\1/trips"),
     (r"(/v/[^/]+)/invoices/\d+", r"\1/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
     (r"(/v/[^/]+)/media", r"\1/vehicle"),
+    (r"/settings/users/\d+", "/settings/user"),  # one person: Back to the list, where they stand
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
     (r"(/v/[^/]+)/(plugin|integration)s/sources", r"\1/\2s/add"),
@@ -4831,6 +4836,7 @@ from . import (  # noqa: E402,F401
     traffic_web,
     tripimport_web,
     tripplaces_web,
+    users_web,
     vehiclebackup_web,
     wallbox_web,
     widgets_web,

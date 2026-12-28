@@ -31,6 +31,14 @@ def ing(env, monkeypatch):
     return TestClient(web.app, client=("172.30.32.2", 5000), follow_redirects=False)
 
 
+def chose_own_password():
+    """An account an administrator made chooses its own password at the first sign-in from outside (tests/test_rights_page.py); here that is done."""
+    from carassistant import db
+
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET must_change = 0")
+
+
 def make_admin(ing, name="admin"):
     r = ing.post("/account/create", data={"username": name, "password": PW, "password2": PW})
     assert r.status_code == 303
@@ -398,6 +406,7 @@ def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
     """The backup holds every user, token and car; a restore replaces it all. Only an administrator may read or change system settings."""
     make_admin(ing)
     ing.post("/account/users/add", data={"username": "guest", "password": PW})
+    chose_own_password()
     ext.post("/login", data={"username": "guest", "password": PW, "next": "/"})
     assert ext.get("/").status_code == 200  # signed in as a normal user
     for path in ("/settings/backup.zip", "/settings/pre-update.db"):

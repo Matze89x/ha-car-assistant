@@ -17,8 +17,10 @@ from . import (
     diagsession,
     events,
     habridge,
+    hausers,
     notify,
     regional,
+    rights,
     routes,
     simulator,
     trips,
@@ -68,6 +70,15 @@ def run_once(state: dict[str, float], now: float) -> None:
         close_drives()  # before the messages below: "trip finished" goes out in this same pass
     except Exception:
         log.exception("Looking for ended drives failed")
+    try:
+        with db.tx() as conn:
+            told_apart = rights.enabled(conn)
+        if (
+            told_apart
+        ):  # who became or stopped being an administrator in Home Assistant (asked at most every few minutes, never inside a transaction)
+            hausers.refresh()
+    except Exception:
+        log.exception("Reading the users of Home Assistant failed")
     with db.tx() as conn:
         if config.mqtt_discovery_enabled() and (changed or publisher.speed_due() or now - state["publish"] >= PUBLISH_SECONDS):
             state["publish"] = now

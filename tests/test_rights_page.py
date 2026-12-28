@@ -1,0 +1,141 @@
+"""Settings -> User for administrators (users_web.py): the switch *rights per person*, the page of one person, and the own password at the first sign-in."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+BOSS, GUEST = "a" * 32, "b" * 32
+PANEL = "/api/hassio_ingress/abc123"
+HEAD = {"X-Ingress-Path": PANEL, "X-Remote-User-Id": BOSS}
+OTHER = {"X-Ingress-Path": PANEL, "X-Remote-User-Id": GUEST}
+PW = "correct horse battery staple"
+NEW = "another long pass phrase 77"
+
+
+def _rows(sql, *args):
+    from carassistant import db
+
+    with db.tx() as conn:
+        return [dict(r) for r in conn.execute(sql, args)]
+
+
+@pytest.fixture()
+def panel(env, monkeypatch):
+    monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
+    from carassistant import halive, hausers, web
+
+    people = [
+        {"id": BOSS, "name": "Boss", "username": "boss", "admin": True, "owner": True, "active": True},
+        {"id": GUEST, "name": "Guest", "username": "guest", "admin": False, "owner": False, "active": True},
+    ]
+    monkeypatch.setattr(halive, "users", lambda *a, **k: list(people))
+    monkeypatch.setattr(hausers, "_asked", 0.0)
+    client = TestClient(web.app, client=("172.30.32.2", 5000), follow_redirects=False)
+    client.people = people
+    assert client.post("/vehicles", data={"name": "Alpha Wagon", "fuel_type": "petrol", "fuel2_type": ""}, headers=HEAD).status_code == 303
+    return client
+
+
+def post(client, url, data=None, headers=HEAD):
+    return client.post(url, data=data or {}, headers=headers)
+
+
+def uid_of(ha_id):
+    return _rows("SELECT id FROM users WHERE ha_id = ?", ha_id)[0]["id"]
+
+
+def test_switching_on_links_the_one_who_switches_and_lists_the_others(panel):
+    assert post(panel, "/account/create", {"username": "chief", "password": PW, "password2": PW}).status_code == 303
+    r = post(panel, "/account/rights", {"on": "1", "me": "1"})
+    assert r.status_code == 303 and "m=saved" in r.headers["location"]
+    assert _rows("SELECT ha_id, ha_admin FROM users WHERE username = 'chief'") == [{"ha_id": BOSS, "ha_admin": 1}]
+    page = panel.get("/settings/user", headers=HEAD).text
+    assert "Guest" in page and "/account/users/ha" in page  # the other one from Home Assistant, without an account yet
+    r = post(panel, "/account/users/ha", {"ha": GUEST})
+    assert r.headers["location"].split("?")[0].endswith(f"/settings/users/{uid_of(GUEST)}")
+    assert panel.get(f"/settings/users/{uid_of(GUEST)}", headers=HEAD).status_code == 200
+
+
+def test_switching_on_needs_the_list_of_home_assistant(panel, monkeypatch):
+    from carassistant import halive
+
+    monkeypatch.setattr(halive, "users", lambda *a, **k: None)
+    r = post(panel, "/account/rights", {"on": "1"})
+    assert "m=acct.ha_list" in r.headers["location"]
+    assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == []
+
+
+def test_an_ordinary_person_of_home_assistant_cannot_switch_on(panel):
+    r = post(panel, "/account/rights", {"on": "1"}, headers=OTHER)
+    assert "m=acct.ha_list" in r.headers["location"]
+
+
+def test_the_rights_of_a_person_are_saved_and_hold(panel):
+    post(panel, "/account/rights", {"on": "1"})
+    post(panel, "/account/users/ha", {"ha": GUEST})
+    uid = uid_of(GUEST)
+    car = _rows("SELECT id FROM vehicles")[0]["id"]
+    assert panel.get(f"/v/{car}", headers=OTHER).status_code == 404
+    form = {"all": "hidden", f"car-{car}": "view", f"a-{car}-fuel": "edit", f"a-{car}-trips": "hidden", f"a-{car}-overview": "hidden"}
+    assert post(panel, f"/account/users/{uid}/rights", form).status_code == 303
+    assert _rows("SELECT area, level FROM user_areas ORDER BY area") == [
+        {"area": "fuel", "level": "edit"},
+        {"area": "trips", "level": "hidden"},
+    ]
+    assert panel.get(f"/v/{car}", headers=OTHER).status_code == 200
+    assert panel.get(f"/v/{car}/trips", headers=OTHER).status_code == 403
+    page = panel.get(f"/settings/users/{uid}", headers=HEAD).text
+    assert f'name="a-{car}-fuel"' in page
+    # nobody gives themselves more
+    assert post(panel, f"/account/users/{uid}/rights", {"all": "edit"}, headers=OTHER).status_code == 403
+    assert panel.get(f"/settings/users/{uid}", headers=OTHER).status_code == 403
+    assert post(panel, f"/account/users/{uid}/access", {"admin_shown": "1", "admin": "1"}, headers=OTHER).status_code == 403
+
+
+def test_more_administrators_but_never_none(panel):
+    post(panel, "/account/rights", {"on": "1"})
+    post(panel, "/account/users/ha", {"ha": GUEST})
+    uid = uid_of(GUEST)
+    post(panel, f"/account/users/{uid}/access", {"admin_shown": "1", "admin": "1"})
+    assert _rows("SELECT is_admin FROM users WHERE id = ?", uid) == [{"is_admin": 1}]
+    assert panel.get("/settings/system", headers=OTHER).status_code == 200
+    post(panel, f"/account/users/{uid}/access", {"admin_shown": "1"})
+    assert _rows("SELECT is_admin FROM users WHERE id = ?", uid) == [{"is_admin": 0}]
+
+
+def test_a_password_set_by_somebody_else_is_changed_at_the_first_sign_in_from_outside(panel):
+    from carassistant import web
+
+    post(panel, "/account/create", {"username": "chief", "password": PW, "password2": PW})
+    post(panel, "/account/users/add", {"username": "guest", "password": PW})
+    assert _rows("SELECT must_change FROM users WHERE username = 'guest'") == [{"must_change": 1}]
+    out = TestClient(web.app, client=("203.0.113.7", 5000), follow_redirects=False)
+    site = {"Origin": "http://testserver"}
+    assert out.post("/login", data={"username": "guest", "password": PW}, headers=site).status_code == 303
+    for url in ("/", "/settings/user", "/vehicles"):
+        r = out.get(url)
+        assert r.status_code == 303 and r.headers["location"].endswith("/password"), url
+    assert out.post("/settings/haptics", data={}, headers=site).status_code == 403
+    assert out.get("/password").status_code == 200
+    assert out.post("/password", data={"new": PW, "new2": PW}, headers=site).status_code == 400  # never the same again
+    assert out.post("/password", data={"new": NEW, "new2": NEW}, headers=site).status_code == 303
+    assert out.get("/").status_code in (200, 303) and _rows("SELECT must_change FROM users WHERE username = 'guest'") == [
+        {"must_change": 0}
+    ]
+    assert not out.get("/").headers.get("location", "").endswith("/password")
+
+
+def test_outside_is_only_switched_with_an_own_password(panel):
+    post(panel, "/account/rights", {"on": "1"})
+    post(panel, "/account/users/ha", {"ha": GUEST})
+    uid = uid_of(GUEST)
+    post(panel, f"/account/users/{uid}/access", {"outside_shown": "1", "outside": "1"})
+    from carassistant import accounts, db
+
+    with db.tx() as conn:
+        assert not accounts.may_enter(conn, uid)  # no password, no way in - whatever the switch says
+    post(panel, f"/account/users/{uid}/password", {"new": PW})
+    with db.tx() as conn:
+        assert accounts.may_enter(conn, uid)
+    post(panel, f"/account/users/{uid}/access", {"outside_shown": "1"})
+    with db.tx() as conn:
+        assert not accounts.may_enter(conn, uid)

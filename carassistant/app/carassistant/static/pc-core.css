@@ -6324,3 +6324,9 @@ input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb
 /* a drive that ended on a later day: "+1 day" behind the end time, in the list and in the title of its page */
 .trip-over { display: inline-block; padding: 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--text); border: 1px solid var(--glass-b); border-radius: 999px; }
 .page-head h1 .trip-over { font-size: 12px; vertical-align: middle; }
+
+/* one person's rights (user_rights.html): per car the areas, two or more side by side */
+.ur-areas > summary { cursor: pointer; padding: 10px 0 4px; margin-top: 8px; border-top: 1px solid var(--glass-b); color: var(--muted); }
+.ur-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; padding-top: 4px; }
+.ur-grid label { margin: 0; }
+.ur-grid select { width: 100%; }

@@ -1,0 +1,21 @@
+{# Who uses the app (Settings -> User, administrators): one line per person with the way to their page, the people of Home Assistant who have no account yet, and
+   the switch "rights per person" (users_web.py). #}
+{% from "_macros.html" import icon, switch_row with context %}
+{% if acct_users %}<ul class="acct-users">
+  {% for u in acct_users %}<li>
+    <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ u.username[:1]|upper }}</i><span class="ar-v"><b>{{ u.display_name or u.username }}</b>{% if u.is_admin %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
+      <small class="muted">{% if u.ha_id %}{{ _('users.badge_ha') }}{% endif %}{% if u.outside and u.has_password %}{{ ' · ' if u.ha_id }}{{ _('users.badge_outside') }}{% endif %}{% if u.passkeys %} · {{ icon('key-variant', 12) }} {{ u.passkeys }}{% endif %}{% if u.last_login %} · {{ u.last_login[:10] }}{% endif %}</small></span>
+      <div class="ar-edit"><a class="button small" href="{{ base }}/settings/users/{{ u.id }}" aria-label="{{ _('account.manage') }}: {{ u.username }}">{{ icon('pencil', 16) }}<span>{{ _('account.manage') }}</span></a></div></div></li>{% endfor %}
+</ul>{% endif %}
+{% if acct_ha_free %}<ul class="acct-users">
+  {% for p in acct_ha_free %}<li>
+    <form method="post" action="{{ base }}/account/users/ha" class="ar-line"><input type="hidden" name="ha" value="{{ p.id }}"><i class="acct-av s" aria-hidden="true">{{ (p.name or p.username or '?')[:1]|upper }}</i><span class="ar-v"><b>{{ p.name or p.username }}</b> <small class="muted">{{ _('users.no_account') }}</small></span>
+      <div class="ar-edit"><button class="small" aria-label="{{ _('users.ha_add') }}: {{ p.name or p.username }}">{{ icon('plus', 16) }}<span>{{ _('btn.create') }}</span></button></div></form></li>{% endfor %}
+</ul>{% endif %}
+{% if acct_has_users %}<div class="form-bar"><button type="button" class="small" data-open="acct-add-dlg">{{ icon('plus', 16) }}<span>{{ _('account.add_user') }}</span></button></div>{% endif %}
+<form method="post" action="{{ base }}/account/rights" class="acct-form" id="rights">
+  {% if acct_ha_link_me and not acct_rights_on and acct_users %}<label>{{ _('users.me_account') }}{% if acct_ha_name %} ({{ acct_ha_name }}){% endif %}
+    <select name="me">{% for u in acct_users if not u.ha_id %}<option value="{{ u.id }}" {{ 'selected' if u.id == acct_first_admin }}>{{ u.display_name or u.username }}</option>{% endfor %}<option value="new">{{ _('users.me_new') }}</option></select></label>{% endif %}
+  {{ switch_row('on', _('users.switch'), acct_rights_on, hint=_('users.switch_hint')) }}
+  <div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+</form>

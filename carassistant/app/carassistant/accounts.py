@@ -247,6 +247,7 @@ def create_user(
     *,
     outside: bool = True,
     all_cars: str | None = "edit",
+    must_change: bool = False,
 ) -> int:
     """An account with an own password. ``outside`` / ``all_cars``: what it may (with *rights per person* on, the administrator chooses; off, everything)."""
     username = check_username(username)
@@ -257,8 +258,8 @@ def create_user(
         admin = False  # (the first account is the administrator; more are made one by ``set_admin``)
     salt, iters, digest = _hash(password)
     cur = conn.execute(
-        "INSERT INTO users (username, display_name, pw_salt, pw_iter, pw_hash, is_admin, handle, created_at, outside, all_cars) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO users (username, display_name, pw_salt, pw_iter, pw_hash, is_admin, handle, created_at, outside, all_cars, must_change) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             username,
             (display_name or "").strip()[:40] or None,
@@ -270,10 +271,21 @@ def create_user(
             _iso(_now()),
             1 if outside else 0,
             all_cars,
+            1 if must_change else 0,
         ),
     )
     _a_driver(conn, (display_name or "").strip()[:40] or username)
     return int(cur.lastrowid)
+
+
+def choose_password(conn: sqlite3.Connection, uid: int, new: str, keep_token: str | None = None) -> None:
+    """The person's own password in place of the one an administrator gave them (never the same again)."""
+    row = conn.execute("SELECT pw_salt, pw_iter, pw_hash, must_change FROM users WHERE id = ?", (int(uid),)).fetchone()
+    if row is None or not row["must_change"]:
+        raise AccountError("acct.no_user")
+    if _verify(new, row["pw_salt"], row["pw_iter"], row["pw_hash"]):
+        raise AccountError("acct.pw_same")
+    change_password(conn, uid, "", new, keep_token, trusted=True)
 
 
 def own_access(conn: sqlite3.Connection, uid: int, username: str, password: str) -> None:
