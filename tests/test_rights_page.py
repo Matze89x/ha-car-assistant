@@ -139,3 +139,11 @@ def test_outside_is_only_switched_with_an_own_password(panel):
     post(panel, f"/account/users/{uid}/access", {"outside_shown": "1"})
     with db.tx() as conn:
         assert not accounts.may_enter(conn, uid)
+
+
+def test_a_new_person_starts_with_nothing_once_people_are_told_apart(panel):
+    post(panel, "/account/rights", {"on": "1"})
+    r = post(panel, "/account/users/add", {"username": "newone", "password": PW})
+    row = _rows("SELECT id, outside, all_cars, must_change FROM users WHERE username = 'newone'")[0]
+    assert (row["outside"], row["all_cars"], row["must_change"]) == (0, None, 1)
+    assert r.headers["location"].split("?")[0].endswith(f"/settings/users/{row['id']}")

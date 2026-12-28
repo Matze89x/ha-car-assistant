@@ -926,7 +926,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 
 The pencils beside *Username* and *Password* open a small window. A new password asks for the old one; from outside a new name asks for the password, too. *Sign out other devices* ends every other sign-in of yours and keeps this one; *Sign out* ends this one.
 
-**Forgot the password?** The administrator sets a new one (*Users → Manage*). For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
+**Forgot the password?** An administrator sets a new one (*Users → Manage*); at the next sign-in from outside the person chooses their own. For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
 
 ### Passkeys
 
@@ -950,12 +950,40 @@ The passcode belongs to you and to the device. It exists only when you are signe
 
 ### Users and the administrator
 
-*Account & login → Users* lists everybody who may sign in, with their passkeys and the day of the last sign-in. Inside Home Assistant there is no login of the app: whoever opens the panel there has the administrator's rights.
+*Account & login → Users* lists everybody who may sign in, with their passkeys and the day of the last sign-in. Several people can be administrators; one always remains.
 
-1. *Add user*: a name and a first password. Tell the person - they can change both under *Settings → User*.
-2. *Manage* beside a person: set a **new password** (every sign-in of that person ends), **remove the passkeys** or **delete** the person. The administrator cannot be deleted.
+1. *Add user*: a name and a first password. Tell the person - at their first sign-in from outside they have to choose a password of their own.
+2. *Manage* beside a person opens their page: the account, the user of Home Assistant that belongs to it, the administrator switch, the switch *Sign in from outside*, a new password (every sign-in of that person ends), remove the passkeys or delete the person, and below it their rights.
 
-A user works with the cars; only the administrator changes what is for the whole app from outside: the *System* settings, sources, plugins and their tokens, the backups of a car and the users.
+**Sign in from outside** is a switch on the person's page that only an administrator can set. Without it, or without an own password, there is no way in from outside - not by password, passkey or passcode. With *Rights per person* on, a new account starts with the switch off; accounts that existed before keep what they had.
+
+### Rights per person
+
+Without the switch *Rights per person* everything stays as it was: whoever opens the panel inside Home Assistant has the administrator's rights, and a user signed in from outside works with all cars.
+
+**Switching it on** (*Settings → User → Users*, at the bottom): Home Assistant tells the app who is who, so it has to be done **inside Home Assistant** by an administrator of Home Assistant. Choose *Your account here* - your user of Home Assistant is linked to that account, or a new one is made - and save.
+
+From then on the app knows who opens it:
+
+- **Administrators of Home Assistant** (and its owner) are always administrators here.
+- **Other users of Home Assistant** get an account at their first visit (or with *Create* beside their name in the list). It has no password, and it sees **no car** until an administrator gives one. Car Assistant never sees a password of Home Assistant.
+- An account and a user of Home Assistant are linked once, on the person's page. Two people with the same name stay two people.
+- **From outside**, a person signs in with the account of the app, if an administrator has switched that on.
+
+**What can be given**, on the person's page under *Rights*:
+
+- *All cars, also new ones*: *No access*, *View* or *Edit*.
+- *This car*: the same for one car, or *As above*.
+- *Single areas* of a car - trips, fuel and charging, service and parts, tyres, appointments, costs, manual and files, security and diagnosis, map - can each be *Hidden*, *View* or *Edit*. The overview and the vehicle passport cannot be hidden: who sees the car sees them.
+- Each plugin and integration of the car: *Hidden*, *View* (the usual) or *Edit* - what its page sends can reach the car.
+
+*Edit* includes adding, changing and deleting the entries and trips of that area. What a person does not have is not shown: no menu entry, no tile, no value of the car, no message. A page they may only look at has nothing to enter or delete.
+
+**Only administrators** add, archive or delete cars, change the settings of a car (design, photo, tiles of the start page, functions) and of the app, manage plugins, integrations and their buttons (commands to the car included), sources, backups and users.
+
+**Locked out?** Home Assistant administrators cannot lose their rights. If something is wrong anyway, switch on the option `ha_all_admins` of the app in Home Assistant (*Configuration* tab) and restart it: everybody who comes through Home Assistant is an administrator again.
+
+Pages that a plugin serves with a public route of its own (for devices without a login) are not covered: they are public on purpose.
 
 ### Blocked sign-ins
 

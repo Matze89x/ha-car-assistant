@@ -926,7 +926,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 
 Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
 
-**Passwort vergessen?** Der Administrator setzt ein neues (*Benutzer → Verwalten*). Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
+**Passwort vergessen?** Ein Administrator setzt ein neues (*Benutzer → Verwalten*); bei der nächsten Anmeldung von außen wählt die Person ein eigenes. Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
 
 ### Passkeys
 
@@ -950,12 +950,40 @@ Der Passcode gehört dir und dem Gerät. Es gibt ihn nur, wenn du direkt angemel
 
 ### Benutzer und der Administrator
 
-*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung. Innerhalb von Home Assistant gibt es keine Anmeldung der App: Wer dort das Panel öffnet, hat die Rechte des Administrators.
+*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung. Es können mehrere Personen Administrator sein; einer bleibt immer übrig.
 
-1. *Benutzer hinzufügen*: ein Name und ein erstes Passwort. Sag es der Person - sie kann beides unter *Einstellungen → Benutzer* ändern.
-2. *Verwalten* neben einer Person: ein **neues Passwort** setzen (jede Anmeldung dieser Person endet), die **Passkeys entfernen** oder die Person **löschen**. Der Administrator kann nicht gelöscht werden.
+1. *Benutzer hinzufügen*: ein Name und ein erstes Passwort. Sag es der Person - bei der ersten Anmeldung von außen muss sie ein eigenes Passwort wählen.
+2. *Verwalten* neben einer Person öffnet ihre Seite: das Konto, der dazugehörige Benutzer in Home Assistant, der Schalter *Administrator*, der Schalter *Anmelden von außen*, ein neues Passwort (jede Anmeldung dieser Person endet), die Passkeys entfernen oder die Person löschen, und darunter ihre Rechte.
 
-Ein Benutzer arbeitet mit den Autos; nur der Administrator ändert von außen, was für die ganze App gilt: die *System*-Einstellungen, Quellen, Plugins und ihre Tokens, die Sicherungen eines Autos und die Benutzer.
+**Anmelden von außen** ist ein Schalter auf der Seite der Person, den nur ein Administrator setzen kann. Ohne ihn oder ohne eigenes Passwort gibt es von außen keinen Weg hinein - weder mit Passwort noch mit Passkey oder Passcode. Bei eingeschalteten *Rechten je Person* ist er bei einem neuen Konto zuerst aus; Konten, die es schon vorher gab, behalten, was sie hatten.
+
+### Rechte je Person
+
+Ohne den Schalter *Rechte je Person* bleibt alles wie bisher: Wer das Panel in Home Assistant öffnet, hat die Rechte des Administrators, und ein von außen angemeldeter Benutzer arbeitet mit allen Autos.
+
+**Einschalten** (*Einstellungen → Benutzer → Benutzer*, ganz unten): Home Assistant sagt der App, wer wer ist - darum geht das nur **innerhalb von Home Assistant** durch einen Administrator von Home Assistant. Wähle *Dein Konto hier* - dein Benutzer aus Home Assistant wird mit diesem Konto verknüpft, oder es wird ein neues angelegt - und speichere.
+
+Ab dann weiß die App, wer sie öffnet:
+
+- **Administratoren von Home Assistant** (und dessen Besitzer) sind hier immer Administratoren.
+- **Andere Benutzer von Home Assistant** bekommen beim ersten Besuch ein Konto (oder mit *Anlegen* neben ihrem Namen in der Liste). Es hat kein Passwort und sieht **kein Auto**, bis ein Administrator eines gibt. Car Assistant sieht nie ein Passwort von Home Assistant.
+- Ein Konto und ein Benutzer aus Home Assistant werden einmal verknüpft, auf der Seite der Person. Zwei Personen mit gleichem Namen bleiben zwei Personen.
+- **Von außen** meldet sich eine Person mit dem Konto der App an, wenn ein Administrator das eingeschaltet hat.
+
+**Was vergeben werden kann**, auf der Seite der Person unter *Rechte*:
+
+- *Alle Autos, auch neue*: *Kein Zugriff*, *Ansehen* oder *Bearbeiten*.
+- *Dieses Auto*: dasselbe für ein Auto, oder *Wie oben*.
+- *Einzelne Bereiche* eines Autos - Fahrten, Tanken und Laden, Service und Teile, Reifen, Termine, Kosten, Handbuch und Dateien, Sicherheit und Diagnose, Karte - jeweils *Ausgeblendet*, *Ansehen* oder *Bearbeiten*. Übersicht und Fahrzeugpass lassen sich nicht ausblenden: Wer das Auto sieht, sieht sie.
+- Jedes Plugin und jede Integration des Autos: *Ausgeblendet*, *Ansehen* (üblich) oder *Bearbeiten* - was dort gesendet wird, kann das Auto erreichen.
+
+*Bearbeiten* schließt Anlegen, Ändern und Löschen der Einträge und Fahrten dieses Bereichs ein. Was eine Person nicht hat, wird nicht gezeigt: kein Menüpunkt, keine Kachel, kein Wert des Autos, keine Nachricht. Eine Seite, die sie nur ansehen darf, hat nichts zum Eingeben oder Löschen.
+
+**Nur Administratoren** legen Autos an, archivieren oder löschen sie, ändern die Einstellungen eines Autos (Design, Foto, Kacheln der Startseite, Funktionen) und der App, verwalten Plugins, Integrationen und deren Knöpfe (auch Befehle ans Auto), Quellen, Sicherungen und Benutzer.
+
+**Ausgesperrt?** Administratoren von Home Assistant können ihre Rechte nicht verlieren. Stimmt trotzdem etwas nicht, schalte in Home Assistant die Option `ha_all_admins` der App ein (Reiter *Konfiguration*) und starte sie neu: Wer über Home Assistant kommt, ist wieder Administrator.
+
+Seiten, die ein Plugin über eine eigene öffentliche Route anbietet (für Geräte ohne Anmeldung), gehören nicht dazu: Sie sind absichtlich öffentlich.
 
 ### Gesperrte Anmeldungen
 

@@ -612,16 +612,19 @@ async def account_user_add(request: Request):
     try:
         with db.tx() as conn:
             _need_admin(request, conn)
-            accounts.create_user(
+            told_apart = rights.enabled(conn)  # (then a new person starts with nothing: no car, no way in from outside)
+            uid = accounts.create_user(
                 conn,
                 str(form.get("username") or ""),
                 str(form.get("password") or ""),
                 str(form.get("display_name") or ""),
                 must_change=True,  # (a password somebody else chose)
+                outside=not told_apart,
+                all_cars=None if told_apart else "edit",
             )
     except accounts.AccountError as exc:
         return _back(request, exc.key, "#account")
-    return _back(request, "user_added", "#account")
+    return go(request, f"/settings/users/{uid}", "user_added") if told_apart else _back(request, "user_added", "#account")
 
 
 @app.post("/account/users/{uid}/delete")
