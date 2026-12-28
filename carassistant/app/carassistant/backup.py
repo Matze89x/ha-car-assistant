@@ -359,7 +359,9 @@ def restore(data: zipsource.Source, passphrase: str = "") -> bool:
             if int(manifest.get("format", 1)) >= 3:  # (an older file holds no own price sources: the ones of this system stay)
                 _put_providers(zf, names)
     db.migrate()
-    from . import calendar_feed, connectors, push
+    from . import calendar_feed, connectors, hausers, push
+
+    hausers.forget()  # who is an administrator in Home Assistant is asked again: the file may be older than the last change there
 
     with db.tx() as conn:
         lost = _open_readable(conn)

@@ -152,7 +152,7 @@ SYSTEM_TABLES = frozenset(  # people, devices, the packages' sources and the lis
     {
         "auth_challenges", "mcp_keys", "mcp_log", "notify_energy", "notify_log", "notify_state", "passkeys", "place_names",
         "push_devices", "sessions", "source_cache", "source_packages", "sources", "user_notify",
-        "user_notify_vehicle", "user_prefs", "users", "traffic_server", "trip_names",
+        "user_notify_vehicle", "user_prefs", "users", "user_cars", "user_areas", "traffic_server", "trip_names",
     }
 )  # fmt: skip
 SCALARS = (str, int, float, type(None))
@@ -425,10 +425,14 @@ def _people(conn: sqlite3.Connection, vid: int) -> dict | None:
         for r in conn.execute("SELECT * FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,))
     }
     start = {r["user_id"] for r in conn.execute("SELECT user_id FROM user_prefs WHERE key = 'start_car' AND value = ?", (str(vid),))}
+    cars = {r["user_id"]: r["level"] for r in conn.execute("SELECT user_id, level FROM user_cars WHERE vehicle_id = ?", (vid,))}
+    areas: dict[int, dict[str, str]] = {}  # what each may see and change of this car (rights.py)
+    for r in conn.execute("SELECT user_id, area, level FROM user_areas WHERE vehicle_id = ?", (vid,)):
+        areas.setdefault(r["user_id"], {})[r["area"]] = r["level"]
     salt = secrets.token_hex(16)
     rows = [
-        {"user": _who(salt, names[uid]), "notify": notify.get(uid), "start": uid in start}
-        for uid in sorted((notify.keys() | start) & names.keys())
+        {"user": _who(salt, names[uid]), "notify": notify.get(uid), "start": uid in start, "car": cars.get(uid), "areas": areas.get(uid)}
+        for uid in sorted((notify.keys() | start | cars.keys() | areas.keys()) & names.keys())
     ]
     return {"salt": salt, "rows": rows, "v": PEOPLE_V} if rows else None
 
@@ -478,10 +482,24 @@ def _people_restore(conn: sqlite3.Connection, vid: int, held) -> None:
             conn.execute(
                 "INSERT OR IGNORE INTO user_notify(user_id, service, events) VALUES(?, '', ?)", (uid, json.dumps(notify.DEFAULT_EVENTS))
             )  # (a person new to this keeps the defaults for everything else)
+        _rights_restore(conn, uid, vid, line)
         if line.get("start") is True:
             have = userprefs.get(conn, uid, "start_car")
             if not (have and conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (have,)).fetchone()):
                 userprefs.put(conn, uid, "start_car", str(vid))
+
+
+def _rights_restore(conn: sqlite3.Connection, uid: int, vid: int, line: dict) -> None:
+    """What the person may see and change of the car. Only known words are taken over, and a right that was set on this system is never changed."""
+    from . import addons, rights
+
+    if line.get("car") in rights.LEVELS:
+        conn.execute("INSERT OR IGNORE INTO user_cars (user_id, vehicle_id, level) VALUES (?, ?, ?)", (uid, vid, line["car"]))
+    held = line.get("areas")
+    for area, level in held.items() if isinstance(held, dict) else ():
+        known = area in rights.AREAS or (str(area).startswith("pkg:") and addons.ID.match(str(area)[4:]))
+        if known and level in rights.LEVELS:
+            conn.execute("INSERT OR IGNORE INTO user_areas (user_id, vehicle_id, area, level) VALUES (?, ?, ?, ?)", (uid, vid, area, level))
 
 
 PEOPLE_V = 2  # the lines of ``people`` since the alarm message is a choice (a line without this mark gets it once)

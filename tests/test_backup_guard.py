@@ -416,7 +416,9 @@ def test_every_table_with_a_car_column_is_part_of_this_round_trip(env):
     with db.tx() as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
         per_car = {t for t in tables if any(c["name"] == "vehicle_id" for c in conn.execute(f"PRAGMA table_info({t})"))}
-    covered = set(vehiclebackup.LISTS) | set(BY_HAND) | {"user_notify_vehicle"}
+    covered = (
+        set(vehiclebackup.LISTS) | set(BY_HAND) | {"user_notify_vehicle", "user_cars", "user_areas"}
+    )  # (these three travel in ``people``)
     left = per_car - covered - set(vehiclebackup.SKIPPED_TABLES) - set(NOT_PER_CAR)
     assert not left, "a table with a car column that no backup of a car carries: " + ", ".join(sorted(left))
 

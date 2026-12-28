@@ -54,6 +54,12 @@ def refresh(max_age: float = FRESH_S) -> bool:
     return True
 
 
+def forget() -> None:
+    """Ask again at the next chance (after a restore: the accounts are the ones of the file)."""
+    global _asked
+    _asked = 0.0
+
+
 def apply(conn: sqlite3.Connection, found: list[dict]) -> None:
     """Keep the list and bring the linked accounts in line: who was made or unmade an administrator in Home Assistant is that here too; who was deleted or
     switched off there is no administrator any more and cannot sign in from outside."""

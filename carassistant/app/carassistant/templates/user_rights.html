@@ -63,9 +63,8 @@
             <option value="edit" {{ 'selected' if value == 'edit' }}>{{ LVL['edit'] }}</option>
           </select></label>{% endfor %}
           {% for p in car.packages %}<label>{{ p.name }}<select name="p-{{ car.id }}-{{ p.id }}">
-            <option value="" {{ 'selected' if not p.level }}>{{ _('users.pkg_default') }}</option>
+            <option value="" {{ 'selected' if p.level in ('', 'view') }}>{{ LVL['view'] }}</option>{# (the usual: to look at) #}
             <option value="hidden" {{ 'selected' if p.level == 'hidden' }}>{{ _('users.lvl_hidden') }}</option>
-            <option value="view" {{ 'selected' if p.level == 'view' }}>{{ LVL['view'] }}</option>
             <option value="edit" {{ 'selected' if p.level == 'edit' }}>{{ LVL['edit'] }}</option>
           </select></label>{% endfor %}
         </div>
