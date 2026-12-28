@@ -1,7 +1,15 @@
 {% from "_macros.html" import icon, sub_h, form_bar, help_link, field_box, field_act with context %}
 {% set pwmin = 12 if acct_strict else 10 %}
 <section class="card acct" id="account">
-  {% if not acct_has_users %}
+  {% if not acct_has_users and not acct_is_admin %}{# rights per person and nobody can sign in from outside yet: a normal person only chooses their OWN password #}
+    <h2>{{ icon('account') }} {{ _('account.title') }}{{ help_link('account') }}</h2>
+    <p class="hint">{{ icon('info', 14) }} {{ _('users.pw_own_hint') }}</p>
+    <form method="post" action="{{ base }}/account/password" class="acct-form">
+      <label>{{ _('account.new') }}<input type="password" name="new" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
+      <label>{{ _('login.new_pw2') }}<input type="password" name="new2" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
+      <div class="form-bar"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+    </form>
+  {% elif not acct_has_users %}
     <h2>{{ icon('account') }} {{ _('account.title') }}{{ help_link('account') }}</h2>
     {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.status_none_off') }}</p>{% else %}<p class="acct-warn">{{ icon('lock', 14) }} {{ _('account.status_blocked') }}</p>{% endif %}
     <form method="post" action="{{ base }}/account/create" class="acct-form">

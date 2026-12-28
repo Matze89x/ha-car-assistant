@@ -154,3 +154,19 @@ def test_a_new_person_starts_with_nothing_once_people_are_told_apart(panel):
     row = _rows("SELECT id, outside, all_cars, must_change FROM users WHERE username = 'newone'")[0]
     assert (row["outside"], row["all_cars"], row["must_change"]) == (0, None, 1)
     assert r.headers["location"].split("?")[0].endswith(f"/settings/users/{row['id']}")
+
+
+def test_an_ordinary_person_chooses_their_own_password_before_anybody_can_sign_in_from_outside(panel):
+    """Nobody can sign in from outside yet: a normal person is not shown the form for the FIRST account (it would refuse them) but one for their own
+    password. The password alone opens nothing: an administrator switches the way in from outside on."""
+    post(panel, "/account/rights", {"on": "1"})
+    post(panel, "/account/users/ha", {"ha": GUEST})
+    uid = uid_of(GUEST)
+    car = _rows("SELECT id FROM vehicles")[0]["id"]
+    post(panel, f"/account/users/{uid}/rights", {"all": "hidden", f"car-{car}": "view"})
+    page = panel.get("/settings/user", headers=OTHER).text
+    assert "/account/password" in page and "/account/create" not in page
+    r = post(panel, "/account/password", {"new": PW, "new2": PW}, headers=OTHER)
+    assert "m=pw_changed" in r.headers["location"]
+    assert _rows("SELECT outside, pw_hash IS NOT NULL AS pw FROM users WHERE id = ?", uid) == [{"outside": 0, "pw": 1}]
+    assert "/account/create" in panel.get("/settings/user", headers=HEAD).text  # the administrator still sets up the own way in here
