@@ -69,6 +69,13 @@ def test_an_ordinary_person_of_home_assistant_cannot_switch_on(panel):
     assert "m=acct.ha_list" in r.headers["location"]
 
 
+def test_switching_on_needs_to_know_who_switches(panel):
+    """A panel that names nobody: with the rights on, nobody who comes through it could be told apart - that would lock everybody out."""
+    r = post(panel, "/account/rights", {"on": "1"}, headers={"X-Ingress-Path": PANEL})
+    assert "m=acct.ha_list" in r.headers["location"]
+    assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == []
+
+
 def test_the_rights_of_a_person_are_saved_and_hold(panel):
     post(panel, "/account/rights", {"on": "1"})
     post(panel, "/account/users/ha", {"ha": GUEST})

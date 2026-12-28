@@ -168,6 +168,8 @@ async def rights_switch(request: Request):
         with db.tx() as conn:
             ha_id = rights.ha_user_id(request)
             if on and not dev and not config.ha_all_admins():
+                if not ha_id and not request.state.external:  # the panel names nobody: after switching on, nobody here could be told apart
+                    raise accounts.AccountError("acct.ha_list")
                 if not told and not hausers.known(conn):
                     raise accounts.AccountError("acct.ha_list")
                 if ha_id and not (hausers.person(conn, ha_id) or {}).get("admin"):
