@@ -30,7 +30,7 @@ Content-Type: application/json
 | `position` | `{"lat": .., "lon": .., "street": "..", "place": ".."}` | gültige Koordinaten; `street` (mit Hausnummer) und `place` (Ort) sind optionaler Text bis 120 Zeichen: Kennt das Auto sie selbst, ersetzen sie die Adress-Abfrage für diesen Punkt (kein Server wird gefragt) und benennen den Ort der Fahrten | Home: Standort-Karte |
 | `place` | Text | bis 120 Zeichen: der Ort, in dem das Auto ist, für sich (benennt die aktuelle Stelle und die Fahrten; `position.place` im selben Paket geht vor) | Ortsnamen |
 | `street` | Text | bis 120 Zeichen: die Straße (mit Hausnummer) für sich; `position.street` im selben Paket geht vor | Ortsnamen |
-| `driver` | Text | bis 200 Zeichen: wer fährt, als Name (leer = niemand). Eine aufgezeichnete Fahrt bekommt den Namen, der während der Fahrt gemeldet war, auch wenn er sich vor dem Anlegen der Fahrt geändert hat; ein von Hand an der Fahrt gesetzter Fahrer wird nie ersetzt | Fahrtenbuch: Fahrer einer Fahrt |
+| `driver` | Text | bis 200 Zeichen: wer fährt, als Name (leer = niemand). Eine aufgezeichnete Fahrt bekommt den Namen, der während der Fahrt gemeldet war, auch wenn er sich vor dem Anlegen der Fahrt geändert hat; ein von Hand an der Fahrt gesetzter Fahrer wird nie ersetzt. Solange niemand gemeldet ist, bekommt eine neue Fahrt den Standard-Fahrer, den die Person für das Auto gewählt hat, falls es einen gibt | Fahrtenbuch: Fahrer einer Fahrt |
 | `ignition` | Wahrheitswert | `true` = an | Home-Plakette, „Geparkt seit“ |
 | `doors` | Objekt `Name → Wahrheitswert/null` | `true` = offen, `false` = zu, `null` = Namen entfernen | Home-Plakette, Sicherheits-Seite |
 | `windows` | Objekt `Name → Wahrheitswert/null` | wie `doors` | Home-Plakette, Sicherheits-Seite |

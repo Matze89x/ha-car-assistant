@@ -173,9 +173,31 @@ def test_name_lock_holds_even_from_other_addresses_and_can_be_released(ing, ext)
     auth_web._failures.clear()  # a different address: the NAME is still locked
     assert ext.post("/login", data={"username": "admin", "password": PW}).status_code == 429
     assert any(b["kind"] == "name" and b["key"] == "admin" for b in auth_web.blocked())
-    assert "admin" in ing.get("/settings/user").text  # the administrator sees what is blocked ...
+    page = ing.get("/settings/system").text
+    card = page[page.index('id="blocked"') :]
+    assert (
+        "<code>admin</code>" in card[: card.index("</section>")]
+    )  # the administrator sees what is blocked (a matter of the whole system) ...
+    assert 'id="blocked"' not in ing.get("/settings/user").text
     ing.post("/settings/unblock", data={"kind": "name", "key": "admin"})  # ... and releases it
     assert ext.post("/login", data={"username": "admin", "password": PW}).status_code == 303
+
+
+def test_a_normal_user_never_sees_who_is_blocked(ing, ext):
+    from carassistant import accounts, auth_web, db
+
+    make_admin(ing)
+    with db.tx() as conn:
+        accounts.create_user(conn, "plain.user", PW)
+    for _ in range(auth_web.lock_after()):
+        ext.post("/login", data={"username": "somebody.else", "password": "wrong-wrong-wrong"})
+    auth_web._failures.clear()
+    assert ext.post("/login", data={"username": "plain.user", "password": PW}).status_code == 303
+    for tab in ("user", "system"):
+        page = ext.get(f"/settings/{tab}").text
+        assert "somebody.else" not in page and 'id="blocked"' not in page, tab
+    ext.post("/settings/unblock", data={"kind": "name", "key": "somebody.else"})
+    assert any(b["key"] == "somebody.else" for b in auth_web.blocked())  # (nor may they release it)
 
 
 def test_lock_settings_are_server_settings(ing):

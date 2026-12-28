@@ -88,7 +88,7 @@ def _place(lat: float, lon: float) -> str:
 
 
 def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category: str | None = None) -> int:
-    category = category or tripnames.default_category(conn)
+    category = category or tripnames.default_category(conn, vehicle_id)
     points = parse_gpx(data)
     first, last = _parse_ts(points[0][2]), _parse_ts(points[-1][2])
     first, last = (
@@ -104,8 +104,8 @@ def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category:
     end_date = over_day if over_day and over_day != end_day(day, start, end) else None
     distance = round(track_distance_km(points), 2)
     trip_id = conn.execute(
-        """INSERT INTO trips(vehicle_id, date, start_time, end_time, end_date, start_place, end_place, category, source, distance_km)
-           VALUES(?,?,?,?,?,?,?,?, 'gpx', ?)""",
+        """INSERT INTO trips(vehicle_id, date, start_time, end_time, end_date, start_place, end_place, category, source, distance_km, driver)
+           VALUES(?,?,?,?,?,?,?,?, 'gpx', ?, ?)""",
         (
             vehicle_id,
             day,
@@ -116,6 +116,7 @@ def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category:
             _place(points[-1][0], points[-1][1]),
             category,
             distance,
+            tripnames.usual(conn, vehicle_id, "driver") or None,
         ),
     ).lastrowid
     # keep the stored track reasonably small: at most ~2000 points, always including the last one
@@ -385,18 +386,30 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
             trip["id"],
         ),
     )
-    _keep_driver(conn, trip["id"], [rid for rid, _ts in run])
+    _keep_driver_late(conn, vehicle_id, trip["id"], [rid for rid, _ts in run])
     tail = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq DESC LIMIT 1", (trip["id"],)).fetchone()
     _keep_streets(conn, trip["id"], points[0], (tail["lat"], tail["lon"], ""))
     conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
     return True
 
 
-def _keep_driver(conn: sqlite3.Connection, trip_id: int, ids: list[int]) -> None:
-    """The driver reported while these positions were driven, on the drive made of them: only where it has none yet, never over what a person set."""
-    name = tripnames.of_positions(conn, ids)
+def _keep_driver(conn: sqlite3.Connection, trip_id: int, ids: list[int], usual: str = "") -> None:
+    """The driver reported while these positions were driven, on the drive made of them - for a NEW drive with nobody reported the ``usual`` driver of the
+    car. Never over what a person set; over another name only where that is the usual one and the reports of the whole drive name somebody else."""
+    name = tripnames.of_positions(conn, ids) or usual
     if name:
         conn.execute("UPDATE trips SET driver = ? WHERE id = ? AND driver_manual = 0 AND COALESCE(driver, '') = ''", (name, trip_id))
+
+
+def _keep_driver_late(conn: sqlite3.Connection, vehicle_id: int, trip_id: int, ids: list[int]) -> None:
+    """Positions that arrived late join a drive: its driver follows the reports, also in place of the usual driver it was given for want of one."""
+    before = [r["id"] for r in conn.execute("SELECT id FROM vehicle_track WHERE vehicle_id = ? AND trip_id = ?", (vehicle_id, trip_id))]
+    name = tripnames.of_positions(conn, [*before, *ids])
+    if name:  # (a drive whose own positions named somebody keeps that name, also when it was renamed on the list since)
+        usual = "" if tripnames.of_positions(conn, before) else tripnames.usual(conn, vehicle_id, "driver")
+        conn.execute(
+            "UPDATE trips SET driver = ? WHERE id = ? AND driver_manual = 0 AND COALESCE(driver, '') IN ('', ?)", (name, trip_id, usual)
+        )
 
 
 _SILENT: dict[tuple[str, int], int] = {}  # (database, car) -> the drive that was closed by silence alone (nothing said the car was parked)
@@ -434,7 +447,7 @@ def _extend_previous_trip(
             trip["id"],
         ),
     )
-    _keep_driver(conn, trip["id"], [rid for rid, _ts in run])
+    _keep_driver_late(conn, vehicle_id, trip["id"], [rid for rid, _ts in run])
     head = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq LIMIT 1", (trip["id"],)).fetchone()
     _keep_streets(conn, trip["id"], (head["lat"], head["lon"], ""), points[-1])
     conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
@@ -628,13 +641,13 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                     last.strftime("%H:%M"),
                     _place(leg_points[0][0], leg_points[0][1]),
                     _place(leg_points[-1][0], leg_points[-1][1]),
-                    tripnames.default_category(conn),
+                    tripnames.default_category(conn, vehicle_id),
                     distance,
                     _delivered_by(conn, vehicle_id, rows_of[0][1], rows_of[-1][1]),
                 ),
             ).lastrowid
             _keep_streets(conn, trip_id, leg_points[0], leg_points[-1])
-            _keep_driver(conn, trip_id, [rid for rid, _ts in rows_of])
+            _keep_driver(conn, trip_id, [rid for rid, _ts in rows_of], tripnames.usual(conn, vehicle_id, "driver"))
             step = max(1, len(leg_points) // 2000)
             sampled = leg_points[::step]
             if sampled[-1] != leg_points[-1]:

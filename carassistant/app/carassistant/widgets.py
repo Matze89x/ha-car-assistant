@@ -13,7 +13,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, replace
 
-from . import config, db, i18n
+from . import config, db, i18n, tripnames
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,9 @@ class Widget:
 # the level hides some of them in the stylesheet (``.wd-lv2`` ...), so a change shows at once.
 DETAIL = ("normal", "simple", "detailed")
 LEVELS = (("detail", DETAIL),)
+# Driving style: whose drives the tile is about - everybody's, those of the person who looks ("me"), or those of one driver ("d:<name>"). The names are the
+# drivers on the drives of the car (registry()); without any, there is nothing to choose.
+WHO = ("all", "me")
 # From when on a tile is there at all ("from"): always (the default), or only when there is something to say. The template marks a tile that has nothing
 # to say for a choice (an empty ``wd-calm-<choice>``), the stylesheet hides it - while the page is edited it stays, pale, so the choice can be changed.
 SHOW_FROM = ("always", "d90", "d30", "d14", "d7")  # Appointments: the next date at most this many days away (an overdue one always counts)
@@ -254,6 +257,9 @@ def registry(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | 
     shown = tuple(
         w for w in REGISTRY if w.key not in ("shorttrips", "dpf") or (vehicle is not None and energy.has(vehicle, "diesel"))
     )  # (only a diesel has short trips and a soot filter to watch)
+    if names := tripnames.driven(conn, vehicle_id):
+        who = ("who", (*WHO, *(f"d:{name}" for name in names)))
+        shown = tuple(replace(w, options=(who, *w.options)) if w.key == "drivestyle" else w for w in shown)
     return (*shown, *dynamic(conn, vehicle_id, installed), *tiles(conn, vehicle_id, installed))
 
 
@@ -283,8 +289,16 @@ def layout(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | No
         if "d" in item:  # older saves kept the look as "d"
             saved_opts = {"design": item["d"], **saved_opts}
         values = tuple((k, saved_opts[k]) for k, choices in base.options if _valid(saved_opts.get(k), choices))
+        if (who := saved_opts.get("who")) and "who" in dict(base.options) and "who" not in dict(values):
+            # written otherwise on the newest drive, or renamed on the list since: the name is the same person
+            name = str(who).removeprefix("d:")
+            offered = [c for c in dict(base.options)["who"] if c.startswith("d:")]
+            for wanted in (name, tripnames.mine(conn, name)):
+                if found := next((c for c in offered if tripnames.same(c[2:], wanted)), None):
+                    values = (*values, ("who", found))
+                    break
         # an older save of a widget whose looks came later has no size of its own to keep - but the amount of information is no look: those tiles had their size long before
-        looks = [k for k, _choices in base.options if k not in ("detail", "from", "count")]
+        looks = [k for k, _choices in base.options if k not in ("detail", "from", "count", "who")]
         size = item.get("s") if item.get("s") in ("s", "m") and (not looks or "o" in item or "d" in item) else base.size
         if base.fixed:
             size = "m"

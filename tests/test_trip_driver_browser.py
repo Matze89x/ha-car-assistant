@@ -30,7 +30,7 @@ STATE = """JSON.stringify((function () {
 
 
 # the account of the demo data is on the list of drivers like every account; the tests of the window below look at their own names only
-NO_ACCOUNT = "    tripnames.remove(conn, 'driver', 'demo')\n"
+NO_ACCOUNT = "    conn.execute(\"DELETE FROM trip_names WHERE name = 'demo'\")\n"
 
 NAMES = "from carassistant import db, tripnames\nwith db.tx() as conn:\n    tripnames.add(conn, 'driver', 'Driver A')\n" + NO_ACCOUNT
 

@@ -2,6 +2,8 @@
 // fetch, so what was typed into the form of the trip behind the window stays; the fields are brought up to date in place. An entry is a VALUE (what a trip holds)
 // and a name (what it is called; the two differ for the built-in categories only). Deleting only takes an entry off the list: a drive saved with it keeps showing
 // it in its field until it is saved with another.
+// Each entry has a star: the usual driver / category of the car (one per list; a click on the chosen star takes it back). While drives of the car do not carry it yet,
+// the server asks first whether all of them are meant, or only the new ones.
 (function () {
   if (!window.fetch) { return; }
   var low = function (s) { return String(s || "").replace(/\s+/g, " ").trim().toLocaleLowerCase(); };  // (as the server does: tripnames.same)
@@ -19,6 +21,19 @@
       b.setAttribute("aria-label", word);
       b.setAttribute("title", word);
     });
+    var bin = li.querySelector("[data-tn-delete]"), fixed = [];
+    try { fixed = JSON.parse(dlg.getAttribute("data-fixed") || "[]"); } catch (e) { fixed = []; }
+    bin.disabled = fixed.indexOf(value) >= 0;  // a user of the app stays on the list
+    if (bin.disabled) {
+      var why = fill(dlg.getAttribute("data-fixed-one"), name);
+      bin.setAttribute("aria-label", why);
+      bin.setAttribute("title", why);
+    }
+    var star = li.querySelector("[data-tn-star]"), on = !!value && low(value) === low(dlg.getAttribute("data-usual"));
+    var said = fill(dlg.getAttribute(on ? "data-usual-unset" : "data-usual-set"), name);
+    star.setAttribute("aria-pressed", on ? "true" : "false");
+    star.setAttribute("aria-label", said);
+    star.setAttribute("title", said);
     return li;
   }
 
@@ -89,20 +104,86 @@
     if (found) { found.selected = true; select.dispatchEvent(new Event("change", { bubbles: true })); }
   }
 
-  function send(dlg, data, done) {
+  function post(dlg, url, data, done) {
     if (dlg.__busy) { return; }
     dlg.__busy = true;
-    fetch(dlg.getAttribute("data-post"), { method: "POST", body: new URLSearchParams(data), credentials: "same-origin" })
+    fetch(url, { method: "POST", body: new URLSearchParams(data), credentials: "same-origin" })
       .then(function (r) { return r.json().then(function (a) { return { ok: r.ok, a: a }; }); })
       .then(function (got) {
         dlg.__busy = false;
         if (!got.ok) { say(dlg, got.a.message || dlg.getAttribute("data-failed"), true); return; }
-        list(dlg, got.a.items);
-        say(dlg, got.a.message);
         done(got.a);
       })
       .catch(function () { dlg.__busy = false; say(dlg, dlg.getAttribute("data-failed"), true); });
   }
+
+  function send(dlg, data, done) {
+    post(dlg, dlg.getAttribute("data-post"), data, function (a) {
+      var usual = dlg.getAttribute("data-usual");  // (the usual one is renamed or taken off with its entry)
+      if (usual && data.action === "rename" && low(data.old) === low(usual)) { dlg.setAttribute("data-usual", a.value); }
+      if (usual && data.action === "delete" && low(data.name) === low(usual)) { dlg.setAttribute("data-usual", ""); }
+      if (a["default"] && dlg.getAttribute("data-usual")) { a["default"] = dlg.getAttribute("data-usual"); }  // (what a field falls back to on this car)
+      dlg.setAttribute("data-fixed", JSON.stringify(a.fixed || []));
+      list(dlg, a.items);
+      say(dlg, a.message);
+      done(a);
+    });
+  }
+
+  // nothing was typed or chosen in this field of the trip since the page was drawn
+  function untouched(el) {
+    if (el.tagName === "SELECT") {
+      var drawn = Array.prototype.some.call(el.options, function (o) { return o.defaultSelected; });
+      return drawn ? el.options[el.selectedIndex].defaultSelected : el.selectedIndex <= 0;
+    }
+    if (el.type === "checkbox" || el.type === "radio") { return el.checked === el.defaultChecked; }
+    return el.type === "hidden" || el.type === "submit" || el.type === "button" || el.value === el.defaultValue;
+  }
+
+  // the fields follow the choice of the usual one: a new drive takes it, a drive there is only when all of them were written
+  // (``former`` given: the usual one was taken back, only a field that shows it goes back to ``value``, which may be nobody)
+  function usualField(kind, value, all, former) {
+    Array.prototype.forEach.call(document.querySelectorAll('select[data-tn="' + kind + '"]'), function (select) {
+      var was = select.form && select.form.querySelector('input[name="was_' + kind + '"]');
+      var found = value ? option(select, value) : select.querySelector('option[value=""]');
+      if (former !== undefined && low(select.value) !== low(former)) { return; }
+      if (!found || (was && !all) || !untouched(select)) { return; }
+      Array.prototype.forEach.call(select.options, function (o) { o.defaultSelected = o === found; });
+      found.selected = true;
+      if (was) { was.value = found.value; was.defaultValue = found.value; }
+    });
+  }
+
+  function usual(dlg, value, past, row, keys) {
+    post(dlg, dlg.getAttribute("data-usual-post"), { name: value, past: past }, function (a) {
+      if (a.ask) {
+        var all = function () { usual(dlg, value, "all", row, keys); }, fresh = function () { usual(dlg, value, "new", row, keys); };
+        if (window.carAsk) { window.carAsk(a.ask, all, a.title, a.yes, { label: a.no, done: fresh }); } else { (window.confirm(a.ask) ? all : fresh)(); }
+        return;
+      }
+      dlg.setAttribute("data-usual", a.value);
+      list(dlg, listed(dlg));
+      say(dlg, a.message);
+      var kind = dlg.getAttribute("data-tn-dlg");
+      if (a.value) { usualField(kind, a.value, past === "all"); } else if (a.former) { usualField(kind, a.fallback, false, a.former); }
+      if (a.changed) { dlg.__stale = true; }  // (the page behind shows the names of before: it is drawn anew when the window closes)
+      var li = shown(dlg, row);
+      if (li && keys) { li.querySelector("[data-tn-star]").focus(); }  // (a finger needs no ring around the star)
+    });
+  }
+
+  document.addEventListener("close", function (e) {  // (does not bubble: heard on the way down)
+    var dlg = e.target;
+    if (!dlg || !dlg.__stale) { return; }
+    dlg.__stale = false;
+    var typed = Array.prototype.some.call(document.querySelectorAll("form.tp-form"), function (form) {
+      return !Array.prototype.every.call(form.elements, untouched);
+    });
+    if (typed) { return; }  // what was typed counts more than the list behind being up to date
+    var add = document.getElementById("trip-add");
+    if (add && !add.hidden) { location.hash = "trip-add"; }  // (the open form of a new drive opens again)
+    location.reload();
+  }, true);
 
   function shown(dlg, value) { return dlg.querySelector('li[data-value="' + CSS.escape(value) + '"]'); }
 
@@ -141,6 +222,9 @@
       input.focus();
       input.select();
       say(dlg, "");
+    } else if (find(e.target, "[data-tn-star]")) {
+      var chosen = find(e.target, "[data-tn-star]").getAttribute("aria-pressed") === "true";
+      usual(dlg, chosen ? "" : li.getAttribute("data-value"), "", li.getAttribute("data-value"), e.detail === 0);
     } else if (find(e.target, "[data-tn-cancel]")) {
       restore(li);
     } else if (find(e.target, "[data-tn-delete]")) {

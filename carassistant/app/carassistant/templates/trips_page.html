@@ -24,8 +24,8 @@
 {% endmacro %}
 
 {% call page_head('route', _('trips.title'), help='trips') %}
-  {% if trips_tab == 'trips' %}<button type="button" class="icon-btn" data-toggle-panel="#trip-search" aria-label="{{ _('btn.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}<span class="lbl">{{ _('btn.search') }}</span></button>
-  <button type="button" class="icon-btn labelled" data-toggle-panel="#trip-export" aria-label="{{ _('btn.export_import') }}" title="{{ _('btn.export_import') }} (GPX, CSV, PDF)">{{ icon('swap-vertical', 18) }}<span class="lbl">{{ _('btn.export_import') }}</span></button>
+  {% if trips_tab == 'trips' %}<button type="button" class="icon-btn labelled" data-toggle-panel="#trip-export" aria-label="{{ _('btn.export_import') }}" title="{{ _('btn.export_import') }} (GPX, CSV, PDF)">{{ icon('swap-vertical', 18) }}<span class="lbl">{{ _('btn.export_import') }}</span></button>
+  <button type="button" class="icon-btn" data-toggle-panel="#trip-search" aria-label="{{ _('btn.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}<span class="lbl">{{ _('btn.search') }}</span></button>
   <button type="button" class="button primary" data-toggle-panel="#trip-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>
   {% elif trips_tab == 'analysis' and who_list %}<button type="button" class="icon-btn" data-toggle-panel="#trip-search" aria-label="{{ _('tp.who') }}" title="{{ _('tp.who') }}">{{ icon('magnify', 18) }}<span class="lbl">{{ _('btn.search') }}</span></button>
   {% elif trips_tab == 'counters' %}<button type="button" class="button primary" data-toggle-panel="#counter-add" aria-label="{{ _('tp.add_counter') }}" title="{{ _('tp.add_counter') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}

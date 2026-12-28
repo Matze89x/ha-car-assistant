@@ -218,7 +218,8 @@ _CATEGORY_LETTERS = {"p": "private", "b": "business", "g": "business", "d": "bus
 
 def category_of(text: str, known: tripnames.Known | None = None) -> str:
     """The category of a trip by the word in the file: a category of one's own by its whole name (or a built-in by the name it was given), then the app's
-    own names in every language, then common words; what a new drive is here (``private``) when it says nothing the app knows."""
+    own names in every language, then common words. No word: what a new drive of the car is; a word the app does not know: ``private`` (or, with that
+    off the list, the first category left)."""
     word = text.strip().lower()
     if known is not None:
         for spelled in (text, csvtext.unsafe(text.strip())):  # (the export of this app guards a name like "=Club" with a quote)
@@ -233,7 +234,9 @@ def category_of(text: str, known: tripnames.Known | None = None) -> str:
     for category in ("commute", "business", "private"):  # (a *Geschäftlicher Arbeitsweg* is a commute: the narrower word first)
         if any(part in word for part in _CATEGORY_WORDS[category]):
             return category
-    return known.default if known is not None else "private"
+    if known is None:
+        return "private"
+    return known.other if word else known.default
 
 
 def known(conn: sqlite3.Connection, vehicle_id: int) -> tuple[set[tuple[str, str, float]], set[tuple[str, int, int]]]:

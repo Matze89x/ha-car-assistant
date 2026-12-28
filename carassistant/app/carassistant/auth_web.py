@@ -394,10 +394,10 @@ async def settings_security(request: Request):
 async def settings_unblock(request: Request):
     """Release a locked address / user name (or all of them)."""
     if not _admin_ok(request):
-        return go(request, "/settings/user", "acct.need_admin")
+        return go(request, "/settings/system", "acct.need_admin")
     form = await request.form()
     release(str(form.get("kind") or ""), str(form.get("key") or ""))
-    return go(request, "/settings/user#blocked", "unblocked")
+    return go(request, "/settings/system#blocked", "unblocked")
 
 
 _pin_fail: dict[str, int] = {}

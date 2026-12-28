@@ -107,6 +107,8 @@ SETTINGS = (
     "dpf.regens",  # the regenerations of the soot filter seen so far: the next one is estimated from them (soot.py)
     "scan.cleared",  # the control units a clearing was sent to that were not read again yet (scans.py)
     "legacy_ha",  # the note with the old Home Assistant entities of the car, until it was read (ha_legacy.py)
+    "driver_default",  # the usual driver of the car (tripnames.py): the name a new drive gets when nobody else is named
+    "category_default",  # ... and the usual category of its new drives
 )  # per-vehicle settings: "<prefix>.<vehicle id>", some with more after the number (``debug.<car>.<package>``); tests/test_backup_guard.py checks that every such key of the code is here or in SETTINGS_SKIPPED
 SETTINGS_SKIPPED = {
     "sim.token": "the token of the demo player: made again when it is switched on",
@@ -1032,6 +1034,7 @@ def _fill(
         prefix = next((p for p in SETTINGS if name == p or name.startswith(p + ".")), None)  # (a key may carry more after the number)
         if prefix and isinstance(value, str):
             conn.execute("INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)", (f"{prefix}.{new_id}{name[len(prefix) :]}", value))
+    tripnames.list_usual(conn, new_id)
     _people_restore(conn, new_id, data.get("people"))
 
     # connection tokens: the same hash again, so the plugin keeps working with the token it has - unless this system already knows it

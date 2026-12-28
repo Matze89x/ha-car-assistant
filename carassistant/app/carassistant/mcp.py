@@ -569,8 +569,10 @@ def t_add_entry(conn, args):
     vid = _vehicle(conn, args.get("vehicle"))
     entity = _entity(str(args.get("kind", "")))
     form, choices = _form_of(entity, None, _values(args)), None
-    if entity.table == "trips":  # its categories are the person's list
-        form, choices = tripnames.trip_form(conn, form)
+    if entity.table == "trips":  # its categories are the person's list; what it does not name is the usual one of the car
+        if "driver" not in form and (usual := tripnames.usual(conn, vid, "driver")):
+            form["driver"] = usual
+        form, choices = tripnames.trip_form(conn, form, vehicle_id=vid)
     row_id = entities.insert(conn, entity, vid, _checked(entity, form, choices))
     events.changed()
     return {"ok": True, "id": row_id}

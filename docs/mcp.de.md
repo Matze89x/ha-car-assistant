@@ -67,7 +67,7 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `list_pages` | Lesen | die Seiten, die Integrationen für ein Fahrzeug führen (zum Beispiel *Coding*): ihre Felder und wie viele Einträge jede hat |
 | `list_page_entries` | Lesen | die Einträge einer solchen Seite, seitenweise; bei einer Codierung auch die Notizen und Gruppen ihrer Bits (Zugangscodes werden nie gezeigt) |
 | `get_settings` | Lesen | Sprache, Einheiten, Währung und wie viele Fahrzeuge / Plugins / Integrationen es gibt |
-| `add_entry` | Schreiben | einen Eintrag anlegen (falsche Werte werden mit Grund abgelehnt) |
+| `add_entry` | Schreiben | einen Eintrag anlegen (falsche Werte werden mit Grund abgelehnt); eine Fahrt, die weder Kategorie noch Fahrer nennt, bekommt den Standard des Autos, falls einer gewählt ist |
 | `update_entry` | Schreiben | nur die genannten Felder eines Eintrags ändern |
 | `update_vehicle` | Schreiben | die Stammdaten eines Fahrzeugs ergänzen (FIN, Kennzeichen, Marke, Modell, Baujahr, ...) |
 | `update_document` | Schreiben | Titel, Kategorie, Datum, Gültigkeit oder Notiz eines Dokuments ändern |

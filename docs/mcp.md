@@ -67,7 +67,7 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `list_pages` | read | the pages integrations keep for a vehicle (for example *Coding*): their fields and how many entries each has |
 | `list_page_entries` | read | the entries of one such page, paged; for a coding also the notes and groups of its bits (access codes are never shown) |
 | `get_settings` | read | language, units, currency and how many vehicles / plugins / integrations exist |
-| `add_entry` | write | add a record (wrong values are refused with the reason) |
+| `add_entry` | write | add a record (wrong values are refused with the reason); a trip that names no category or driver gets the default of the car, if one is chosen |
 | `update_entry` | write | change only the given fields of a record |
 | `update_vehicle` | write | fill in the master data of a vehicle (vin, plate, make, model, year, ...) |
 | `update_document` | write | change title, category, date, validity or note of a document |

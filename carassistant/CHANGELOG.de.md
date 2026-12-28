@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.16 Beta
+- **Standard-Fahrer und Standard-Kategorie:** ein Stern neben jedem Eintrag der beiden Listen. Neue Fahrten des Autos bekommen ihn; ein Administrator wird einmal gefragt, ob auch alle bisherigen Fahrten des Autos ihn bekommen.
+- **Startseiten-Kachel Fahrstil:** bewertet alle Fahrer (Standard), den angemeldeten Benutzer oder einen Fahrer und öffnet die Auswertung schon auf ihn gefiltert.
+- **Benutzer der App** bleiben in der Fahrerliste: umbenennen geht, löschen nicht.
+- **Behoben:** *Gesperrte Anmeldungen* (Namen und Netzwerkadressen) sah jeder angemeldete Benutzer; die Karte steht jetzt unter *Einstellungen → System* und ist nur für Administratoren sichtbar.
+- **Behoben:** Ist die Auswertung auf einen Fahrer gefiltert, sind das Fenster Kurzstrecken und der Balken einer laufenden Aufzeichnung ausgeblendet. Auf der Seite Fahrten steht die Lupe direkt neben dem Plus.
+
 ## 0.9.15 Beta
 - **Fahrten und Auswertungen lassen sich je Fahrer filtern:** Lupe antippen, im Feld *Fahrer* wählen; das X daneben zeigt wieder alle.
 - **Fahrtenbuch:** eigene Kategorien (anlegen, umbenennen, löschen in einem Fenster im Feld; Privat, Geschäftlich und Arbeitsweg bleiben, bis du sie änderst) und ein Fahrer je Fahrt, ausgewählt oder vom Auto gemeldet (neuer Kanal Fahrer), mit der Strecke je Fahrer in der Auswertung. Benutzerkonten der App stehen in der Fahrerliste, und bei einer von Hand eingetragenen Fahrt ist vorausgewählt, wer angemeldet ist. Das Feld Zweck heißt jetzt Notizen.

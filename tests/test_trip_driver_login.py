@@ -109,16 +109,18 @@ def test_from_outside_it_is_the_account_and_never_a_header(panel, monkeypatch):
     assert _chosen(page) == ["robin"] and "Mallory" not in page and "mallory" not in page
 
 
-def test_every_account_is_a_driver_and_a_deleted_name_stays_deleted(env):
+def test_every_account_is_a_driver_and_cannot_be_taken_off(env):
     with db.tx() as conn:
         accounts.create_user(conn, "alex", PW, "Alex Example")
         accounts.create_user(conn, "sam", PW)
     assert _drivers() == ["Alex Example", "sam"]
     with db.tx() as conn:
-        tripnames.remove(conn, "driver", "sam")
+        for name in ("sam", "alex example"):
+            with pytest.raises(tripnames.NameRefused, match=r"tn\.fixed"):
+                tripnames.remove(conn, "driver", name)
         uid = conn.execute("SELECT id FROM users WHERE username = 'alex'").fetchone()["id"]
         accounts.change_username(conn, uid, PW, "alex2")  # (they are called by the display name: nothing new)
-    assert _drivers() == ["Alex Example"]
+    assert _drivers() == ["Alex Example", "sam"]
 
 
 def test_the_accounts_that_were_there_before_come_on_the_list_once(env):
@@ -129,10 +131,12 @@ def test_the_accounts_that_were_there_before_come_on_the_list_once(env):
         db.set_setting(conn, "migr.account_drivers", None)
     db.migrate()
     assert _drivers() == ["Alex", "sam", "özlem"]
-    with db.tx() as conn:
-        tripnames.remove(conn, "driver", "sam")
+    with db.tx() as conn:  # a list of an older version, where a user could be taken off: back once
+        conn.execute("DELETE FROM trip_names WHERE name = 'sam'")
+        db.set_setting(conn, tripnames.ALIAS_KEY, '{"sam": ""}')
+        db.set_setting(conn, "migr.account_drivers_stay", None)
     db.migrate()
-    assert _drivers() == ["Alex", "özlem"]
+    assert _drivers() == ["Alex", "sam", "özlem"]
 
 
 def test_drivers_alone_do_not_count_as_a_used_log_book(env):
@@ -201,6 +205,16 @@ def test_the_log_book_narrows_to_one_driver_until_the_cross(client):
     assert _cards(client.get(f"/v/{vid}/trips?who=").text) == 3  # the cross
     assert _cards(client.get(f"/v/{vid}/trips").text) == 3
     assert _cards(client.get(f"/v/{vid}/trips?who=Nobody").text) == 3  # a name no trip carries narrows nothing
+
+
+def test_the_short_trips_of_the_whole_car_are_not_shown_beside_one_driver(client):
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET fuel_type = 'diesel', energy_locked = 1 WHERE id = ?", (vid,))
+    client.post(f"/v/{vid}/trips", data={"date": TODAY, "start_km": "100", "end_km": "105", "driver": "Alex"})
+    assert 'id="shorttrips"' in client.get(f"/v/{vid}/trips?tab=analysis").text
+    assert 'id="shorttrips"' not in client.get(f"/v/{vid}/trips?tab=analysis&who=Alex").text
+    assert 'id="shorttrips"' in client.get(f"/v/{vid}/trips?tab=analysis&who=").text  # the cross
 
 
 def test_the_figures_of_the_analysis_are_those_of_the_driver(env, client):
@@ -289,7 +303,7 @@ def test_the_name_of_a_deleted_or_renamed_account_leaves_the_list(env, client):
 def test_saving_the_sign_in_name_unchanged_brings_nothing_back(env):
     with db.tx() as conn:
         uid = accounts.create_user(conn, "alex", PW)
-        tripnames.remove(conn, "driver", "alex")
+        conn.execute("DELETE FROM trip_names WHERE name = 'alex'")
         accounts.change_username(conn, uid, PW, "Alex")
     assert _drivers() == []
 

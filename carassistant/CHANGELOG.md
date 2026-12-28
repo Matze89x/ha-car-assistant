@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.16 Beta
+- **Default driver and default category:** a star beside each entry in the two lists. New trips of the car get it; an administrator is asked once whether all earlier trips of the car get it too.
+- **Home tile Driving style:** rates all drivers (standard), the signed-in person or one driver, and opens the analysis narrowed to them.
+- **Users of the app** stay on the list of drivers: they can be renamed, not deleted.
+- **Fixed:** *Blocked sign-ins* (names and network addresses) was shown to every signed-in person; it is now under *Settings → System* and for administrators only.
+- **Fixed:** with the analysis filtered to one driver, the window Short trips and the bar of a running recording are hidden. On the Trips page the magnifier stands right beside the plus.
+
 ## 0.9.15 Beta
 - **Trips and analysis can be filtered by driver:** tap the magnifier and choose in the field *Driver*; the cross beside it shows everybody again.
 - **Log book:** your own categories (add, rename, delete in a window inside the field; Private, Business and Commute stay until you change them) and a driver for every trip, chosen or reported by the car (new channel Driver), with the distance per driver in the analysis. Accounts of the app are on the driver list, and on a trip typed by hand the person who is signed in is preselected. The field Purpose is now called Notes.

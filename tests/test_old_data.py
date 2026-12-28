@@ -171,7 +171,11 @@ def test_the_update_removes_what_was_told_about_cars_and_people_that_are_gone(cl
 
 def test_the_update_removes_the_settings_of_cars_that_are_gone(client):
     car = create_vehicle(client, "Stays")
-    later = [p for p in PREFIXES if p not in PREFIXES_AT_74]  # (the keys that came after migration 74)
+    since_115 = (
+        "driver_default",
+        "category_default",
+    )  # (came after migration 115: taken along by a delete from their first day, nothing to clean up)
+    later = [p for p in PREFIXES if p not in (*PREFIXES_AT_74, *since_115)]  # (the keys that came after migration 74)
     script = (db.SCHEMA_DIR / "migrations_115.sql").read_text(encoding="utf-8")
     for prefix in later:
         assert f"'{prefix}.[0-9]*'" in script, prefix

@@ -364,6 +364,15 @@ def migrate() -> int:
             rows = conn.execute("SELECT username, display_name FROM users ORDER BY id").fetchall()
             tripnames.merge(conn, "driver", [r["display_name"] or r["username"] for r in rows])
             set_setting(conn, "migr.account_drivers", "1")
+        if not get_setting(conn, "migr.account_drivers_stay"):  # users cannot be taken off the list any more: one who was comes back, ONCE
+            from . import tripnames
+
+            for row in conn.execute("SELECT username, display_name FROM users ORDER BY id").fetchall():
+                name = row["display_name"] or row["username"]
+                if not tripnames.mine(conn, name):
+                    with contextlib.suppress(tripnames.NameRefused):  # (a full list)
+                        tripnames.add(conn, "driver", name)
+            set_setting(conn, "migr.account_drivers_stay", "1")
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         from . import filestore
 

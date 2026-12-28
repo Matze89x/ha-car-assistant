@@ -34,19 +34,25 @@
     if (heading) { heading.textContent = form.getAttribute("data-confirm-title") || heading.getAttribute("data-default"); }
     ok.textContent = danger || ok.getAttribute("data-default");
     ok.classList.toggle("danger", !!danger);
+    second(null);
     pending = { form: form, submitter: event.submitter || null };
     dlg.showModal();
     ok.focus();
   });
-  window.carAsk = function (message, done, title, danger) {  // the same window for a button that is no form (an own row of a list)
+  function second(other) {  // a second answer beside OK and Cancel (``{label, done}``), there only when a question has one
+    var no = document.getElementById("cdlg-no");
+    if (no) { no.hidden = !other; no.textContent = other ? other.label : ""; }
+  }
+  window.carAsk = function (message, done, title, danger, other) {  // the same window for a button that is no form (an own row of a list)
     var dlg = document.getElementById("cdlg");
     if (!dlg || !dlg.showModal) { if (window.confirm(message)) { done(); } return; }
     var ok = document.getElementById("cdlg-ok"), heading = document.getElementById("cdlg-title");
     document.getElementById("cdlg-m").textContent = message;
     if (heading) { heading.textContent = title || heading.getAttribute("data-default"); }
     ok.textContent = danger || ok.getAttribute("data-default"); ok.classList.toggle("danger", !!danger);
-    pending = { done: done };
-    dlg.showModal(); ok.focus();
+    second(other);
+    pending = { done: done, other: other && other.done };
+    dlg.showModal(); (other ? document.getElementById("cdlg-no") || ok : ok).focus();  // (a repeated Enter must not take the answer that writes)
   };
   document.addEventListener("change", function (event) {  // a switch that asks before it goes OFF (``confirm_off`` of a setting)
     var box = event.target;
@@ -63,6 +69,7 @@
     var dlg = document.getElementById("cdlg");
     if (!dlg || !event.target) { return; }
     if (event.target === dlg || (event.target.closest && event.target.closest("#cdlg [data-cancel]"))) { dlg.close(); pending = null; return; }
+    if (event.target.id === "cdlg-no" && pending && pending.other) { var no = pending.other; pending = null; dlg.close(); no(); return; }
     if (event.target.id === "cdlg-ok" && pending) {
       var p = pending; pending = null; dlg.close();
       if (p.done) { p.done(); return; }

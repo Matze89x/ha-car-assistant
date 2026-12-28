@@ -340,6 +340,8 @@ dialog.vsw.cdlg { padding: 0; border: 0; background: transparent; overflow: visi
 .cdlg-card h2 .ico { color: var(--accent); }
 .cdlg-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
 .cdlg-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.cdlg-actions [hidden] { display: none; }
+.cdlg-actions:has(> #cdlg-no:not([hidden])) > * { padding-inline: 8px; }  /* three answers: narrower, so they stay in one row on a phone */
 .cdlg-actions .danger { background: linear-gradient(180deg, var(--accent-top), var(--accent-bot)); border-color: var(--accent); color: var(--accent-text); }  /* the one red button of the window: the same strong red as Save, not the pale warning tint */
 .cdlg-actions .danger:hover { background: linear-gradient(180deg, var(--accent-top-h), var(--accent-bot-h)); border-color: var(--accent); }
 /* The warning window before the fault memory of a control unit is cleared (clear_faults, app.js): the question of the server - what it is about (the unit, its codes), what happens - and an answer that
@@ -3667,6 +3669,9 @@ dialog.tn-dlg > .vsw-head { margin-bottom: var(--sp-win); }
 .tn-list > .nm-row:first-child { border-top: 1px solid var(--glass-b); }  /* a run of rows begins with its line (docs/design.md, 4c) */
 .tn-list .nm-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .tn-list .button { flex: none; }
+
+.tn-star .ico + .ico, .tn-star[aria-pressed="true"] .ico:first-child { display: none; }  /* the star is filled for the usual driver */
+.tn-star[aria-pressed="true"] .ico + .ico { display: inline-block; }
 .tn-edit { flex: 1 1 auto; min-width: 0; margin: 0; }
 .tn-add { margin: 0; }
 .tn-msg { margin: 0; font-size: 13px; color: var(--muted); }

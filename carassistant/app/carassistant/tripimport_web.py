@@ -33,7 +33,7 @@ def _result(conn, vehicle, table: fuelimport.Table, state: dict) -> fuelimport.R
     options = state.get("options") or {}
     mapping = {t: state.get("mapping", {}).get(t) for t in tripimport.TARGETS}
     have = tripimport.known(conn, vehicle["id"]) if options.get("skip", True) else None
-    return tripimport.convert(table, mapping, options, have, tripnames.for_import(conn))
+    return tripimport.convert(table, mapping, options, have, tripnames.for_import(conn, vehicle["id"]))
 
 
 def _page(request: Request, conn, vehicle, step: int, status: int = 200, **ctx):

@@ -178,12 +178,25 @@
 
 <section class="card" id="security">
   <h2>{{ icon('shield') }} {{ _('sys.security') }}{{ help_link('account-blocked') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} <a href="{{ base }}/settings/user#blocked">{{ _('sys.blocked_link') }}</a></p>
   <form method="post" action="{{ base }}/settings/security" data-live class="grid">
     <label>{{ _('sys.lock_after') }}<select name="lock_after">{% for n in (3, 5, 8, 10) %}<option value="{{ n }}" {{ 'selected' if n == lock_after }}>{{ n }}</option>{% endfor %}</select></label>
     <label>{{ _('sys.lock_minutes') }}<select name="lock_minutes">{% for n in (5, 15, 30, 60, 240) %}<option value="{{ n }}" {{ 'selected' if n == lock_minutes }}>{{ n }}</option>{% endfor %}</select></label>
   </form>
 </section>
+
+{% if acct_blocked is not none %}{# who is locked out (names and addresses): for administrators only #}
+<section class="card" id="blocked">
+  <h2>{{ icon('shield') }} {{ _('user.blocked_title') }}{{ help_link('account-blocked') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('user.rule_lock', n=lock_after, m=lock_minutes) if port_on else _('user.blocked_hint') }}</p>
+  {% if acct_blocked %}
+  <ul class="plain acct-blocked">
+    {% for b in acct_blocked %}<li><span class="badge overdue">{{ _('user.kind_ip') if b.kind == 'ip' else _('user.kind_name') }}</span> <code>{{ b.key }}</code> <small class="muted">· {{ _('user.minutes_left', n=b.minutes) }}</small>
+      <form method="post" action="{{ base }}/settings/unblock" class="inline"><input type="hidden" name="kind" value="{{ b.kind }}"><input type="hidden" name="key" value="{{ b.key }}"><button class="small">{{ _('user.release') }}</button></form></li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ base }}/settings/unblock" class="inline"><button class="small">{{ _('user.release_all') }}</button></form>
+  {% else %}<div class="empty-state">{{ icon('lock-open-variant', 20) }}<p>{{ _('user.blocked_none') }}</p></div>{% endif %}
+</section>
+{% endif %}
 
 <section class="card" id="navigation">
   <h2>{{ icon('map-marker-radius') }} {{ _('nav.set_title') }}{{ help_link('nav-app') }}</h2>

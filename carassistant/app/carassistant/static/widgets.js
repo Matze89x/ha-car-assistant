@@ -62,7 +62,7 @@
   // The edit button of a widget opens its settings window: one select per option (the look, later more). Changes apply and save at once.
   var labels = {};
   try { labels = JSON.parse(grid.getAttribute("data-labels") || "{}"); } catch (err) { labels = {}; }
-  var SERVER_SIDE = ["soot_warn", "soot_red", "ash_max", "count", "regen_km"], redraw = false;  // what a tile shows from these is worked out by the server (soot filter limits, number of rows)
+  var SERVER_SIDE = ["soot_warn", "soot_red", "ash_max", "count", "regen_km", "who"], redraw = false;  // what a tile shows from these is worked out by the server (soot filter limits, number of rows)
   (function () {
     var dlg = document.getElementById("wopt");
     if (dlg) { dlg.addEventListener("close", function () { if (redraw) { redraw = false; send(); setTimeout(function () { location.reload(); }, 400); } }); }
@@ -78,7 +78,7 @@
       label.textContent = labels[o.key] || o.key;
       o.choices.forEach(function (c) {
         var opt = document.createElement("option");
-        opt.value = c; opt.textContent = labels[o.key + "." + c] || c;
+        opt.value = c; opt.textContent = labels[o.key + "." + c] || (c.indexOf("d:") === 0 ? c.slice(2) : c);  // "d:<name>": a driver
         if (c === slot.getAttribute("data-opt-" + o.key)) { opt.selected = true; }
         sel.appendChild(opt);
       });

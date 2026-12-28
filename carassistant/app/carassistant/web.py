@@ -1524,6 +1524,17 @@ def _last_fill_up(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     ).fetchone()
 
 
+def _driving_style_tile(conn, vid: int, request: Request, asked: str) -> dict:
+    """The Home tile of the driving style: ``asked`` = whose drives (widgets.WHO). ``who``: the driver it is about ("" = everybody, also when nobody knows who
+    looks); ``narrows``: the car has drivers, so the link to the analysis says whose it shows - the same choice stands there."""
+    name = tripnames.mine(conn, signed_in_name(request)) if asked == "me" else asked[2:] if asked.startswith("d:") else ""
+    shown, theirs = tripnames.driven_by(conn, vid, name) if name else ("", [])
+    told = {"days": 30, "who": shown or name, "narrows": bool(tripnames.driven(conn, vid))}
+    if name and not theirs:  # (no drive carries that name: neither the tile nor a page behind it may show everybody's figures under it)
+        return {"ready": False, "nowhere": True, **told}
+    return {**drivestyle.report(conn, vid, 30, budget=40, drivers=theirs or None), **told}
+
+
 @app.get("/v/{vid}")
 def vehicle_overview(request: Request, vid: int):
     with db.tx() as conn:
@@ -1572,7 +1583,9 @@ def vehicle_overview(request: Request, vid: int):
         odo_wd = _odometer_stats(conn, vid) if "odometer" in shown else None  # only worked out for a widget that is shown
         per_day = summary.km_per_day(conn, vid) if shown & {"odometer", "fuel"} else None
         ds_wd = (
-            {**drivestyle.report(conn, vid, 30, budget=40), "days": 30} if "drivestyle" in shown else None
+            _driving_style_tile(conn, vid, request, next(w.opts.get("who", "all") for w in layout if w.key == "drivestyle"))
+            if "drivestyle" in shown
+            else None
         )  # the driving style of the last 30 days: only for a tile that is shown, from the figures kept per drive
         st_wd = (
             shorttrips.report(conn, vid) if "shorttrips" in shown else None
@@ -2488,7 +2501,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 counter_odo=odo,
                 counter_entity=ENTITIES["counters"],
                 counter_kinds=entities.COUNTER_KINDS,
-                **tripnames.context(conn, say, tripnames.mine(conn, signed_in_name(request))),
+                **tripnames.context(conn, say, tripnames.mine(conn, signed_in_name(request)), vid),
                 windows=entities.trip_windows(conn, vid, None, date.today().isoformat()),
             )
             who, theirs = "", []  # the log book of one driver: chosen in the row of the magnifier, kept until the cross
@@ -2510,12 +2523,16 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             if tab == "trips":
                 start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
                 extra.update(range_from=start, range_to=end)
-                extra["drive"] = _running_drive(
-                    conn,
-                    vid,
-                    vehicle_status.location(
-                        vehicle_status.rows(conn, vid), say
-                    ),  # (only whether there is a position: no name is asked for)
+                extra["drive"] = (
+                    None
+                    if who
+                    else _running_drive(  # (a drive being recorded is nobody's yet)
+                        conn,
+                        vid,
+                        vehicle_status.location(
+                            vehicle_status.rows(conn, vid), say
+                        ),  # (only whether there is a position: no name is asked for)
+                    )
                 )  # a drive that is recorded right now
                 got = paged_list(
                     conn,
@@ -2550,7 +2567,9 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 extra.update(
                     ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d, drivers=theirs),
                     ds=drivestyle.report(conn, vid, tripstats.PERIODS[period], budget=200, drivers=theirs),
-                    st=shorttrips.report(conn, vid),  # (about the car, from all its drives)
+                    st=None
+                    if who
+                    else shorttrips.report(conn, vid),  # (about the car from all its drives: not beside the figures of one driver)
                     ta_period=period,
                     ta_periods=tuple(tripstats.PERIODS),
                     ta_labels=tripstats.length_labels(),
@@ -3101,7 +3120,7 @@ async def entity_add(request: Request, vid: int, key: str):
             vehicle = vehicle_or_404(conn, vid)
             choices = None
             if key == "trips":
-                form, choices = tripnames.trip_form(conn, form)
+                form, choices = tripnames.trip_form(conn, form, vehicle_id=vid)
             values = entities.parse_form(
                 entity, form, units.of(vehicle), entry_base(vehicle, key, form), choices
             )  # typed in the units shown
@@ -3370,7 +3389,7 @@ def _trip_page(request: Request, vid: int, trip_id: int, error=None, status: int
             status=status,
             error=error,
             **vehicle_ctx(conn, vehicle, "trips"),
-            **tripnames.context(conn, i18n.translator(config.language()), tripnames.mine(conn, signed_in_name(request))),
+            **tripnames.context(conn, i18n.translator(config.language()), tripnames.mine(conn, signed_in_name(request)), vid),
             form=typed or {},
             windows=entities.trip_windows(conn, vid, trip_id, trip["date"]),
             trip=trip,
@@ -3388,6 +3407,55 @@ def _trip_spots(conn, vid: int, trip_id: int) -> dict:
     """What the card "name this place" needs: per side the own name, if one holds the point."""
     known = aliases.rows(conn, vid)
     return {side: aliases.match(known, *point) for side, point in aliases.ends(conn, [trip_id]).get(trip_id, {}).items()}
+
+
+@app.post("/v/{vid}/trip-default/{kind}")
+async def trip_default_change(request: Request, vid: int, kind: str):
+    """The star in the windows of the categories / drivers (``static/tripnames.js``): the usual one of this car (``name`` = the VALUE of the entry; empty =
+    none). While drives of the car do not carry it yet, the first answer only ASKS (nothing is written); ``past`` = "all" then writes it on every one of them,
+    "new" leaves them. Writing over the drives of the past is for an administrator: anybody else is not asked and sets the usual one for new drives only."""
+    if kind not in tripnames.KINDS:
+        raise HTTPException(404)
+    form = await form_dict(request)
+    say = i18n.translator(config.language())
+    name, past = (str(form.get(k) or "") for k in ("name", "past"))
+    may_all = auth_web._admin_ok(request)
+    if past == "all" and not may_all:
+        return JSONResponse({"message": say("acct.need_admin")}, status_code=403)
+    changed, label = 0, ""
+    try:
+        with db.tx() as conn:
+            vehicle_or_404(conn, vid)
+            former = tripnames.usual(conn, vid, kind)
+            value = tripnames.listed(conn, kind, name) if tripnames.clean(name) else ""
+            label = dict(tripnames.items(conn, kind, say)).get(value, value)
+            if value and may_all and past not in ("all", "new"):
+                count, others = tripnames.not_theirs(conn, vid, kind, value)
+                if count:
+                    if kind == "driver":
+                        parts = [say("tn.usual_ask", name=label, n=count), say("tn.usual_ask_else", n=others) if others else ""]
+                    else:
+                        parts = [say("tn.usual_ask_category", name=label, n=count)]
+                    return {
+                        "ask": " ".join(p for p in [*parts, say("tn.usual_ask_final")] if p),
+                        "title": say("tn.usual_title" if kind == "driver" else "tn.usual_title_category"),
+                        "yes": say("tn.usual_yes"),
+                        "no": say("tn.usual_no"),
+                    }
+            tripnames.set_usual(conn, vid, kind, value)
+            if value and past == "all":
+                changed = tripnames.assign_all(conn, vid, kind, value)
+            # what a new drive takes without a usual one: the signed-in person / the ordinary category
+            fallback = tripnames.mine(conn, signed_in_name(request)) if kind == "driver" else tripnames.default_category(conn)
+    except tripnames.NameRefused as exc:
+        return JSONResponse({"message": say(str(exc))}, status_code=400)
+    if changed:  # (the pages and Home Assistant may show it)
+        events.changed()
+    if not value:
+        message = say("tn.usual_off")
+    else:
+        message = say("tn.usual_done_all", name=label, n=changed) if changed else say("tn.usual_done", name=label)
+    return {"value": value, "changed": changed, "message": message, "former": former, "fallback": fallback}
 
 
 @app.post("/trip-names/{kind}")
@@ -3414,6 +3482,7 @@ async def trip_names_change(request: Request, kind: str):
                 raise HTTPException(400)
             listed = tripnames.items(conn, kind, say)
             default = tripnames.default_category(conn) if kind == "category" else ""
+            stays = tripnames.fixed(conn, kind)
     except tripnames.NameRefused as exc:
         return JSONResponse({"message": say(str(exc))}, status_code=400)
     if action != "add":  # (the pages and Home Assistant may show the name)
@@ -3424,6 +3493,7 @@ async def trip_names_change(request: Request, kind: str):
         "names": [label for _value, label in listed],
         "items": listed,
         "default": default,
+        "fixed": stays,
         "changed": changed,
         "message": message,
     }
@@ -3517,7 +3587,7 @@ async def trips_import(request: Request, vid: int):
         data = await upload.read(trips.MAX_GPX_BYTES + 1)
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
-            posted, choices = tripnames.trip_form(conn, {"category": form.get("category")})
+            posted, choices = tripnames.trip_form(conn, {"category": form.get("category")}, vehicle_id=vid)
             category = posted["category"] if posted["category"] in choices["category"] else None
             trips.import_gpx(conn, vid, data, category)
     except trips.GpxError as exc:
@@ -3934,7 +4004,7 @@ def _settings_section(request: Request, section: str):
         server=server,
         lock_after=auth_web.lock_after(),
         lock_minutes=auth_web.lock_seconds() // 60,
-        acct_blocked=auth_web.blocked(),
+        acct_blocked=auth_web.blocked() if section == "system" and auth_web._admin_ok(request) else None,
         **design_ctx,
         my_design=my_design,
         my_nav=my_nav or "",
