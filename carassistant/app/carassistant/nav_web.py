@@ -198,6 +198,7 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
                     "alert": key in flagged,
                 }
             )
+        limited = rights.limited_now()  # (the log and the extensions of a car are for administrators)
         items.append(  # what the plugins write and send: the debug switch and the log of this car (before the extensions)
             {
                 "href": f"{base}/log",
@@ -222,8 +223,10 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
                     "hint": "",
                 }
             )
+        if limited:
+            items = [i for i in items if i["href"] not in (f"{base}/log", f"{base}/integrations", f"{base}/plugins")]
         row = conn.execute("SELECT name, plate FROM vehicles WHERE id = ?", (vid,)).fetchone()
-        count = conn.execute("SELECT COUNT(*) FROM vehicles WHERE archived = 0").fetchone()[0]
+        count = len(rights.only_visible(conn, conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall()))
         groups.append(
             {
                 "title": t("more.g_current"),
@@ -249,7 +252,9 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
             "title": t("more.g_general"),
             "items": [
                 {
-                    "href": "/settings/car",
+                    "href": "/settings/user"
+                    if rights.limited_now()
+                    else "/settings/car",  # (the car's and the app's are for administrators)
                     "paths": ["/settings", *(f"/settings/{k}" for k in ("car", "user", "design", "region", "system")), "/account"],
                     "icon": "settings",
                     "chip": CHIP["settings"],

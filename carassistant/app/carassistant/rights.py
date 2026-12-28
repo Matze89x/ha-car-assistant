@@ -44,14 +44,22 @@ def ha_user_id(request: Request) -> str:
     From outside such a header is anybody's word, and two of them mean that somebody added one: both give ""."""
     if getattr(request.state, "external", False) or not getattr(request.state, "base", ""):
         return ""
-    values = request.headers.getlist("x-remote-user-id")
+    return one_id(request.headers.getlist("x-remote-user-id"))
+
+
+def one_id(values: list[str]) -> str:
+    """The id of the header ``X-Remote-User-Id`` as Home Assistant sends it: exactly one, and it looks like an id."""
     return values[0] if len(values) == 1 and HA_ID.match(values[0]) else ""
 
 
 def of(conn: sqlite3.Connection, request: Request, user) -> Who:
     """Who this request is. ``user``: the signed-in session (direct access). Writes nothing: an account for a new user of Home Assistant is made by
     ``welcome``."""
-    external = bool(getattr(request.state, "external", False))
+    return identify(conn, bool(getattr(request.state, "external", False)), user, ha_user_id(request))
+
+
+def identify(conn: sqlite3.Connection, external: bool, user, ha_id: str) -> Who:
+    """``of`` for what has no request object (the proxy of the plugin services): from outside the signed-in ``user``, from the panel the id."""
     on = enabled(conn)
     if external:
         if user is None:
@@ -60,7 +68,6 @@ def of(conn: sqlite3.Connection, request: Request, user) -> Who:
     first = accounts.admin_id(conn)
     if not on:
         return Who(uid=first, admin=True)
-    ha_id = ha_user_id(request)
     if not ha_id and config.dev_mode():  # a developer's machine: there is no Home Assistant that could name anybody
         return Who(uid=first, admin=True, on=True)
     account = hausers.of_account(conn, ha_id)
@@ -248,6 +255,12 @@ def only_visible(conn: sqlite3.Connection, rows: list, key: str = "id") -> list:
     return rows if seen is None else [r for r in rows if r[key] in seen]
 
 
+def service(conn: sqlite3.Connection, person: Who, vid: int, addon_id: str, method: str) -> bool:
+    """May this person use a page of a plugin's own service? Looking needs the right to see the package, sending something the right to write it."""
+    level = "view" if method.upper() in ("GET", "HEAD", "OPTIONS") else "edit"
+    return may(conn, person, vid, "car", "view") and may(conn, person, vid, f"pkg:{addon_id}", level)
+
+
 # ------------------------------------------------------------------ the one check in front of every route
 
 
@@ -280,21 +293,73 @@ def require(request: Request) -> None:
     except (TypeError, ValueError):
         raise Denied() from None
     with db.tx() as conn:
-        if area == "entry":  # one route for several lists (fuel, service, tyres ...)
-            from .entities import key_of_url
-
-            key = key_of_url(str(request.path_params.get("key") or ""))
-            area = "costs" if key == "fixed" else MODULE_AREA.get(key, "")
-            if not area:
-                raise Denied()
-        elif area == "package":
-            row = _package(conn, request)
-            if row is None or row["vehicle_id"] != vid:
-                raise Denied(404)
-            area = f"pkg:{row['addon_id']}"
+        area = _area(conn, request, vid, area)
         if may(conn, person, vid, "car", "view") and may(conn, person, vid, area, level):
             return
         raise Denied(403 if may(conn, person, vid, "car", "view") else 404)
+
+
+def _area(conn: sqlite3.Connection, request: Request, vid: int, area: str) -> str:
+    """The area a rule of the table stands for on this request."""
+    if area == "entry":  # one route for several lists (fuel, service, tyres ...)
+        from .entities import key_of_url
+
+        key = key_of_url(str(request.path_params.get("key") or ""))
+        found = "costs" if key == "fixed" else MODULE_AREA.get(key, "")
+        if not found:
+            raise Denied()
+        return found
+    if area == "package":
+        row = _package(conn, request)
+        if row is None or row["vehicle_id"] != vid:
+            raise Denied(404)
+        return f"pkg:{row['addon_id']}"
+    return area
+
+
+def view_only(conn: sqlite3.Connection, request: Request) -> bool:
+    """Is the page being drawn one this person may only look at? Then nothing to enter, change or delete is shown on it (one rule for every page:
+    ``body[data-view-only]``). The same table as ``require``, which refuses the sending anyway."""
+    person = _limited()
+    if person is None:
+        return False
+    path = getattr(request.scope.get("route"), "path", "")
+    if path == "/vehicles":  # (adding, archiving and deleting cars are for administrators)
+        return True
+    area, _, level = rights_table.RULES.get(("GET", path), "").partition(":")
+    if not level or area == "car":
+        return False
+    try:
+        vid = int(request.path_params.get("vid"))
+        return not may(conn, person, vid, _area(conn, request, vid, area), "edit")
+    except (TypeError, ValueError, Denied):
+        return False
+
+
+def editable_areas(conn: sqlite3.Connection, vid: int | None) -> set[str] | None:
+    """The areas of a car the person who looks may write; None: all of them (for buttons that lead to another area than the page's own)."""
+    person = _limited()
+    if person is None or not vid:
+        return None
+    given = grants(conn, person.uid)
+    return {a for a in AREAS if area_level(given, vid, a) == "edit"}
+
+
+def limited_now() -> bool:
+    """The request being answered comes from a person who is told apart and is no administrator."""
+    return _limited() is not None
+
+
+def hidden_packages(conn: sqlite3.Connection, vid: int) -> set[str]:
+    """The installed packages of a car whose pages and tiles are not there for the person who looks."""
+    person = _limited()
+    if person is None:
+        return set()
+    return {
+        area[4:]
+        for (car, area), level in grants(conn, person.uid).areas.items()
+        if car == vid and level == "hidden" and area.startswith("pkg:")
+    }
 
 
 def _package(conn: sqlite3.Connection, request: Request):

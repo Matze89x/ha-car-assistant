@@ -23,13 +23,17 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     """Installed, switched-on packages of a vehicle that describe pages - a plugin and an integration alike (one system of pages for both):
     ``{addon_id, name, icon, nav, pages}``. A package with a service shows its pages of kind ``frame`` only while the service RUNS."""
     out = []
-    from . import pluginsvc
+    from . import pluginsvc, rights
+
+    hidden = rights.hidden_packages(conn, vehicle_id)
 
     for r in conn.execute(
         "SELECT id, addon_id, kind, manifest, svc_ok FROM vehicle_addons WHERE vehicle_id = ? AND kind IN ('integration', 'plugin') "
         "AND active = 1 AND status != 'missing' ORDER BY id",
         (vehicle_id,),
     ):
+        if r["addon_id"] in hidden:  # (hidden from the person who looks, rights.py)
+            continue
         try:
             m = json.loads(r["manifest"])
         except ValueError:

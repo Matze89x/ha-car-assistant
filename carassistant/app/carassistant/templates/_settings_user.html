@@ -39,7 +39,7 @@
   {% set ext = external_url.rstrip('/') if external_url else '' %}
   <div class="sub-card wa-own">
     {{ sub_h('globe', _('webapp.own_title')) }}
-    {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
+    {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a class="adm" href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
     <div class="wa-list">
       {% for car in vehicle_rows if not car.archived and car.slug %}
       <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>

@@ -13,7 +13,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, replace
 
-from . import config, db, i18n, tripnames
+from . import config, db, i18n, rights, tripnames
 
 
 @dataclass(frozen=True)
@@ -147,6 +147,7 @@ REGISTRY: tuple[Widget, ...] = (
     Widget("location", "m", "map-marker-radius", "c7", "loc.title", fixed=True),
 )
 BY_KEY = {w.key: w for w in REGISTRY}
+AREA_OF_TILE = {"messages": "security", "location": "map"}  # tiles without a ``module`` that still show what one function holds
 
 
 def dynamic(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[Widget]:
@@ -257,6 +258,10 @@ def registry(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | 
     shown = tuple(
         w for w in REGISTRY if w.key not in ("shorttrips", "dpf") or (vehicle is not None and energy.has(vehicle, "diesel"))
     )  # (only a diesel has short trips and a soot filter to watch)
+    off = rights.hidden_modules(conn, vehicle_id)  # (tiles that belong to a function without naming it: WIDGET_AREA)
+    shown = tuple(w for w in shown if AREA_OF_TILE.get(w.key) not in off and w.module not in off)
+    if hidden := rights.hidden_packages(conn, vehicle_id):
+        installed = [a for a in installed if a["addon_id"] not in hidden]
     if names := tripnames.driven(conn, vehicle_id):
         who = ("who", (*WHO, *(f"d:{name}" for name in names)))
         shown = tuple(replace(w, options=(who, *w.options)) if w.key == "drivestyle" else w for w in shown)

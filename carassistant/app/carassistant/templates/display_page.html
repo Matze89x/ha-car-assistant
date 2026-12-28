@@ -34,7 +34,7 @@
       <dialog id="dsp-dlg-{{ d.id }}" class="vsw addon-dlg" aria-label="{{ d.label }}">
         <div class="vsw-head"><h2>{{ icon('equalizer', 20) }} {{ d.label }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
         <div class="addon-dlg-body">
-        <form class="dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/pages/{{ mod.addon_id }}/{{ page.id }}/limits"><input type="hidden" name="item" value="{{ d.id }}">
+        <form class="adm dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/pages/{{ mod.addon_id }}/{{ page.id }}/limits"><input type="hidden" name="item" value="{{ d.id }}">
           <div class="dsp-lim-row">
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="text" name="lo" value="{{ d.lo }}" inputmode="decimal"></label>
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_max') }}</span><input type="text" name="hi" value="{{ d.hi if d.hi is not none else '' }}" inputmode="decimal"></label>

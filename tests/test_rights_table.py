@@ -175,3 +175,81 @@ def test_a_message_about_a_car_goes_only_to_who_may_see_it(world):
     give(world.a, "view", security="hidden")
     with db.tx() as conn:
         assert notify.prefs(conn, uid, world.a)["events"] == ["refuel"]
+
+
+def test_what_one_may_only_look_at_says_so_and_offers_nothing_to_change(world):
+    give(world.a, "view", fuel="edit")
+    looked = get(world, f"/v/{world.a}/service").text
+    assert 'data-view-only="1"' in looked and 'data-limited="1"' in looked
+    assert 'data-view-only="1"' not in get(world, f"/v/{world.a}/fuel").text  # here the person may write
+    boss = world.get(f"/v/{world.a}/service", headers=world.boss).text
+    assert "data-view-only" not in boss and "data-limited" not in boss
+
+
+def test_the_menu_leads_nowhere_that_would_only_refuse(world):
+    give(world.a, "view")
+    page = get(world, f"/v/{world.a}/more").text
+    for gone in ('/log"', '/plugins"', '/integrations"', "/settings/car"):
+        assert gone not in page, gone
+    assert "/settings/user" in page
+    assert get(world, "/settings").headers["location"].endswith("/settings/user")
+    assert 'href="' + PANEL + '/settings/system"' not in get(world, "/settings/user").text  # no System tab
+
+
+def test_a_hidden_function_has_no_tile(world):
+    from carassistant import db, rights, widgets
+
+    uid = give(world.a, "view", map="hidden", security="hidden")
+    rights.use(rights.Who(uid=uid, on=True))
+    try:
+        with db.tx() as conn:
+            keys = {w.key for w in widgets.registry(conn, world.a)}
+    finally:
+        rights.use(rights.NOBODY)
+    assert not keys & {"location", "messages", "security"} and {"fuel", "odometer"} <= keys
+
+
+def test_the_pages_of_a_plugin_service_ask_the_same(world, monkeypatch):
+    from carassistant import db, pluginsvc, proxy, rights, web
+
+    seen = []
+
+    def forward(port, method, target, headers, body):
+        seen.append({k.lower(): v for k, v in headers})
+        return 200, [("content-type", "text/plain")], b"ok"
+
+    routes = {
+        "/svc/": {"port": 1, "public": False, "pk": 77, "token_header": ""},
+        "/open/": {"port": 1, "public": True, "pk": 77, "token_header": ""},
+    }
+    monkeypatch.setattr(pluginsvc, "_routes", routes)
+    monkeypatch.setattr(proxy, "_forward", forward)
+    monkeypatch.setattr(proxy, "_owner", lambda pk: (world.a, "echo-svc"))
+    panel = TestClient(proxy.PluginProxy(web.app), client=("172.30.32.2", 5000))
+    frame = {"X-Requested-With": "frame"}
+    world.get(
+        "/more", headers=world.boss
+    )  # (a page of the plugin stands inside the app: who opens it has visited the app, and has an account)
+
+    def ask(method="GET", url="/svc/page", who=HOME):
+        return panel.request(method, url, headers={**who, **frame}).status_code
+
+    assert ask() == 403  # no car given
+    give(world.a, "view")
+    assert ask() == 200 and ask("POST") == 403
+    assert ask(url=f"/svc/page?car={world.a}") == 200 and ask(url=f"/svc/page?car={world.a}&car={world.b}") == 403
+    give(world.a, "view", **{"pkg:echo-svc": "edit"})
+    assert ask("POST") == 200
+    give(world.a, "edit", **{"pkg:echo-svc": "hidden"})
+    assert ask() == 403
+    assert ask(who=world.boss) == 200 and ask("POST", who=world.boss) == 200
+    assert ask(who={"X-Remote-User-Id": GUEST}) == 403  # (not through the panel: nobody)
+
+    seen.clear()  # who somebody is in Home Assistant only Home Assistant says
+    edge = TestClient(proxy.PluginProxy(web.app), client=("8.8.8.8", 1))
+    assert edge.get("/open/x", headers=HOME).status_code == 200 and "x-remote-user-id" not in seen[-1]
+    assert panel.get("/open/x", headers=HOME).status_code == 200 and seen[-1]["x-remote-user-id"] == GUEST
+
+    with db.tx() as conn:  # rights per person off: as before
+        db.set_setting(conn, rights.SWITCH, "0")
+    assert ask() == 200 and ask("POST") == 200

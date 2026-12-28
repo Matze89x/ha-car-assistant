@@ -863,6 +863,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
             request
         )  # not answered yet
         ctx.setdefault("external_url", config.external_url())
+        ctx["view_only"] = rights.view_only(conn, request)
+        ctx["limited"] = rights.limited_now()
+        ctx["may_edit"] = rights.editable_areas(conn, ctx["v"]["id"] if ctx.get("v") else None)
         ctx["port_on"] = (
             ha.network_port()[1] is not None
         )  # a port is set: people sign in, and design and touch feedback are theirs; otherwise the system's
@@ -3907,14 +3910,15 @@ OLD_SECTIONS = ("design", "region")  # the former tabs now live on the System ta
 
 @app.get("/settings")
 def settings_page(request: Request):
-    return RedirectResponse(f"{request.state.base}/settings/car", status_code=303)
+    return RedirectResponse(f"{request.state.base}/settings/{'user' if rights.limited(request) else 'car'}", status_code=303)
 
 
 def _settings_tabs(current: str) -> list[dict]:
     t = i18n.translator(config.language())
     titles = {"user": t("set.user"), "car": t("set.car"), "system": t("set.system")}
     ic = {"user": "account", "car": "car", "system": "settings"}
-    return [{"key": k, "href": f"/settings/{k}", "title": titles[k], "on": k == current, "icon": ic.get(k)} for k in SETTINGS_SECTIONS]
+    shown = ("user",) if rights.limited_now() else SETTINGS_SECTIONS  # (the car's and the app's settings are for administrators)
+    return [{"key": k, "href": f"/settings/{k}", "title": titles[k], "on": k == current, "icon": ic.get(k)} for k in shown]
 
 
 def _ha_check_text(step: dict) -> str:

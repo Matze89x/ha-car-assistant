@@ -101,17 +101,17 @@
   {# what a person may do from here - only what the entities of this car can do right now (wallbox_control.py); each button is a form of its own #}
   {% if w.controls %}{% set c = w.controls %}
   <div class="wb-ctl">
-    {% if c.main %}<form method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/{{ c.main.action }}"><button class="button{{ ' primary' if c.main.primary }}">{{ icon({'pause': 'pause-circle-outline', 'resume': 'play', 'start': 'lightning-bolt', 'ack': 'check'}[c.main.action], 18) }}<span>{{ _('wb.ctl.' ~ c.main.action) }}</span></button></form>{% endif %}
+    {% if c.main %}<form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/{{ c.main.action }}"><button class="button{{ ' primary' if c.main.primary }}">{{ icon({'pause': 'pause-circle-outline', 'resume': 'play', 'start': 'lightning-bolt', 'ack': 'check'}[c.main.action], 18) }}<span>{{ _('wb.ctl.' ~ c.main.action) }}</span></button></form>{% endif %}
     {% if c.limit and c.limit.value is not none %}
     <div class="wb-grp"><span class="wb-lbl">{{ _('wb.ctl.limit') }}</span><span class="wb-step">
-      <form method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/limit"><button class="icon-btn" name="delta" value="-1" aria-label="{{ _('wb.ctl.less') }}" title="{{ _('wb.ctl.less') }}">{{ icon('minus', 18) }}</button></form>
+      <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/limit"><button class="icon-btn" name="delta" value="-1" aria-label="{{ _('wb.ctl.less') }}" title="{{ _('wb.ctl.less') }}">{{ icon('minus', 18) }}</button></form>
       <output>{{ fnum(c.limit.value, 1 if c.limit.value != c.limit.value|int else 0) }} A</output>
-      <form method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/limit"><button class="icon-btn" name="delta" value="1" aria-label="{{ _('wb.ctl.more') }}" title="{{ _('wb.ctl.more') }}">{{ icon('plus', 18) }}</button></form>
+      <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/limit"><button class="icon-btn" name="delta" value="1" aria-label="{{ _('wb.ctl.more') }}" title="{{ _('wb.ctl.more') }}">{{ icon('plus', 18) }}</button></form>
     </span></div>
     {% endif %}
     {% if c.mode %}
     <div class="wb-grp grow"><label class="wb-lbl" for="wb-mode">{{ _('wb.ctl.mode') }}</label>
-      <form method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/mode" data-autosubmit><select id="wb-mode" name="option">{% for o in c.mode.options %}<option value="{{ o }}" {{ 'selected' if o == c.mode.value }}>{{ o }}</option>{% endfor %}</select></form></div>
+      <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/wallbox/mode" data-autosubmit><select id="wb-mode" name="option">{% for o in c.mode.options %}<option value="{{ o }}" {{ 'selected' if o == c.mode.value }}>{{ o }}</option>{% endfor %}</select></form></div>
     {% endif %}
   </div>
   {% endif %}

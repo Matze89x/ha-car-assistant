@@ -57,11 +57,11 @@
     <p class="hint" data-wbopt-hint="nochan" hidden>{{ icon('info', 14) }} {{ _('wbar.nochan') }}</p>
     <p class="hint" data-wbopt-hint="energy" hidden>{{ icon('info', 14) }} {{ _('wbar.energy_hint') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form&amp;open=energy">{{ _('wbar.energy_link') }}</a></p>
     <p class="hint" data-wbopt-hint="dpf" hidden>{{ icon('info', 14) }} {{ _('wbar.limits_hint') }}</p>
-    <form method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbar-switch>
+    <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbar-switch>
       <input type="hidden" name="id" value=""><input type="hidden" name="on" value="0">
       {{ switch_row('on', _('wbar.show'), true) }}
     </form>
-    <form method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbopt-limits hidden>
+    <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbopt-limits hidden>
       <input type="hidden" name="id" value="">
       {% for f in warn_limits %}<label class="tf-field" data-for="{{ f.field }}" hidden><span class="tf-l">{{ f.label }}</span><input type="text" name="lim_{{ f.key }}" value="{{ f.text }}" inputmode="{{ 'text' if f.field == 'frost' else 'decimal' }}" autocomplete="off" disabled></label>{% endfor %}
       <div class="form-bar"><button class="small primary">{{ icon('check', 16) }}<span>{{ _('btn.save') }}</span></button></div>

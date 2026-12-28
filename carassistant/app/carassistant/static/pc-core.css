@@ -6330,3 +6330,9 @@ input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb
 .ur-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; padding-top: 4px; }
 .ur-grid label { margin: 0; }
 .ur-grid select { width: 100%; }
+
+/* rights per person (rights.py; the server refuses the sending anyway): a page one may only look at has nothing to enter, change or delete (app.js hides the
+   buttons that would open such a window), and who is no administrator sees nothing of what is theirs (.adm, arranging the start page) */
+body[data-view-only] main .add-card, body[data-view-only] main form[method="post" i], body[data-view-only] main button[form], body[data-view-only] main [data-rec-open],
+body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="],
+body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-limited] .wd-edit, body[data-limited] .wd-edit-btn { display: none !important; }

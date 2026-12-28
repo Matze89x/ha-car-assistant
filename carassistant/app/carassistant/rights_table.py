@@ -78,7 +78,7 @@ RULES: dict[tuple[str, str], str] = {
     ("GET", "/integrations"): "admin",
     ("POST", "/integrations/{key}"): "admin",
     ("GET", "/settings"): "signed",
-    ("GET", "/settings/car"): "signed",
+    ("GET", "/settings/car"): "admin",
     ("GET", "/settings/user"): "signed",
     ("GET", "/settings/system"): "admin",
     ("GET", "/settings/design"): "admin",

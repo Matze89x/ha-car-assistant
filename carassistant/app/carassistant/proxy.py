@@ -16,7 +16,7 @@ import time
 from http.cookies import SimpleCookie
 from urllib.parse import quote
 
-from . import accounts, config, connectors, db, framehead, pluginsvc, themes, traffic
+from . import accounts, config, connectors, db, framehead, pluginsvc, rights, themes, traffic
 from .auth_web import COOKIE
 
 log = logging.getLogger(__name__)
@@ -173,6 +173,33 @@ def frame_ok(method: str, headers: list[tuple[bytes, bytes]]) -> bool:
     return next((v.decode("latin-1").strip().lower() for k, v in headers if k == b"x-requested-with"), "") == "frame"
 
 
+def permitted(route: dict, method: str, headers: list[tuple[bytes, bytes]], query: str, client: str) -> bool:
+    """With rights per person on: may the person behind this request use the service's pages for this car (rights.py)? The proxy stands in front of the
+    app, so the check of the app does not run for these - this is it."""
+    owner = _owner(route["pk"])
+    with db.tx() as conn:
+        if not rights.enabled(conn):
+            return True
+        external = not _local(client)
+        user, ha_id = None, ""
+        if external:
+            token = _session_token(headers)
+            user = accounts.session_user(conn, token) if token else None
+            if user is not None and user["must_change"]:  # the password an administrator gave: an own one first
+                return False
+        elif any(k == b"x-ingress-path" for k, _v in headers):
+            ha_id = rights.one_id([v.decode("latin-1") for k, v in headers if k == b"x-remote-user-id"])
+        person = rights.identify(conn, external, user, ha_id)
+        if person.admin:
+            return True
+        if owner is None:
+            return False
+        cars = [v for k, v in (p.partition("=")[::2] for p in query.split("&")) if k == "car" and v]
+        if any(car != str(owner[0]) for car in cars):  # (a car the page is not installed for)
+            return False
+        return rights.service(conn, person, owner[0], owner[1], method)
+
+
 def identity(headers: list[tuple[bytes, bytes]], query: str, client: str) -> list[tuple[str, str]]:
     """The two headers a service gets for a non-public route: ``X-CA-Vehicle`` (the car of the page, from ``?car=``, only if it exists) and
     ``X-CA-User`` (the id of the signed-in person - no name - or ``ha`` inside Home Assistant). Never cookies."""
@@ -283,6 +310,10 @@ class PluginProxy:
                 return await _reply(send, 404, b"not found")
         if not route["public"] and not frame_ok(scope["method"], scope.get("headers", [])):
             return await _reply(send, 403, b"missing header X-Requested-With: frame")
+        if not route["public"]:
+            asked = scope.get("query_string", b"").decode("latin-1")
+            if not await asyncio.to_thread(permitted, route, scope["method"], scope.get("headers", []), asked, client):
+                return await _reply(send, 403, b"not allowed")
         body = b""
         while True:
             message = await receive()
@@ -298,6 +329,8 @@ class PluginProxy:
         if query:
             target += "?" + query
         headers = _from_caller([(k.decode("latin-1"), v.decode("latin-1")) for k, v in scope.get("headers", [])])
+        if not _local(client):  # who somebody is in Home Assistant only Home Assistant says: from outside such a header is anybody's word
+            headers = [(k, v) for k, v in headers if not k.lower().replace("_", "-").startswith("x-remote-user")]
         if not route["public"]:
             headers += await asyncio.to_thread(identity, scope.get("headers", []), query, client)
         started = time.monotonic()
