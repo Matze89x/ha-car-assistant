@@ -356,7 +356,9 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
                 (
                     vid,
                     date.today().isoformat(),
-                    summary.current_odometer(conn, vid),  # (at today's reading: a number made up here lands between the demo refuels)
+                    # a reading that does not fit, on purpose (the odometer plate then asks to look); on the diesel it lies after the last demo refuel,
+                    # else the next one would span a few kilometres and the consumption tile would show thousands of litres
+                    summary.current_odometer(conn, vid) - 400 if electric is False else 85_100,
                     "charge" if electric is True else "tank",
                     datetime.now().strftime("%Y-%m-%dT%H:%M"),
                 ),
