@@ -327,7 +327,7 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
     os.environ["CARASSISTANT_DEV"] = "1"
     import demo_data
 
-    from carassistant import accounts, config, db, docfiles, mcp, slugs
+    from carassistant import accounts, config, db, docfiles, mcp, slugs, summary
 
     config.forget_external()  # a second language in the same process must not inherit the first one's address (the password rules are strict with one)
     config.forget_settings()
@@ -356,7 +356,7 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
                 (
                     vid,
                     date.today().isoformat(),
-                    85_100,
+                    summary.current_odometer(conn, vid),  # (at today's reading: a number made up here lands between the demo refuels)
                     "charge" if electric is True else "tank",
                     datetime.now().strftime("%Y-%m-%dT%H:%M"),
                 ),
@@ -639,11 +639,14 @@ def _demo_additive() -> None:
             range_km=200,
         )
         today = datetime.now(UTC).date()
+        reading = summary.current_odometer(conn, vid) or 86_000  # (once: every refuel added here would move it)
         for step, days in enumerate((21, 14, 7, 0)):
-            odometer = (summary.current_odometer(conn, vid) or 86_000) - days * 40
+            odometer = reading - days * 40
+            before = conn.execute("SELECT MAX(odometer_km) FROM fuel WHERE vehicle_id = ? AND odometer_km < ?", (vid, odometer)).fetchone()[0]
+            litres = round((odometer - before) * 0.055, 1) if before else 45  # (as much as the car burns since the refuel before)
             conn.execute(
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, full_tank) VALUES(?,?,?,?,1)",
-                (vid, (today - timedelta(days=days)).isoformat(), odometer, 45),
+                (vid, (today - timedelta(days=days)).isoformat(), odometer, litres),
             )
             reminders.status(conn, vid)
             if step == 1:  # the refuel with the first additive: the answer is yes
