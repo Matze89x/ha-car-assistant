@@ -4,6 +4,17 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.18 Beta
+- **Sicherheit beim Zugriff von außen (bitte aktualisieren):** Eine nicht vorhandene Seite zeigt Unangemeldeten keine Autonamen und Kennzeichen mehr; vor der Anmeldung nimmt die App nur noch wenig entgegen und wird durch Anmeldeversuche nicht mehr ausgebremst; Anfragen von fremden Webseiten werden strenger abgewiesen; die Passcode-Sperre greift auch, wenn eine Live-Seite offen ist; ein Passkey lässt sich nur direkt nach der Anmeldung anlegen, und ein vom Administrator gesetztes Passwort entfernt die Passkeys.
+- **Fahrzeugpass:** ein neuer Datenblatt-Kopf mit den wichtigsten Zahlen und, wenn du magst, einem Bild des Autos (am Anfang keines; zu wählen unter *Bearbeiten → Bild*). Jeder Wert steht nur einmal, und HSN/TSN und Farbcode lassen sich kopieren.
+- **Neu beim Auto:** Schadstoffklasse, CO₂-Wert, Umweltplakette, Leergewicht und Anhängelast (gebremst und ungebremst). Eintragen unter *Bearbeiten → Technik*; sie stehen im Fahrzeugpass, genau wie das Datum deines nächsten HU-Termins.
+- **12-V-Batterie:** Die Kachel zeigt auch den Ladezustand (neuer Kanal `battery_12v_pct`), merkt sich den tiefsten Wert jedes Tages, zeigt die letzten 7 Tage und hat drei Ansichten.
+- **Dashboard:** Kleine Kacheln haben drei gleichmäßige Höhen (einfach, standard, ausführlich); Tanken, letzte Fahrt und Verbrauch haben die Ansichten jetzt auch.
+- **Anbindungen** (Plugins): eine Suche, die zur Fundstelle führt, und eine aufgeräumte Kopfzeile.
+- **Sicherer:** Seiten und Änderungen rund um Benutzerkonten fragen erst bei Home Assistant nach, so wird auch jemand, der dort gerade erst angelegt wurde, richtig eingeordnet.
+- **Behoben:** Beim Stoppen der App stehen keine falschen Meldungen „Service stopped by itself“ mehr im Protokoll; bei ausgeschalteter Rechteverwaltung fragt die App die Benutzer von Home Assistant nur noch stündlich ab, wo nichts davon abhängt, so bleibt dessen Protokoll klein.
+- **Behoben:** Der Fahrzeugpass zeigt keinen Strich mehr, wenn nur HSN oder nur TSN eingetragen ist, und zeigt den Tank eines Elektroautos mit zweiter Energie.
+
 ## 0.9.17 Beta
 ### 📦 Neu: fertige Pakete
 **Car Assistant wird nicht mehr auf deinem Home Assistant gebaut.** Die App wird einmal bei GitHub gebaut, für beide Gerätearten (amd64 und aarch64), und dein Home Assistant lädt sie nur noch herunter. Installieren und Aktualisieren geht viel schneller, und auf deinem Gerät kann kein Bau mehr fehlschlagen.

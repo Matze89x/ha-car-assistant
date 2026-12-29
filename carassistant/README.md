@@ -1,7 +1,7 @@
 # Car Assistant
 
 <!-- release:start -->
-**0.9.17 Beta** - The public test version. Please try it and report what you find.
+**0.9.18 Beta** - The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 **Drive · Log · Go**

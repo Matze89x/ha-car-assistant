@@ -1,4 +1,4 @@
 """Car Assistant – vehicle logbook as a Home Assistant app."""
 
-__version__ = "0.9.17"
+__version__ = "0.9.18"
 STAGE = "Beta"

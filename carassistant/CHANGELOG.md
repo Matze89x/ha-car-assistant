@@ -4,6 +4,17 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.18 Beta
+- **Security for direct access (please update):** a missing page no longer shows car names and plates to somebody who is not signed in; strangers can send only little before signing in and no longer slow the app down with login attempts; requests from other web pages are refused more strictly; the passcode lock also engages while a live page is open; a passkey can be added only right after signing in, and a password set by an administrator removes the passkeys.
+- **Vehicle passport:** a new data-sheet head with the key figures and, if you like, a picture of the car (none to begin with; choose it under *Edit → Picture*). Every value stands once, and HSN/TSN and the paint code can be copied.
+- **New for a car:** emission class, CO₂ value, environmental badge, empty weight and towing weight (braked and unbraked). Enter them under *Edit → Technical*; they stand on the passport, and so does the date of your next inspection appointment.
+- **12 V battery:** the tile shows the charge level too (new channel `battery_12v_pct`), keeps the lowest reading of each day, shows the last 7 days and comes in three views.
+- **Dashboard:** small tiles have three even heights (simple, standard, detailed); fuel, last trip and average consumption got the views too.
+- **Connections** (plugins): a search that leads to the place, and a tidier head.
+- **Safer:** pages and changes about user accounts ask Home Assistant first, so somebody added there a moment ago is treated as what they are.
+- **Fixed:** stopping the app no longer writes false “service stopped by itself” errors; with rights per person off, Home Assistant is asked about its users only once an hour where nothing depends on it, which keeps its log small.
+- **Fixed:** the passport shows no dash when only one of HSN and TSN is entered, and shows the tank of an electric car with a second energy.
+
 ## 0.9.17 Beta
 ### 📦 New: ready-made packages
 **Car Assistant is no longer built on your Home Assistant.** It is built once on GitHub, for both kinds of device (amd64 and aarch64), and your Home Assistant only downloads it. Installing and updating is much quicker, and a build can no longer fail on your device.
