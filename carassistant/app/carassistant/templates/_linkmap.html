@@ -52,7 +52,7 @@
 <div class="lm" id="lm" data-version="{{ lm.version }}" data-base="{{ base }}/v/{{ v.slug }}/plugins/connections"
   data-edges='{{ lm.edges|tojson }}' data-raw="{{ 1 if can_raw else 0 }}"
   data-t-set="{{ _('lm.set') }}" data-t-get="{{ _('lm.get') }}" data-t-more="{{ _('lm.more') }}" data-t-history="{{ _('lm.history') }}"
-  data-t-raw="{{ _('lm.raw') }}" data-t-novalue="{{ _('lm.no_value') }}" data-t-masked="{{ _('lm.masked') }}" data-t-hits="{{ _('lm.hits') }}"
+  data-t-raw="{{ _('lm.raw') }}" data-t-novalue="{{ _('lm.no_value') }}" data-t-masked="{{ _('lm.masked') }}" data-t-hits="{{ _('lm.hits') }}" data-t-sent="{{ _('lm.sent') }}" data-t-read="{{ _('lm.read') }}" data-t-none="{{ _('lm.search_none') }}"
   data-t-dplugin="{{ _('lm.detail_plugin') }}" data-t-darea="{{ _('lm.detail_area') }}" data-t-dlink="{{ _('lm.detail_link') }}">
   <ul class="lm-legend" aria-label="{{ _('lm.title') }}">
     <li><svg viewBox="0 0 40 8" aria-hidden="true"><path d="M1 4H39" class="lg set"/></svg>{{ _('lm.legend_set') }}</li>
@@ -70,8 +70,7 @@
           <span class="lm-t"><b>{{ p.name }}</b><small class="lm-meta">{{ p.meta }}</small></span>
           <i class="lm-dot {{ p.state }}" aria-hidden="true"></i>
         </button>
-        {% if p.links %}<ul class="lm-tiles">{% for l in p.links %}<li{{ ' class="extra"' if loop.index > 6 }}><button type="button" class="lm-tile" data-kind="l" data-plugin="{{ p.id }}" data-area="{{ l.area }}" aria-pressed="false" title="{{ l.name }} · {{ l.ago }}"><span class="mi-ic {{ l.chip }}">{{ icon(l.icon, 16) }}</span><span class="lm-tn"><b>{{ l.name }}</b><small>{% if l.n_set %}↑{{ l.n_set }}{% endif %}{% if l.n_get %} ↓{{ l.n_get }}{% endif %}</small></span><i class="lm-dot {{ l.state }}" aria-hidden="true"></i></button></li>{% endfor %}
-          {% if p.links|length > 6 %}<li class="lm-more-li"><button type="button" class="small" data-more-tiles>{{ _('lm.more_tiles', n=p.links|length - 6) }}</button></li>{% endif %}</ul>{% endif %}
+        {% if p.links %}<ul class="lm-tiles">{% for l in p.links %}<li><button type="button" class="lm-tile" data-kind="l" data-plugin="{{ p.id }}" data-area="{{ l.area }}" aria-pressed="false" title="{{ l.name }} · {{ l.ago }}"><span class="mi-ic {{ l.chip }}">{{ icon(l.icon, 16) }}</span><span class="lm-tn"><b>{{ l.name }}</b><small>{% if l.n_set %}{{ _('lm.n_sent', n=l.n_set) }}{% endif %}{% if l.n_set and l.n_get %} · {% endif %}{% if l.n_get %}{{ _('lm.n_read', n=l.n_get) }}{% endif %}</small></span><i class="lm-dot {{ l.state }}" aria-hidden="true"></i></button></li>{% endfor %}</ul>{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -89,13 +88,17 @@
     </div>
     <svg class="lm-wires" id="lm-wires" aria-hidden="true"></svg>
   </div>
-  <section class="card lm-detail" id="lm-detail" hidden>
-    <header class="lm-dh"><h2 id="lm-dtitle"></h2><button type="button" class="icon-btn" id="lm-dclose" aria-label="{{ _('lm.close') }}" title="{{ _('lm.close') }}">{{ icon('close', 18) }}</button></header>
-    <p class="hint" id="lm-dex"></p>
-    <ul class="lm-rows" id="lm-rows"></ul>
-    <div class="empty-state" id="lm-empty" hidden>{{ icon('database', 20) }}<p>{{ _('lm.empty_detail') }}</p></div>
-    <button type="button" class="button small" id="lm-more" hidden></button>
-  </section>
+  {# the signals of what was tapped: a window of its own that scrolls (name and value, date and time under them) #}
+  <dialog class="vsw lm-dlg lm-detail" id="lm-detail" aria-labelledby="lm-dtitle">
+    <div class="vsw-head"><h2 id="lm-dtitle"></h2><button type="button" class="vsw-x" id="lm-dclose" aria-label="{{ _('lm.close') }}" title="{{ _('lm.close') }}">{{ icon('close', 20) }}</button></div>
+    <label class="eq-searchbox" id="lm-dfind" hidden><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" id="lm-dq" placeholder="{{ _('lm.search_values') }}" aria-label="{{ _('lm.search_values') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    <div class="lm-scroll" tabindex="-1">
+      <p class="hint" id="lm-dex" hidden></p>
+      <ul class="lm-rows" id="lm-rows"></ul>
+      <div class="empty-state" id="lm-empty" data-text="{{ _('lm.empty_detail') }}" hidden>{{ icon('database', 20) }}<p>{{ _('lm.empty_detail') }}</p></div>
+      <button type="button" class="button small" id="lm-more" hidden></button>
+    </div>
+  </dialog>
 </div>
 {% endif %}
 </div>

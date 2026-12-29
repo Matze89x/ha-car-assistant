@@ -32,7 +32,8 @@ async def widgets_save(request: Request, vid: int):
             sizes = {k: str(form.get(f"size_{k}") or "") for k in order}
             by_key = {w.key: w for w in widgets.registry(conn, vid)}
             options = {k: {key: str(form.get(f"opt_{k}_{key}") or "") for key, _choices in by_key[k].options} for k in order if k in by_key}
-            widgets.save(conn, vid, order, sizes, {k for k in order if form.get(f"on_{k}")}, options)
+            shown = {k for k in order if form.get(f"on_{k}")}
+            widgets.save(conn, vid, order, sizes, shown, options, all_pressed=bool(form.get("all_pressed")))
             target = ""
     events.changed()
     if form.get("ajax"):  # the live editing on Home saves in the background

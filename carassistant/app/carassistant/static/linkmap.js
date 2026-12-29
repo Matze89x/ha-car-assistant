@@ -75,84 +75,120 @@
     });
   }
 
-  /* ---- the signals of the selection */
+  /* ---- the signals of the selection: a window of its own that scrolls */
   var loaded = [], shown = 0, PAGE = 60, token = 0;
+  var find = document.getElementById('lm-dfind'), query = document.getElementById('lm-dq'), scroller = detail.querySelector('.lm-scroll');
   function nameOf(kind, id) { var n = board.querySelector('.lm-node[data-kind="' + kind + '"][data-id="' + id + '"] b'); return n ? n.textContent : id; }
-  function open(plugin, area) {
+  function open(plugin, area, term) {
     sel = { plugin: plugin || '', area: area || '' };
     paintSelection();
     var title = plugin && area ? fmt(t('dlink'), { plugin: nameOf('p', plugin), area: nameOf('a', area) }) : plugin ? fmt(t('dplugin'), { name: nameOf('p', plugin) }) : fmt(t('darea'), { name: nameOf('a', area) });
     document.getElementById('lm-dtitle').textContent = title;
-    var ex = area ? board.querySelector('.lm-node[data-kind="a"][data-id="' + area + '"] .lm-ex') : null;
-    document.getElementById('lm-dex').textContent = ex ? ex.textContent : (canRaw ? '' : t('masked'));
-    detail.hidden = false; rowsBox.textContent = ''; moreBtn.hidden = true; emptyBox.hidden = true;
+    var hint = document.getElementById('lm-dex');
+    hint.textContent = canRaw ? '' : t('masked'); hint.hidden = canRaw;
+    loaded = []; shown = 0; query.value = ''; find.hidden = true; rowsBox.textContent = ''; moreBtn.hidden = true; emptyBox.hidden = true;
+    if (!detail.open) { detail.showModal(); }
+    scroller.focus();  /* not the search field: a phone would open its keyboard over the list */
     var mine = ++token;
-    fetch(base + '/signals.json?plugin=' + encodeURIComponent(plugin || '') + '&area=' + encodeURIComponent(area || ''), { credentials: 'same-origin', cache: 'no-store' })
+    fetch(base + '/signals.json?limit=500&plugin=' + encodeURIComponent(plugin || '') + '&area=' + encodeURIComponent(area || ''), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : { signals: [] }; })
-      .then(function (d) { if (mine !== token) return; loaded = d.signals || []; shown = 0; render(); })
+      .then(function (d) {
+        if (mine !== token) return;
+        loaded = d.signals || []; shown = 0;
+        term = term ? shortName({ name: term, plugin: plugin }) : '';
+        var wanted = term && loaded.some(function (s) { return s.name.toLowerCase().indexOf(term.toLowerCase()) >= 0; }) ? term : '';  /* (the search of the page hands its channel on) */
+        query.value = wanted; find.hidden = loaded.length < 8 && !wanted; render();
+        var rows = rowsBox.querySelectorAll('.lm-rowbtn');
+        if (wanted && rows.length === 1) { rows[0].click(); }
+      })
       .catch(function () { if (mine === token) { loaded = []; render(); } });
-    if (narrow()) {  /* on a phone the signals open right under the card of the plugin */
-      var card = plugin ? board.querySelector('.lm-card[data-plugin="' + plugin + '"]') : null;
-      if (card) { card.appendChild(detail); }
-      detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
   }
-  function close() { sel = { plugin: '', area: '' }; paintSelection(); detail.hidden = true; token++; if (detail.parentNode !== root) { root.appendChild(detail); } }
+  function close() { if (detail.open) { detail.close(); } }
+  root.caOpen = open;
+  detail.addEventListener('close', function () { sel = { plugin: '', area: '' }; paintSelection(); token++; });
+  detail.addEventListener('click', function (e) { if (e.target === detail) { close(); } });  /* a tap beside the window */
+
+  /* the name without what every channel of a plugin starts with ("signals.<plugin>.") */
+  /* the name of a value of its own without "signals." - and without the plugin's own name in front of it (no other part is dropped) */
+  function shortName(s) {
+    var name = s.name.replace(/^signals\./, ''), first = name.split('.')[0];
+    function bare(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+    return name.indexOf('.') > 0 && bare(first) === bare(s.plugin) ? name.slice(first.length + 1) : name;
+  }
+  /* a text in quotes is shown without them */
+  function plain(v) { if (v === null || v === undefined) { return ''; } if (v.length > 1 && v.charAt(0) === '"' && v.charAt(v.length - 1) === '"') { try { return JSON.parse(v); } catch (e) { return v.slice(1, -1); } } return v; }
+  function flat(x) {
+    if (x === null || typeof x !== 'object') { return String(x); }
+    if (Array.isArray(x)) { return x.map(flat).join(', '); }
+    return Object.keys(x).map(function (k) { return k + ': ' + flat(x[k]); }).join(' · ');
+  }
+  /* a value in one line, readable: the fields of an object as "name: value", the parts of a list of settings apart (a value the server cut short stays readable too) */
+  function nice(v) {
+    var text = String(plain(v));
+    if (text.charAt(0) === '{') {  // only the structure is rewritten, never what a text holds (a time of day, an address)
+      try { return flat(JSON.parse(text)); } catch (e) { return text.slice(1).replace(/\}$/, '').replace(/,"/g, ' · "').replace(/"([^"]*)":/g, '$1: ').replace(/"/g, ''); }
+    }
+    return text.indexOf('=') > 0 && text.indexOf(';') > 0 ? text.split(';').filter(Boolean).join(' · ') : text;
+  }
+  /* a name may break at its dots and underscores */
+  function breakable(node, text) { text.split(/([._])/).forEach(function (part) { if (!part) { return; } node.appendChild(document.createTextNode(part)); if (part === '.' || part === '_') { node.appendChild(document.createElement('wbr')); } }); }
 
   function render() {
-    var list = loaded;
+    var q = query.value.trim().toLowerCase();
+    var list = q ? loaded.filter(function (s) { return (s.name + ' ' + (s.value || '')).toLowerCase().indexOf(q) >= 0; }) : loaded;
     rowsBox.textContent = '';
     emptyBox.hidden = list.length > 0;  /* nothing seen yet: the compact empty state of the design (symbol and one centred sentence) */
+    emptyBox.querySelector('p').textContent = q ? t('none') : emptyBox.getAttribute('data-text');
     if (!list.length) { moreBtn.hidden = true; return; }
     var upto = Math.min(list.length, Math.max(shown, PAGE)); shown = upto;
     for (var i = 0; i < upto; i++) { rowsBox.appendChild(row(list[i])); }
     moreBtn.hidden = list.length <= upto;
     if (list.length > upto) { moreBtn.textContent = fmt(t('more'), { n: list.length - upto }); }
   }
+  function add(parent, tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text !== undefined) { n.textContent = text; } parent.appendChild(n); return n; }
   function row(s) {
-    var li = document.createElement('li'), btn = document.createElement('button'), dir = document.createElement('span'), nm = document.createElement('b'), val = document.createElement('span'), tm = document.createElement('time');
+    var li = document.createElement('li'), btn = add(li, 'button', 'lm-rowbtn'), value = nice(s.value);
     li.className = 'lm-row t' + (tint[s.plugin] || 1);
-    btn.type = 'button'; btn.className = 'lm-rowbtn'; btn.setAttribute('aria-expanded', 'false');
-    dir.className = 'lm-dir ' + s.dir; dir.textContent = t(s.dir);
-    nm.textContent = s.name; val.className = 'lm-val'; val.textContent = s.value === null ? '' : s.value;
-    tm.textContent = s.ago; tm.setAttribute('datetime', s.ts || '');
-    var nmw = document.createElement('span'); nmw.className = 'lm-nm'; nmw.appendChild(nm);
-    if (!sel.plugin) { var pn = document.createElement('small'); pn.textContent = s.plugin_name; nmw.appendChild(pn); }
-    btn.appendChild(dir); btn.appendChild(nmw); btn.appendChild(val); btn.appendChild(tm); li.appendChild(btn);
-    var more = document.createElement('div'); more.className = 'lm-raw'; more.hidden = true; li.appendChild(more);
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    breakable(add(btn, 'span', 'lm-name'), shortName(s));
+    add(btn, 'span', 'lm-val' + (value.length > 16 ? ' long' : ''), value);
+    var line = add(btn, 'span', 'lm-sub');
+    add(line, 'time', '', s.when || s.ago).setAttribute('datetime', s.ts || '');
+    add(line, 'span', '', ' · ' + t(s.dir === 'get' ? 'read' : 'sent') + (sel.plugin ? '' : ' · ' + s.plugin_name));
+    var more = add(li, 'div', 'lm-raw'); more.hidden = true;
     btn.addEventListener('click', function () {
       var openNow = more.hidden; more.hidden = !openNow; btn.setAttribute('aria-expanded', openNow ? 'true' : 'false');
       if (openNow && !more.getAttribute('data-done')) { more.setAttribute('data-done', '1'); history(s, more); }
     });
     return li;
   }
-  function pretty(v) { try { return JSON.stringify(JSON.parse(v), null, 2); } catch (e) { return String(v); } }
+  function pretty(v) { try { var o = JSON.parse(v); if (typeof o === 'string') { return o.indexOf(';') >= 0 ? o.split(';').filter(Boolean).join('\n') : o; } return JSON.stringify(o, null, 2); } catch (e) { return String(v); } }
   function history(s, box) {
     fetch(base + '/history.json?plugin=' + encodeURIComponent(s.plugin) + '&name=' + encodeURIComponent(s.name) + '&dir=' + s.dir, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d) return;
-        if (!d.raw) { var m = document.createElement('p'); m.className = 'hint'; m.textContent = t('masked'); box.appendChild(m); }
-        else if (d.value === null) { var nv = document.createElement('p'); nv.className = 'hint'; nv.textContent = t('novalue'); box.appendChild(nv); }
-        else { var h = document.createElement('h3'); h.textContent = t('raw'); var pre = document.createElement('pre'); pre.textContent = pretty(d.value); box.appendChild(h); box.appendChild(pre); }
+        if (s.name !== shortName(s)) { add(box, 'p', 'lm-full', s.name); }
+        if (!d.raw) { add(box, 'p', 'hint', t('masked')); }
+        else if (d.value === null) { add(box, 'p', 'hint', t('novalue')); }
+        else if (String(plain(d.value)).length > 16) { add(box, 'h3', '', t('raw')); add(box, 'pre', '', pretty(d.value)); }
         if (d.history && d.history.length) {
-          var h2 = document.createElement('h3'), ol = document.createElement('ol'); h2.textContent = t('history'); ol.className = 'lm-hist';
+          add(box, 'h3', '', t('history'));
+          var ol = add(box, 'ol', 'lm-hist');
           d.history.forEach(function (x) {
-            var li = document.createElement('li'), tm = document.createElement('time'), c = document.createElement('code');
-            tm.textContent = x.ago; tm.title = x.ts || ''; c.textContent = x.value === null ? '' : (x.value.length > 140 ? x.value.slice(0, 139) + '…' : x.value);
-            li.appendChild(tm); li.appendChild(c); ol.appendChild(li);
+            var li = add(ol, 'li', ''), v = nice(x.value);
+            add(li, 'time', '', x.when || x.ago).setAttribute('datetime', x.ts || '');
+            if (v) { add(li, 'code', '', v.length > 140 ? v.slice(0, 139) + '…' : v); }
           });
-          box.appendChild(h2); box.appendChild(ol);
         }
       }).catch(function () { });
   }
+  query.addEventListener('input', function () { shown = 0; render(); });
   moreBtn.addEventListener('click', function () { shown += PAGE; render(); });
   document.getElementById('lm-dclose').addEventListener('click', close);
 
   /* ---- clicks: a plugin, an integration, a chip (phone) or a line */
   board.addEventListener('click', function (e) {
-    var more = e.target.closest ? e.target.closest('[data-more-tiles]') : null;
-    if (more) { more.closest('.lm-card').classList.add('all'); return; }
     var n = e.target.closest ? e.target.closest('.lm-node, .lm-tile') : null, p = e.target.closest ? e.target.closest('path.hit') : null;
     if (p) { open(p.getAttribute('data-plugin'), p.getAttribute('data-area')); return; }
     if (!n) { return; }
@@ -167,6 +203,8 @@
   var pending = 0;
   function later() { if (pending) return; pending = window.requestAnimationFrame(function () { pending = 0; draw(); }); }
   window.addEventListener('resize', later);
+  // turned or widened past the phone layout: the window lies in a part that is hidden there, and a modal window nobody sees would block the page
+  window.addEventListener('resize', function () { if (!narrow()) { close(); } });
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(later); }
   window.addEventListener('load', later);
   draw();

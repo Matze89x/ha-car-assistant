@@ -387,17 +387,9 @@ def _parts(s: _Sheet) -> None:
         add("position", "position", f"{point[0]:.5f}, {point[1]:.5f}")
 
 
-# the tile *Engine and gearbox*, the most wanted first: two of the values the car reports show at once, two more from "standard", the rest only "detailed".
-# Each with a SHORT label: the tile is narrow on a phone, and it already says that this is about engine and gearbox
-POWERTRAIN: dict[str, str] = {
-    "gearbox_oil_temp_c": "pt.gearbox_oil",
-    "gear": "pt.gear",
-    "engine_rpm": "pt.rpm",
-    "clutch_temp_c": "pt.clutch",
-    "boost_bar": "pt.boost",
-    "exhaust_temp_c": "pt.exhaust",
-}
-_RUNNING_ONLY = ("gear", "engine_rpm", "boost_bar")
+# engine and gearbox: they show on their own as far as the car reports them (they had a tile of their own until 0.9.19)
+ENGINE_VALUES = ("gearbox_oil_temp_c", "gear", "engine_rpm", "clutch_temp_c", "boost_bar", "exhaust_temp_c")
+_RUNNING_ONLY = ("gear", "engine_rpm", "boost_bar")  # what only holds for a running engine
 
 
 def pick(live: Live, t: Translator, names: tuple[str, ...]) -> list[dict]:
@@ -408,20 +400,21 @@ def pick(live: Live, t: Translator, names: tuple[str, ...]) -> list[dict]:
     return [got[name] for name in names if name in got]
 
 
-def powertrain(live: Live, t: Translator) -> list[dict]:
-    """The rows of the tile *Engine and gearbox*, each with the level of detail from which it shows (1 = always). With the ignition off - or a car silent for
-    half an hour - what only holds for a running engine is left out (the last report of a car that was just switched off still says 2000 rpm and a gear)."""
-    stopped = ignition(live) is False or connected(live) is False
-    names = tuple(n for n in POWERTRAIN if not (stopped and n in _RUNNING_ONLY))
-    return [{**row, "label": t(POWERTRAIN[row["id"]]), "level": 1 + i // 2} for i, row in enumerate(pick(live, t, names))]
-
-
 def rows(
-    live: Live, t: Translator, base: str = "L", chosen: str = "", *, odometer: float | None = None, own: list[dict] | None = None
+    live: Live,
+    t: Translator,
+    base: str = "L",
+    chosen: str = "",
+    *,
+    odometer: float | None = None,
+    own: list[dict] | None = None,
+    extra: tuple[str, ...] = (),
 ) -> list[dict]:
     """Every row of the widget, each with its group and whether it shows (``on``): without a choice the classic set, else the rows named in ``chosen``
     (comma separated), or all of them (``all``, also what arrives later); never more than ``MAX_ROWS``.
-    ``odometer``: the mileage as the rest of the app shows it (it is not a live value). ``own``: the plugins' own channels."""
+    ``odometer``: the mileage as the rest of the app shows it (it is not a live value). ``own``: the plugins' own channels.
+    ``extra``: what the choice without a list shows besides the classic set (``widgets.vehicle_data``). With the ignition off - or a car silent for half an
+    hour - what only holds for a running engine is ``parked``: it keeps its tick and is not shown (the last report still says 2000 rpm and a gear)."""
     if odometer is not None:
         live = {**live, "odometer_km": (str(odometer), None)}
     sheet = _Sheet(live, t, base)
@@ -430,10 +423,12 @@ def rows(
     _channels(sheet)
     _parts(sheet)
     out = sheet.out + (own or [])
-    wanted = set(chosen.split(",")) if chosen else classic
+    wanted = set(chosen.split(",")) if chosen else classic | set(extra)
+    stopped = ignition(live) is False or connected(live) is False
     free = MAX_ROWS
     for row in out:
         row.setdefault("group", group_of(row["id"]))
-        row["on"] = (chosen == "all" or row["id"] in wanted) and free > 0
+        row["on"] = ((chosen == "all" and not row.get("off")) or row["id"] in wanted) and free > 0
+        row["parked"] = stopped and row["id"] in _RUNNING_ONLY
         free -= row["on"]
     return out

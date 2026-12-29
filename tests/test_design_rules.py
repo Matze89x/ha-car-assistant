@@ -399,10 +399,10 @@ def test_a_switch_row_under_a_field_keeps_the_air_of_the_design():
 
 def test_the_phone_cards_of_the_connection_map_are_standard_cards_with_flat_rows():
     """The phone view of the connection map (docs/design.md, 4c: no box in a box): each plugin is a real ``.card`` and what it talks to are flat rows with a
-    line between them - no framed tiles, no private card look, no dashed "more" tile (it is a standard small button)."""
+    line between them - no framed tiles, no private card look, and every row stands there: nothing hides behind a "more" button."""
     page = (TEMPLATES / "_linkmap.html").read_text(encoding="utf-8")
     assert 'class="lm-card card"' in page and "lm-tile-more" not in page
-    assert re.search(r'class="small" data-more-tiles', page)
+    assert "data-more-tiles" not in page and "loop.index > " not in page
     css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
     tile = re.search(r"\n\.lm-tile \{([^}]*)\}", css)
     assert tile and "border: 0" in tile.group(1) and "background: none" in tile.group(1), "a row of the list is flat, not a framed tile"
@@ -451,7 +451,7 @@ def test_a_dashboard_tile_breaks_its_lines_at_gaps_only():
     rule = re.search(r"\n\.wd-v\.wd-fixed \{([^}]*)\}", css)
     assert rule and "hyphens: manual" in rule.group(1) and "overflow-wrap: normal" in rule.group(1)
     security = (TEMPLATES / "widgets" / "security.html").read_text(encoding="utf-8")
-    assert 'class="wd-v wd-fixed"' in security  # (the Workshop tile names a job the person wrote: free text, not a fixed phrase)
+    assert 'class="wd-v wd-fixed wd-word"' in security  # (the Workshop tile names a job the person wrote: free text, not a fixed phrase)
 
 
 def test_every_sub_window_label_has_its_symbol_in_the_main_colour():
@@ -778,11 +778,22 @@ def test_no_ornaments_on_cards():
     assert not re.search(r"(?m)^\.vd-extra-t \{[^}]*border-left", css)
 
 
-def test_tile_heights_passport_figures_and_the_full_window_keep_their_rules():
-    """docs/design.md, "Tile heights", "Vehicle passport", "Connections head"."""
+def test_tile_layout_passport_figures_and_the_full_window_keep_their_rules():
+    """docs/design.md, "Tile layout", "Vehicle passport", "Connections"."""
     css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
-    assert ".wgrid { --wd-h1: 150px; --wd-h2: 248px; --wd-h3: 396px; }" in css
-    assert ".wgrid:not(.editing) .wd-slot.s.fill > .wd { min-height: 0; }" in css
+    # no tile of the dashboard has a set height: it is as high as what it holds
+    set_heights = [
+        rule
+        for rule in re.findall(r"(?m)^[^\n{]*\.wd(?:-slot)?\b[^\n{]*\{[^}]*\}", css)
+        if re.search(r"(?<![-\w])(min-)?height:\s*\d{3}px", rule)
+    ]
+    assert not set_heights and "--wd-h1" not in css
+    assert re.search(r"(?m)^dialog\.vsw\.lm-dlg \{[^}]*overflow: hidden", css) and re.search(
+        r"(?m)^\.lm-scroll \{[^}]*overflow-y: auto", css
+    )
+    assert re.search(
+        r"(?m)^\.lm-dlg \.lm-rowbtn \{[^}]*white-space: normal", css
+    )  # a long name breaks: it never runs over the value or the time
     assert re.search(r"(?m)^\.vd-sv \{[^}]*clamp\(16px, 19cqi, 32px\)", css) and re.search(
         r"(?m)^\.vd-spec \{[^}]*container-type: inline-size", css
     )

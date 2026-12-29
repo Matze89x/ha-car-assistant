@@ -140,13 +140,8 @@ def test_the_appointments_tile_colours_the_number_like_the_state_and_shows_the_d
     day = date.today() + timedelta(days=37)
     assert f", {day.strftime('%d.%m.%Y')}" in tile or f", {day.strftime('%Y-%m-%d')}" in tile or f", {day.strftime('%m/%d/%Y')}" in tile
     assert day.strftime("%a") in tile  # Mon ... Sun in English
-    assert (
-        tile.count('class="wd-next wd-lv2"') == 2
-        and "Inspection" in tile
-        and "in 120 days" in tile
-        and "Tyres" in tile
-        and "in 200 days" in tile
-    )
+    assert "Then: Inspection" in tile  # standard: ONE line about what follows
+    assert tile.count('class="wd-next"') == 2 and "in 120 days" in tile and "Tyres" in tile and "in 200 days" in tile  # detailed: rows
     assert "<i>+" not in tile  # all three fit: nothing is left out
 
 
@@ -157,7 +152,7 @@ def test_the_appointments_tile_for_one_day_today_and_overdue(client):
         'class="wd-count soon"' in tile and "<b>1</b>" in tile and "day left" in tile
     )  # what is coming comes first: due tomorrow, in the colour of "soon"
     assert (
-        'class="wd-next wd-lv2"' in tile and 'class="overdue"' in tile and "3 days overdue" in tile
+        'class="wd-s wd-lvn wd-also overdue">1 overdue<' in tile and "3 days overdue" in tile
     )  # what was missed three days ago is the line under it
     vid0 = create_vehicle(client, name="Late")
     tile = _appointments_tile(client, slug(vid0), [("Old", -3)])

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import db, linkmap, linkmap_ui, linkmap_zoom
+from . import db, linkmap, linkmap_ui, linkmap_zoom, regional
 from .connectors_web import _may_manage
 from .web import app, vehicle_or_404
 
@@ -68,6 +68,7 @@ def links_signals(request: Request, vid: int, plugin: str = "", area: str = "", 
             "area": r["area"],
             "hits": r["hits"],
             "ts": r["last_ts"],
+            "when": regional.fstamp(r["last_ts"]),
             "ago": linkmap_ui.ago(r["last_ts"], t),
             "value": _short(r["last_value"]) if raw_ok else None,
             "has_value": r["last_value"] is not None,
@@ -96,6 +97,9 @@ def links_history(request: Request, vid: int, plugin: str, name: str, dir: str =
         "raw": raw_ok,
         "value": state["last_value"] if state and raw_ok else None,
         "ts": state["last_ts"] if state else None,
-        "history": [{"ts": h["ts"], "ago": linkmap_ui.ago(h["ts"], t), "value": h["value"] if raw_ok else None} for h in history],
+        "history": [
+            {"ts": h["ts"], "when": regional.fstamp(h["ts"]), "ago": linkmap_ui.ago(h["ts"], t), "value": h["value"] if raw_ok else None}
+            for h in history
+        ],
     }
     return JSONResponse(body, headers=NO_STORE)

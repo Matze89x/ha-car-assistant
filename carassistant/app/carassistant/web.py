@@ -293,6 +293,7 @@ templates.env.globals["trip_minutes"] = trips.minutes_between  # the duration of
 templates.env.globals["trip_end_day"] = trips.end_day
 templates.env.globals["name_options"] = tripnames.options  # the choices of a trip's category / driver: the list and the trip's own value
 templates.env.globals["today_iso"] = lambda: date.today().isoformat()  # (the latest day a date field takes)
+templates.env.globals["yesterday_iso"] = lambda: (date.today() - timedelta(days=1)).isoformat()
 templates.env.globals["trip_days_over"] = trips.days_over
 templates.env.globals["now_iso"] = lambda: datetime.now().strftime("%Y-%m-%dT%H:%M")  # (for the checks of a form while it is typed)
 templates.env.globals["trip_estimate"] = trips.suggested_start  # the suggested start of a drive whose recording began late
@@ -1495,12 +1496,14 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
     beat += (
         f"|{vehicle_status.ignition_off_now(now_live)}"  # (the hint *ignition off* of the live connection goes when that word grows old)
     )
+    vd = home_widgets.vehicle_data(conn, vid)
     raw = (
         repr([(r["key"], r["value"]) for r in rows])
+        + repr([v["text"] for v in home_widgets.tile_values(conn, vid).values()])  # (the values plugins put into Vehicle data)
         + beat
         + str(odo)
         + f"|{scan}|{waits}|{wait['stage']}|{wait['quiet']}|{wait['reason']}|{said}"
-        + owndata.marker(conn, vid, home_widgets.stored_option(conn, vid, "car_data", "channels"))
+        + owndata.marker(conn, vid, vd.chosen or ",".join(vd.extra))
     )
     return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
 
@@ -1689,7 +1692,6 @@ def vehicle_overview(request: Request, vid: int):
             battery12.report(live_rows, battery12.days(conn, vid), warnbar.load(conn, vid)["limits"]) if "battery" in drawn else None
         )
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
-        powertrain_wd = cardata.powertrain(live_rows, t) if "powertrain" in drawn else None  # engine and gearbox: only what the car reports
         if dpf_wd:  # (the detailed level of the soot filter's tile: the filter as a drawing)
             dpf_wd["fig"] = soot.figure(dpf_wd, live_rows, cardata.pick(live_rows, t, soot.MORE))
         level = vehicle_status.levels(live_rows, vehicle, energy.mode(vehicle))  # a car with two energies: each one from its own reading
@@ -1761,7 +1763,6 @@ def vehicle_overview(request: Request, vid: int):
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
             odo_next=odo_next,
             reminders=reminders,
-            tile_values=home_widgets.tile_values(conn, vid, installed),
             trip_time=trip_time,
             spark_cons=spark_cons,
             spark_price=spark_price,
@@ -1781,7 +1782,6 @@ def vehicle_overview(request: Request, vid: int):
             tr_wd=tr_wd,
             dpf_wd=dpf_wd,
             battery_wd=battery_wd,
-            powertrain_wd=powertrain_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -1815,7 +1815,9 @@ def vehicle_overview(request: Request, vid: int):
                 unit_for(vehicle["fuel_type"]),
                 next((w.opts["channels"] for w in layout if w.key == "car_data"), ""),
                 odometer=s["odometer"],
-                own=owndata.rows(conn, vid, t, installed, admin=addons_web._may_manage(request)),
+                own=(own := owndata.rows(conn, vid, t, installed, admin=addons_web._may_manage(request)))
+                + home_widgets.plugin_rows(conn, vid, installed, own, (vd := home_widgets.vehicle_data(conn, vid, installed)).skip),
+                extra=vd.extra,
             ),
             drive=_running_drive(conn, vid, where := vehicle_status.location(live_rows, t)),
             place=_place_with_route(conn, _place_with_names(conn, where), request),

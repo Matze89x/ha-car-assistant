@@ -281,7 +281,7 @@ POST /api/v1/vehicles/<id>/rows
 * Up to 300 rows a call, a value up to 2000 characters (kept as text; a number or `true` / `false` is fine), a body up to 750 kB. A bare value counts as received now; `measured_at` says when it was measured, and an older one never replaces a newer one. `null` removes the value.
 * One refused row never takes the others down: `rejected` names each with the reason (`unknown_row`, `not_a_value`, `bad_time`, `too_long`).
 * `rows` answers every row you sent as `GET rows` does; `skipped: true` means the administrator's expression gives nothing to send. A row that is switched off is kept but not listed.
-* The values are shown under *Raw data*, in the *Car data* widget and on the tiles and pages of your package that name the row id; they go away with their row and with the plugin, and they are part of the car backup.
+* The values are shown under *Raw data*, in the *Car data* widget and on the pages of your package that name the row id; they go away with their row and with the plugin, and they are part of the car backup.
 * A free signal of the same name still works. A value of `POST rows` counts before it; sending the signal with a value again takes the row value back. A plugin that moves over removes its old signals with `null` (that does not touch the row values).
 
 ## Other endpoints

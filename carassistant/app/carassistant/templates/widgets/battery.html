@@ -17,7 +17,7 @@
     <path class="sign" d="M25 27h14M32 20v14M121 27h14"/>
   </svg>
   </div>
-  <div class="dpf-scale low wd-lvn" style="--w: {{ d.warn_at }}%; --m: {{ d.mark }}%"><i></i></div>
+  <div class="dpf-scale low {{ 'wd-never' if d.has_week else 'wd-lvn' }}" style="--w: {{ d.warn_at }}%; --m: {{ d.mark }}%"><i></i></div>
   {% if d.tone == 'soon' %}<div class="wd-s wd-lv2">{{ _('bat.charge_pct', v=fnum(d.limit_pct)) if 'pct' in d.low else _('bat.charge', v=fnum(d.limit_v, 1)) }}</div>{% endif %}
   {% set r = d.ranges %}{% set said = [] %}
   {% if r.pct %}{% set _x = said.append((fnum(r.pct[0]) if r.pct[0] == r.pct[1] else fnum(r.pct[0]) ~ '–' ~ fnum(r.pct[1])) ~ ' %') %}{% endif %}

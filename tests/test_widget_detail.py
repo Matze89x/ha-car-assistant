@@ -104,10 +104,9 @@ def test_the_dates_tile_carries_the_rows_of_every_level(client):
     for n, day in enumerate(_days(2, 5, 9, 12, 20, 25, 40, 60)):
         client.post(f"{base}/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})
     tile = _slot(client.get(base).text, "appointments")
-    assert (
-        tile.count("wd-next wd-lv2") == 2 and tile.count("wd-next wd-lv3") == 3
-    )  # the standard level shows two rows, the detailed one three more
-    assert '<i class="wd-lvn">+5</i>' in tile and '<i class="wd-lv3">+2</i>' in tile  # "+ n more" for each of the levels: 8 - 3 and 8 - 6
+    assert tile.count('class="wd-next"') == 5 and 'class="wd-rows wd-lv3"' in tile  # the detailed level: five more dates as rows
+    assert 'wd-s wd-lvn wd-clamp">Then: Date 1<' in tile  # the standard level: one line about what follows
+    assert "<i>+2</i>" in tile  # ... and "+ n more" under the six
 
 
 def test_the_list_over_everything_carries_two_four_and_eight_rows(client):
@@ -129,11 +128,10 @@ def test_the_security_tile_in_detail_names_what_is_open_and_the_locking_and_no_d
     seed(vid, doors=json.dumps({"front_left": True, "rear_left": False}), locked="unlocked")
     client.post(f"{base}/appointments", data={"title": "HU", "due_date": _days(100)[0], "kind": "inspection"})
     tile = _slot(client.get(base).text, "security")
-    rows = re.findall(r'<div class="wd-next wd-lv3"><span>([^<]*)</span><b class="([a-z]+)">([^<]*)', tile)
+    rows = re.findall(r'<div class="wd-next"><span>([^<]*)</span><b class="([a-z]+)">([^<]*)', tile)
     assert rows == [("Central locking", "soon", "Unlocked"), ("Front left door", "soon", "open")]
-    assert (
-        "Next inspection" not in tile and 'class="wd-s' not in tile
-    )  # the car itself: the date of the inspection is the Appointments tile's
+    assert 'class="wd-rows wd-lv3"' in tile and 'wd-s wd-lvn wd-clamp">Front left door<' in tile  # standard: what is open, in one line
+    assert "Next inspection" not in tile  # the car itself: the date of the inspection is the Appointments tile's
     assert "1 open" in tile
 
 

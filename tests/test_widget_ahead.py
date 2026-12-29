@@ -36,7 +36,7 @@ def test_the_home_tiles_say_what_is_coming(client):
     home = client.get(f"/v/{slug(vid)}").text
     assert (
         "AdBlue 70 %" in home
-        and "lasts about 11,000 km" in home
+        and "about 11,000 km left" in home
         and "Reduktionsmittel" not in home.split('class="wd-grid"')[-1].split("</main>")[0]
     )
     assert "Next refuel in about 5 days" in home and "a year" in home

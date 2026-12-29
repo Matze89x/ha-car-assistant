@@ -5,8 +5,8 @@
    detailed only, wd-lvs: simple only). It stands only while there are drives to say something about. #}
 {% if ds_wd and (ds_wd.ready or ds_wd.who) %}{% call widget('steering', 'c3', _('ds.title'), none if ds_wd.nowhere else '/trips?tab=analysis&ap=30' ~ ('&who=' ~ (ds_wd.who|urlencode) if ds_wd.narrows else ''), w.size) %}
   {% if not ds_wd.ready %}<div class="wd-v">{{ ds_wd.who }}</div><div class="wd-s">{{ _('ds.wd_few') }}</div>{% else %}
-  <div class="ds-w">{# the words first, then the figure as a bar, like every other tile (the ring belongs to the page of the analysis) #}
-    <div class="wd-v">{{ _('ds.level.' ~ ds_wd.level) }}</div>
+  <div class="ds-w wd-foot-up">{# the words first, then the figure as a bar, like every other tile (the ring belongs to the page of the analysis) #}
+    <div class="wd-v wd-word">{{ _('ds.level.' ~ ds_wd.level) }}</div>
     <div class="wd-s">{% if ds_wd.who %}<span class="ds-nw">{{ ds_wd.who }}</span><span class="wd-lv2"> · </span>{% endif %}<span class="wd-lv2">{% for part in _('ds.window', n=ds_wd.days, t=ds_wd.n).split(' · ') %}<span class="ds-nw">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
     <div class="ds-meter" role="img" aria-label="{{ ds_wd.score }} {{ _('ds.of') }}"><i class="ds-bar"><u class="{{ ds_wd.tone }}" style="width: {{ ds_wd.score }}%"></u></i><b>{{ ds_wd.score }}</b>{% if ds_wd.trend %}<span class="wd-delta wd-lv2 {{ 'down' if ds_wd.trend > 0 else 'up' }}" title="{{ _('ds.trend') }}">{{ '▲' if ds_wd.trend > 0 else '▼' }} {{ ds_wd.trend|abs }}</span>{% endif %}</div>
   </div>

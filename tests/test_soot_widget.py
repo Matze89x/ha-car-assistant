@@ -222,9 +222,9 @@ def test_a_value_that_is_no_number_breaks_nothing(client):
 def test_a_hidden_tile_stays_in_the_edit_mode_so_the_eye_can_bring_it_back(client):
     vid = create_vehicle(client, fuel="diesel")
     _say(vid, dpf_soot_g=12, gearbox_oil_temp_c=60, battery_12v_v=12.4)
-    client.post(f"/v/{slug(vid)}/widgets", data={"k": ["dpf", "powertrain", "battery"]})  # all three hidden
+    client.post(f"/v/{slug(vid)}/widgets", data={"k": ["dpf", "battery"]})  # both hidden
     home = client.get(f"/v/{slug(vid)}").text
-    for key in ("dpf", "powertrain", "battery"):
+    for key in ("dpf", "battery"):
         assert f'class="wd-slot s off" data-k="{key}"' in home, key
 
 

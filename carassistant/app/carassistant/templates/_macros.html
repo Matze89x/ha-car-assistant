@@ -409,6 +409,9 @@ data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t
 <div class="pos-rec"><i></i><div><b>{{ _('loc.recording') }}</b><span>{{ _('loc.rec_since', time=drive.since) }}{% if drive['from'] %} · {{ _('loc.rec_from', place=drive['from']) }}{% endif %} · {{ drive.km }}</span></div></div>
 {%- endmacro %}
 
+{# the day of something recent in words (Today, Yesterday), else the date #}
+{% macro near_day(iso) -%}{% if iso == today_iso() %}{{ _('per.today') }}{% elif iso == yesterday_iso() %}{{ _('per.yesterday') }}{% else %}{{ fdate(iso) }}{% endif %}{%- endmacro %}
+
 {% macro widget(ic, chip, title, href=none, size='s', tone='', id=none, meta='', meta_title='', live_age=none) -%}
 {% if href %}<a class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %} href="{{ base }}/v/{{ v.slug }}{{ href }}">{% else %}<section class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %}>{% endif %}
   <div class="wd-h"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="wd-t">{{ title }}</span>{% if live_age is not none %}<span class="wd-meta-r wd-live"><i></i>{{ _('loc.live') }} <b data-age="{{ live_age }}">({{ live_age }} s)</b></span>{% elif meta %}<span class="wd-meta-r"{% if meta_title %} title="{{ meta_title }}"{% endif %}>{{ icon('clock', 12) }} {{ meta }}</span>{% endif %}{% if href %}{{ icon('chevron', 16) }}{% endif %}</div>

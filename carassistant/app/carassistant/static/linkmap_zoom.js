@@ -364,24 +364,16 @@
     var tall = r.h * k > s.h - 80;  /* a group higher than the window stands with its title at the top */
     glide({ k: k, x: s.w / 2 - (r.x + r.w / 2) * k, y: tall ? 40 - r.y * k : s.h / 2 - (r.y + r.h / 2) * k });
   }
-  function onPhone(h) {  /* the cards: the row of the plugin that talks to the place is opened; without one the explanation is said */
+  function onPhone(h) {  /* the cards: the window with the signals opens - of the plugin, the place, or narrowed to the searched channel */
     var cards = document.getElementById('lm');
-    if (!cards) return false;
+    if (!cards || !cards.caOpen) return false;
     var area = h.kind === 'c' ? h.area : h.kind === 'g' ? h.id : '';
-    var goal = h.kind === 'p' ? cards.querySelector('.lm-card[data-plugin="' + h.id + '"]') : null;
-    if (!goal && h.kind === 'c' && !h.open) {  /* a channel: the row of a plugin that USES it (without a row yet, its card) */
-      var users = model.edges.filter(function (e) { return e.channel === h.id; }).map(function (e) { return e.plugin; });
-      users.some(function (p) { goal = cards.querySelector('.lm-tile[data-plugin="' + p + '"][data-area="' + area + '"]'); return !!goal; });
-      if (!goal) { users.some(function (p) { goal = cards.querySelector('.lm-card[data-plugin="' + p + '"]'); return !!goal; }); }
-    }
-    if (!goal && h.kind === 'g' && !h.open) { goal = cards.querySelector('.lm-tile[data-area="' + area + '"]'); }
-    if (!goal) return false;
-    if (goal.classList.contains('lm-tile')) {
-      goal.closest('.lm-card').classList.add('all');
-      if (goal.getAttribute('aria-pressed') !== 'true') { goal.click(); }
-    }
-    goal.classList.add('found');
-    goal.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (h.kind === 'p') { cards.caOpen(h.id, ''); return true; }
+    if (h.open) return false;  /* nothing is connected yet: what it is stands under the field */
+    if (h.kind === 'g') { cards.caOpen('', area); return true; }
+    var user = model.edges.filter(function (e) { return e.channel === h.id; })[0];
+    if (!user) return false;
+    cards.caOpen(user.plugin, area, h.id === 'signals.*' ? '' : h.id);
     return true;
   }
   function choose(h) {
@@ -397,9 +389,11 @@
   if (box && list && said) {
     box.addEventListener('input', offer);
     box.addEventListener('focus', function () { if (box.value.trim() && list.children.length) { list.hidden = false; box.setAttribute('aria-expanded', 'true'); } });
-    box.addEventListener('blur', shut);
+    /* the list closes by a tap beside the search, not when the field loses the focus: a phone takes the focus away before the tap on a hit arrives */
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.lm-find')) { shut(); } });
     box.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!list.hidden) { cursor(at + (e.key === 'ArrowDown' ? 1 : -1)); e.preventDefault(); } }
+      else if (e.key === 'Tab') { shut(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (hits.length) { choose(hits[list.hidden || at < 0 ? 0 : at]); } }
       else if (e.key === 'Escape') { e.preventDefault(); if (!list.hidden) { shut(); } else { box.value = ''; offer(); } e.stopPropagation(); }
     });

@@ -90,9 +90,16 @@ def t_get_home_widget(conn, args):
     vid = _vehicle_of(conn, args)
     key = _text(args, "widget")
     found = next((w for w in widgets.layout(conn, vid) if w.key == key), None)
+    if found is None and _moved_key(key):
+        raise ToolError(f"The tile '{key}' is part of the widget car_data now: use that key.")
     if found is None:
         raise ToolError("Unknown widget for this vehicle. Use a key from list_home_widgets.")
     return _widget(found)
+
+
+def _moved_key(key: object) -> bool:
+    """The key of a tile that only showed numbers: its values stand in car_data. It is still accepted, and has no effect."""
+    return isinstance(key, str) and (key == widgets.ENGINE_TILE or key.startswith("x-tile-"))
 
 
 def t_set_home_widgets(conn, args):
@@ -114,6 +121,8 @@ def t_set_home_widgets(conn, args):
         if not isinstance(item, dict) or set(item) - {"key", "size", "on", "options"}:
             raise ToolError("Every widget is an object with key, and optionally size, on, options.")
         key = item.get("key")
+        if _moved_key(key):
+            continue
         if key not in current:
             raise ToolError(f"Unknown widget '{key}'. Use the keys from list_home_widgets.")
         if key in order:

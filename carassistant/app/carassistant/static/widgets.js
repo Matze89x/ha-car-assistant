@@ -5,11 +5,40 @@
   var grid = document.getElementById("wgrid");
   var btn = document.getElementById("wd-toggle");
   var tpl = document.getElementById("wd-tpl");
+
+  // A small tile that stands alone in its row takes the whole row. Which one that is depends on what the page shows (a tile can be hidden by its setting, or
+  // take the whole row for what it holds), so it is measured here; the server's guess (the class in the page) covers the moment before.
+  function fillRows() {
+    var all = Array.prototype.slice.call(grid.querySelectorAll(".wd-slot"));
+    all.forEach(function (s) { s.classList.remove("fill"); });
+    if (grid.classList.contains("editing")) { return; }
+    var shown = all.filter(function (s) { return s.offsetWidth > 0; });
+    var wide = shown.map(function (s) { return s.offsetWidth > grid.clientWidth * 0.75; });
+    var open = -1;  // the tile that has a free place beside it
+    shown.forEach(function (s, i) {
+      if (wide[i]) { if (open >= 0) { shown[open].classList.add("fill"); } open = -1; return; }
+      open = open < 0 ? i : -1;
+    });
+    if (open >= 0) { shown[open].classList.add("fill"); }
+  }
+  if (grid && window.MutationObserver) {
+    var watch = { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "data-opt-detail", "data-opt-from"] }, due = false;
+    var watcher = new MutationObserver(function () {
+      if (due) { return; }
+      due = true;
+      window.requestAnimationFrame(function () { due = false; fillRows(); watcher.takeRecords(); });
+    });
+    fillRows();
+    watcher.observe(grid, watch);
+    window.addEventListener("resize", function () { fillRows(); watcher.takeRecords(); });
+  }
+
   if (!grid || !btn || !tpl || !window.fetch) { return; }
 
   var saveTimer = null, dirty = false;
   function slots() { return Array.prototype.slice.call(grid.querySelectorAll(".wd-slot")); }
 
+  var allPressed = false;  // the button "All" of a list to tick, until it is sent
   function send() {
     clearTimeout(saveTimer);
     saveTimer = null;
@@ -26,6 +55,7 @@
         JSON.parse(s.getAttribute("data-opts")).forEach(function (o) { fd.append("opt_" + k + "_" + o.key, s.getAttribute("data-opt-" + o.key)); });
       }
     });
+    if (allPressed) { fd.append("all_pressed", "1"); allPressed = false; }  // (the stored choice may read "all" already: the press says more)
     fetch(grid.getAttribute("data-save"), { method: "POST", body: fd, credentials: "same-origin", keepalive: true });  // keepalive: it also arrives when the page is left right now
   }
   function save() {  // a change is sent a moment later (several in a row become one request) ...
@@ -155,6 +185,7 @@
     button("all", "All", function () {
       boxes.forEach(function (b, i) { b.checked = i < max; });
       away = [];
+      allPressed = true;
       store("all");
     });
     button("auto", "Auto", function () {  // which rows that are is the server's knowledge: the page is drawn again

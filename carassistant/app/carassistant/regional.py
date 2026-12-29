@@ -226,6 +226,21 @@ def fdatetime(value) -> str:
     return f"{fdate(local)} {ftime(local)}"
 
 
+def fstamp(value) -> str:
+    """A stored UTC time as date and time WITH the seconds, always with the date: values that arrive every half minute stay apart. Unreadable text as it is."""
+    if not value:
+        return ""
+    try:
+        stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=UTC)
+        local = stamp.astimezone()
+    except (ValueError, OverflowError):
+        return str(value)
+    clock_part = local.strftime("%H:%M:%S") if time_key() != "12" else local.strftime("%I:%M:%S %p").lstrip("0")
+    return f"{fdate(local)} {clock_part}"
+
+
 def flog(value) -> str:
     """A time stamp of a log line in the system's zone: ``11:20:05`` today, ``21.11. 11:20:05`` before. Text that is no time is shown as it is."""
     if not value:

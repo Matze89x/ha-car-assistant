@@ -5,7 +5,6 @@
    The tile carries every row, the stylesheet hides what the level does not show (wd-lv2: from the standard level up, wd-lv3: detailed only, wd-lvn: standard only). #}
 {% if work and work.shown %}
 {% set first = work.shown[0] %}
-{% set std = work.shown|map(attribute='id')|list %}
 {% set tone = ({'': 'st-ok', 'soon': 'st-soon', 'over': 'st-warn'}[adblue_wd.tone]) if adblue_wd else {'ok': 'st-ok', 'soon': 'st-soon', 'overdue': 'st-warn'}.get(first.status, 'st-ok') %}
 {% call widget('toolbox', 'c4', _('bundle.service'), '/maintenance', w.size, tone) %}
   {% set agg = work.rest if adblue_wd else work %}{% set late = agg.late %}{% set days = [agg.days_min] if agg.days_min is not none else [] %}{% set kms = [agg.kms_min] if agg.kms_min is not none else [] %}
@@ -16,13 +15,15 @@
   {% if adblue_wd.km is not none %}<div class="wd-s">{{ _('wd.adblue_left', km=fnum(units.d(adblue_wd.km), 0) ~ ' ' ~ units.dist_unit) }}</div>{% endif %}
   {% if adblue_wd.pct is not none %}<div class="ds-bar thin" role="img" aria-label="AdBlue {{ adblue_wd.pct }} %"><u class="{{ 'overdue' if adblue_wd.tone == 'over' else adblue_wd.tone }}" style="width: {{ adblue_wd.pct }}%"></u></div>{% endif %}
   {% else %}
-  <div class="wd-v">{{ short_job(first.title) }}</div>
+  <div class="wd-v wd-word">{{ short_job(first.title) }}</div>
   <div class="wd-s">{{ due_when(first) }}</div>
   {% if first.pct is not none %}<div class="ds-bar thin" role="img" aria-label="{{ first.title }}"><u class="{{ first.status }}" style="width: {{ first.pct }}%"></u></div>{% endif %}
   {% endif %}
-  {% for it in work.deep[1:] %}
-  <div class="wd-next {{ 'wd-lv2' if it.id in std else 'wd-lv3' }}"><span>{{ short_job(it.title) }}</span><b class="{{ it.status }}">{{ due_lead(it) }}{% if work.more and it.id == work.shown[-1].id %}<i class="wd-lvn">+{{ work.more }}</i>{% endif %}{% if work.deep_more and loop.last %}<i class="wd-lv3">+{{ work.deep_more }}</i>{% endif %}</b></div>
-  {% endfor %}
+  {% set near = work.shown[1:] %}{% set others = near|length + work.more %}
+  {% if others %}<div class="wd-s wd-lvn wd-also {{ 'overdue' if near|selectattr('status', 'equalto', 'overdue')|list else 'soon' }}">{{ _('wd.more_due_one') if others == 1 else _('wd.more_due', n=others) }}</div>{% endif %}
+  {% if work.deep[1:] %}<div class="wd-rows wd-lv3">{% for it in work.deep[1:] %}
+  <div class="wd-next"><span>{{ short_job(it.title) }}</span><b class="{{ it.status }}">{{ due_lead(it) }}{% if work.deep_more and loop.last %}<i>+{{ work.deep_more }}</i>{% endif %}</b></div>
+  {% endfor %}</div>{% endif %}
 {% endcall %}
 {% elif recent_service %}
 {% call widget('toolbox', 'c4', _('bundle.service'), '/service', w.size, 'st-ok') %}

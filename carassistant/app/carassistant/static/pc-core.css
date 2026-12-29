@@ -4506,7 +4506,7 @@ path.me-ring { stroke: #3b82f6; fill: #3b82f6; fill-opacity: .12; stroke-width: 
 .lm-node { display: flex; align-items: center; gap: 12px; white-space: normal; width: 100%; box-sizing: border-box; text-align: left; padding: 12px 14px; border-radius: var(--r-m); background: var(--glass); border: 1px solid var(--glass-b); color: var(--text); font: inherit; cursor: pointer; }
 .lm-plugin { border-left: 4px solid var(--tint); }
 .lm-node:hover { border-color: rgba(var(--fg-rgb), .24); }
-.lm-node:focus-visible, .lm-rowbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lm-node:focus-visible, .lm-dlg .lm-rowbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lm-node .lm-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lm-node b { font-size: 15px; overflow-wrap: anywhere; }
 .lm-node small { color: var(--muted); font-size: 12px; line-height: 1.35; }
@@ -4523,7 +4523,6 @@ path.me-ring { stroke: #3b82f6; fill: #3b82f6; fill-opacity: .12; stroke-width: 
 .lm-card > .lm-tiles:last-child { margin-bottom: calc(-1 * var(--sp-card)); }  /* the last row reaches the lower edge of the card: its marking stands flush */
 .lm-tiles li { margin: 0; min-width: 0; }
 .lm-tiles li + li { border-top: 1px solid var(--glass-b); }
-.lm-more-li { display: flex; justify-content: flex-end; padding: 10px var(--sp-card) var(--sp-card); }  /* the button that shows the rest: a standard small button, bottom right, one line above it */
 .lm-tile { white-space: normal; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; min-height: 52px; padding: 8px var(--sp-card); box-sizing: border-box; text-align: left; border-radius: 0; background: none; border: 0; box-shadow: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }  /* a flat row from edge to edge of the card: its marking fills it exactly from line to line */
 .lm-tile:hover { background: rgba(var(--fg-rgb), .06); }
 .lm-tile:active { transform: none; }
@@ -4533,36 +4532,41 @@ path.me-ring { stroke: #3b82f6; fill: #3b82f6; fill-opacity: .12; stroke-width: 
 .lm-tn small { color: var(--muted); font-size: 12px; }
 .lm-tile.sel { background: var(--glass-b); }  /* the open one: square, in the colour of the lines - not red, not round */
 .lm-tile.idle small, .lm-tile.none small { opacity: .8; }
-/* (the button that shows the rest is a plain .small button inside .lm-more-li) */
-.lm-card:not(.all) .lm-tiles li.extra { display: none; }
-.lm-card.all .lm-more-li { display: none; }
 .lm-rest { display: flex; flex-direction: column; gap: 12px; }
 .lm-rest > summary { align-self: flex-start; list-style: none; cursor: pointer; }
 .lm-rest > summary::-webkit-details-marker { display: none; }
 .lm-rest[open] > summary .ico { transform: rotate(180deg); }
-.lm-detail { margin-top: 16px; }
 .lm-dh { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .lm-dh h2 { margin: 0; font-size: 16px; }
-.lm-rows { list-style: none; margin: 0 calc(-1 * var(--sp-card)); padding: 0; }  /* the signals: rows through the whole width, no line directly under the hint */
+/* the signals: a window that scrolls (docs/design.md, "Connections head"): the head and the search stay, the list moves. A row = name left, value right, date and time
+   under them; a long value takes a line of its own. A tap opens the whole value and its last readings. */
+dialog.vsw.lm-dlg { width: min(640px, calc(100% - 16px)); height: 86vh; height: 86dvh; max-height: 86dvh; overflow: hidden; }
+dialog.vsw.lm-dlg[open] { display: flex; flex-direction: column; }
+.lm-dlg .vsw-head { flex: none; margin: 4px 6px 10px; gap: 10px; }
+.lm-dlg .vsw-head h2 { min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
+.lm-dlg .eq-searchbox { flex: none; margin: 0 6px var(--sp-field); }
+.lm-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; outline: none; }
+.lm-dlg [hidden] { display: none !important; }  /* a .button or a flex row must not override the hidden attribute */
+.lm-rows { list-style: none; margin: 0; padding: 0; }
 ul.lm-rows > li.lm-row { display: block; border-bottom: 1px solid var(--glass-b); }
 ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
-.lm [hidden] { display: none !important; }  /* a .button or a flex row must not override the hidden attribute */
-.lm-rowbtn { display: grid; grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; box-sizing: border-box; padding: 10px 2px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.lm-nm { display: flex; flex-direction: column; min-width: 0; }
-.lm-nm b { font-size: 14px; overflow-wrap: anywhere; }
-.lm-nm small { color: var(--muted); font-size: 11px; }
-.lm-dir { justify-self: start; padding: 2px 6px; border-radius: var(--r-s); border: 1px solid currentColor; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.lm-dir.set { color: var(--tint); }
-.lm-dir.get { color: var(--muted); border-style: dashed; }
-.lm-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: "Space Mono", monospace; font-size: 12px; }
-.lm-rowbtn time { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.lm-raw { padding: 2px 0 12px 54px; }
+.lm-dlg .lm-rowbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; width: 100%; min-height: 0; height: auto; margin: 0; padding: 9px 0; box-sizing: border-box; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.lm-dlg .lm-rowbtn:active { transform: none; }
+.lm-name { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.lm-val { justify-self: end; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.3 "Space Mono", monospace; font-variant-numeric: tabular-nums; }
+.lm-val.long { grid-column: 1 / -1; justify-self: start; max-width: 100%; font-weight: 400; font-size: 12px; color: var(--muted); }
+.lm-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.lm-rowbtn[aria-expanded="true"] .lm-name { color: var(--accent-hi, var(--accent)); }
+.lm-raw { padding: 0 0 10px; }
 .lm-raw h3 { margin: 10px 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lm-full { margin: 0; font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .lm-raw pre { max-height: 240px; overflow: auto; margin: 0; padding: 10px; border-radius: var(--r-s); background: var(--card2); font-family: "Space Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lm-hist { margin: 0; padding: 0; list-style: none; }
-.lm-hist li { display: flex; gap: 12px; padding: 3px 0; font-size: 12px; }
-.lm-hist time { flex: none; min-width: 84px; color: var(--muted); }
-.lm-hist code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Space Mono", monospace; }
+.lm-hist li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; font-size: 12px; }
+.lm-hist li + li { border-top: 1px solid var(--glass-b); }
+.lm-hist time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lm-hist code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Space Mono", monospace; }
+.lm-dlg #lm-more { display: flex; margin: 10px 0 4px auto; }
 @media (max-width: 860px) {
   /* phone and small windows: no lines and no second column - a plugin is one card with the tiles of what it talks to; its signals open under it */
   .lm-board { grid-template-columns: minmax(0, 1fr); gap: var(--sp-col); }
@@ -4577,10 +4581,12 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
   .lm-board.has-sel .lm-node:not(.sel) { opacity: 1; }
   .lm-board.has-sel .lm-card:not(:has(.sel)) { opacity: .5; }  /* what is not open steps back */
   .lm-tiles { display: grid; }
-  .lm-card .lm-detail { margin: 0 calc(-1 * var(--sp-card)) calc(-1 * var(--sp-card)); padding: 14px var(--sp-card) var(--sp-card); border: 0; border-top: 1px solid var(--glass-b); border-radius: 0; background: none; box-shadow: none; }  /* the signals open right under the last row: the line IS the end of the list, no gap before it */
-  .lm-rowbtn { grid-template-columns: 44px minmax(0, 1fr) auto; padding-inline: var(--sp-card); }
-  .lm-rowbtn .lm-val { grid-column: 2 / 4; grid-row: 2; }
-  .lm-raw { padding-left: var(--sp-card); padding-right: var(--sp-card); }
+  .lm-top > .hint { display: none; }  /* a phone: the (?) of the page header says it */
+  .lm-card .lm-plugin { padding-block: 10px; }
+  .lm-card > .lm-plugin:last-child { padding-bottom: 10px; margin-block: calc(-1 * var(--sp-card)); }
+  .lm-card .lm-plugin .mi-ic { width: 32px; height: 32px; }
+  .lm-tile { min-height: 44px; padding-block: 5px; }
+  .lm-tile .mi-ic { width: 26px; height: 26px; margin-inline: 3px; }
 }
 
 /* ------------------------------------------------------------------ the zoomable connection map (wide screens; phones keep the cards above) */
@@ -6458,21 +6464,60 @@ body[data-view-only] main .add-card, body[data-view-only] main form[method="post
 body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="],
 body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-limited] .wd-edit, body[data-limited] .wd-edit-btn { display: none !important; }
 
-/* ===== Three tile heights (docs/design.md, "Tile heights"): one for each amount of information. A small tile is at least as high as its level says - a tile without
-   levels counts as standard -, so tiles of the same level always match; two levels side by side take the higher one (the grid stretches). A minimum, never a cap:
-   a long list the person asked for grows. Full-width tiles stand alone in their row and are as high as what they hold. */
-.wgrid { --wd-h1: 150px; --wd-h2: 248px; --wd-h3: 396px; }
-.wd-slot.s > .wd { min-height: var(--wd-h2); }
-.wd-slot.s[data-opt-detail="simple"] > .wd { min-height: var(--wd-h1); }
-.wd-slot.s[data-opt-detail="detailed"] > .wd { min-height: var(--wd-h3); }
-.wd-slot.s > .wd > .wd-b { flex: 1 1 auto; }
-.wd-slot.s .wd-b > .wd-foot, .wd-slot.s .wd-b > :not(.wd-next) + .wd-next { margin-top: auto; }  /* the graph and the list sit at the foot of the tile */
-.wd-slot.s:not([data-opt-detail="simple"]) .wd-b > :not(.wd-next):has(+ .wd-next) { margin-bottom: 6px; }
-.wd-foot { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.wd-slot[data-opt-detail="simple"] .wd-foot { display: none; }
-.wd-slot.s .wd-v.wd-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-.wd-slot.s .wd-next { margin-top: 3px; padding-top: 3px; line-height: 1.3; }
-.wd-slot.s .wd-count b { font-size: 32px; }
+/* ===== Home tiles (docs/design.md, "Tile layout"): no height is ever set - a tile is as high as what it holds. Small head, one figure, one line, the graph at the
+   foot (neighbours of a row share its height, so their graphs stand on one line). A tile with a list, or with every row asked for, takes the whole row and uses
+   its width; numbers stand in cells, two or more side by side. */
+.wd-slot { container-type: inline-size; }
+.wgrid .wd { gap: 6px; padding: 11px 12px 12px; }
+.wgrid .wd-h { gap: 7px; min-height: 22px; }
+.wgrid .wd-h .mi-ic { width: 22px; height: 22px; border-radius: var(--r-s); }
+.wgrid .wd-h .mi-ic .ico { width: 14px; height: 14px; }
+.wgrid .wd-t { font-size: 11px; letter-spacing: .05em; }
+.wgrid .wd-b { flex: 1 1 auto; gap: 1px; }
+.wgrid .wd-v { font-size: 20px; line-height: 1.2; }
+.wgrid .wd-v.wd-word { font-size: 16px; line-height: 1.25; text-wrap: balance; }
+.wgrid .wd-v.wd-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.wgrid .wd-s { font-size: 12px; line-height: 1.35; }
+.wd-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wd-also { font-weight: 600; }
+.wd-also.overdue { color: var(--overdue); }
+.wd-also.soon { color: var(--soon); }
+.wd-never { display: none; }
+.wd-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wd-foot { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: auto; padding-top: 5px; }
+.wgrid .wd .spark, .wgrid .wd .minibars { height: 30px; margin-top: 0; }
+.wgrid .ds-w { display: flex; flex-direction: column; flex: 1 1 auto; gap: 1px; min-width: 0; }
+.wgrid .ds-w > .ds-meter { margin-top: auto; padding-top: 6px; }
+.wgrid .ds-meter { margin-top: 5px; }
+.wgrid .ds-bar.thin { margin-top: 5px; }
+.wgrid .wd-count b { font-size: 24px; }
+.wgrid .wd-list { gap: 0; }
+.wgrid .wd-li { padding: 6px 0; }
+.wgrid .wd-next { flex-wrap: nowrap; margin-top: 0; padding-block: 4px 0; line-height: 1.3; }
+.wgrid .wd-next > span { flex: 1 1 0; }
+.wgrid .wd-next > b { flex: none; }
+.wd-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; min-width: 0; }
+.wgrid .bat-mini .bat-col { height: 18px; }
+.wgrid .cd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 0 12px; }  /* dense: a later short value fills the place beside a long one */
+.wgrid .cd-item { flex-flow: column nowrap; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 5px 0; }
+.wgrid .cd-item[hidden], .wgrid .cd-item.cd-parked { display: none; }  /* (parked: ticked, but only true while the engine runs) */
+.wgrid .cd-item.cd-long { grid-column: 1 / -1; }
+.wgrid .cd-l { flex: none; max-width: 100%; font-size: 10px; letter-spacing: .03em; overflow-wrap: break-word; hyphens: auto; }
+.wgrid .cd-v { flex: none; max-width: 100%; margin-left: 0; text-align: left; }
+@media (max-width: 699px) {  /* a phone, where half a row is too narrow for a list; on a wide screen the width the person chose stays */
+  .wgrid:not(.editing) .wd-slot:has(.wd-li + .wd-li), .wgrid:not(.editing) .wd-slot[data-opt-detail="detailed"]:has(.wd-lv3) { grid-column: 1 / -1; }
+}
+@container (min-width: 300px) {
+  .wgrid .wd-b:has(> .wd-main) { flex-flow: row wrap; align-items: flex-end; column-gap: 18px; }
+  .wgrid .wd-b > .wd-main { flex: 1 1 0; }
+  .wgrid .wd-b > .wd-main + .wd-foot { flex: 1.3 1 0; margin-top: 0; padding-top: 0; }
+  .wgrid .wd-b > .wd-rows { flex: 1 0 100%; }
+}
+@container (min-width: 500px) {
+  .wgrid .wd-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  .wgrid .cd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 299px) { .wgrid .cd-l .ico { display: none; } }  /* a half tile: the words of a cell need the room of its symbol */
 /* the passport without a picture, a photo with its own background, and the choice in the form (docs/design.md, "Vehicle passport") */
 .vd-head.nopic { grid-template-columns: minmax(0, 1fr); }
 .vd-pic.photo::before { display: none; }
@@ -6482,4 +6527,3 @@ body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-
 .vd-pick .sp span { height: 100%; justify-content: flex-end; padding: 8px 8px 10px; }
 .vd-pick .sp img { display: block; width: 100%; height: 56px; object-fit: contain; border-radius: var(--r-s); }
 .vd-pick .sp .ico { flex: 1; }
-.wgrid:not(.editing) .wd-slot.s.fill > .wd { min-height: 0; }  /* a small tile alone on its row is as high as its content, like every full-width one */

@@ -281,7 +281,7 @@ POST /api/v1/vehicles/<id>/rows
 * Bis 300 Zeilen je Aufruf, ein Wert bis 2000 Zeichen (als Text gehalten; eine Zahl oder `true` / `false` geht auch), ein Body bis 750 kB. Ein nackter Wert gilt als jetzt empfangen; `measured_at` sagt, wann gemessen wurde, und ein älterer überschreibt nie einen neueren. `null` entfernt den Wert.
 * Eine abgelehnte Zeile reißt die anderen nie mit: `rejected` nennt jede mit dem Grund (`unknown_row`, `not_a_value`, `bad_time`, `too_long`).
 * `rows` beantwortet jede geschickte Zeile wie `GET rows`; `skipped: true` heißt, der Ausdruck des Administrators ergibt nichts zum Senden. Eine ausgeschaltete Zeile wird gehalten, aber nicht gelistet.
-* Die Werte stehen unter *Rohdaten*, im Widget *Fahrzeugdaten* und auf den Kacheln und Seiten deines Pakets, die die Zeilen-ID nennen; sie gehen mit ihrer Zeile und mit dem Plugin weg und sind in der Fahrzeug-Sicherung.
+* Die Werte stehen unter *Rohdaten*, im Widget *Fahrzeugdaten* und auf den Seiten deines Pakets, die die Zeilen-ID nennen; sie gehen mit ihrer Zeile und mit dem Plugin weg und sind in der Fahrzeug-Sicherung.
 * Ein freies Signal gleichen Namens geht weiterhin. Ein Wert aus `POST rows` zählt vor ihm; wird das Signal wieder mit einem Wert geschickt, gilt wieder das Signal. Ein Plugin, das umsteigt, entfernt seine alten Signale mit `null` (die Zeilenwerte bleiben davon unberührt).
 
 ## Weitere Endpunkte
