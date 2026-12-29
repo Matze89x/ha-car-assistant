@@ -101,6 +101,56 @@ def active(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     return conn.execute("SELECT m.* FROM vehicle_media m JOIN vehicles v ON v.media_id = m.id WHERE v.id = ?", (vid,)).fetchone()
 
 
+CUT_OUT_SHARE = 0.05  # of the picture that has to be see-through
+
+
+def cut_out(vid: int, row: sqlite3.Row | None) -> bool:
+    """A photo that is a cut-out: a good part of it can REALLY be seen through - not only the rounded corners of a screenshot, and not an alpha channel that is
+    all opaque. A photo with its own background, a video or a file that cannot be read is none. Only such a picture stands on the card of the passport by itself."""
+    if row is None or row["kind"] != "photo":
+        return False
+    from PIL import Image
+
+    try:
+        with Image.open(path_of(vid, row)) as image:
+            if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
+                return False
+            see_through = sum(image.convert("RGBA").getchannel("A").histogram()[:32])
+            return see_through > CUT_OUT_SHARE * image.width * image.height
+    except Exception:  # (whatever a damaged file makes the reader raise: it is no cut-out, and the page is still drawn)
+        return False
+
+
+PASS_CHOICES = ("auto", "drawn")
+
+
+def set_passport_picture(conn: sqlite3.Connection, vid: int, choice: str) -> None:
+    """The picture at the top of the vehicle passport: ``auto``, ``drawn`` or the id of a photo of this car; anything else (``none``) means no picture."""
+    known = choice in PASS_CHOICES or (
+        conn.execute(
+            "SELECT 1 FROM vehicle_media WHERE CAST(id AS TEXT) = ? AND vehicle_id = ? AND kind = 'photo'", (choice, vid)
+        ).fetchone()
+        is not None
+    )
+    conn.execute("UPDATE vehicles SET pass_picture = ? WHERE id = ?", (choice if known else None, vid))
+
+
+def passport_picture(conn: sqlite3.Connection, vid: int, choice: str | None) -> dict | None:
+    """What the vehicle passport shows: None = no picture, else ``row`` (a photo; None = the drawn car) and ``cut`` (it stands free on the card).
+    Nothing chosen - or the chosen photo is gone: no picture. Automatic takes the picture of the Dashboard if that is a cut-out, else the drawn car."""
+    if not choice:
+        return None
+    if choice == "drawn":
+        return {"row": None, "cut": True}
+    if choice != "auto":
+        row = conn.execute(
+            "SELECT * FROM vehicle_media WHERE CAST(id AS TEXT) = ? AND vehicle_id = ? AND kind = 'photo'", (choice, vid)
+        ).fetchone()
+        return {"row": row, "cut": cut_out(vid, row)} if row is not None else None
+    row = active(conn, vid)
+    return {"row": row if cut_out(vid, row) else None, "cut": True}
+
+
 def photo_row(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     """The still picture for lists and as the video's stand-in: the chosen photo, else the newest one."""
     return conn.execute(
@@ -128,6 +178,8 @@ def _remove(conn: sqlite3.Connection, vid: int, row: sqlite3.Row) -> None:
     path_of(vid, row).unlink(missing_ok=True)
     poster_of(vid, row).unlink(missing_ok=True)
     conn.execute("DELETE FROM vehicle_media WHERE id = ?", (row["id"],))
+    # (the passport loses its picture with the photo: the id may be given to the next upload, which nobody chose)
+    conn.execute("UPDATE vehicles SET pass_picture = NULL WHERE id = ? AND pass_picture = ?", (vid, str(row["id"])))
 
 
 def _trim(conn: sqlite3.Connection, vid: int, kind: str = "") -> None:

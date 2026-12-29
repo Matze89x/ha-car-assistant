@@ -5,6 +5,7 @@
 (function () {
   var root = document.getElementById('lmz');
   if (!root) return;
+  var page = document.getElementById('lm-page') || root;
   var model;
   try { model = JSON.parse(root.getAttribute('data-model') || '{}'); } catch (e) { return; }
   var base = root.getAttribute('data-base'), canRaw = root.getAttribute('data-raw') === '1';
@@ -191,7 +192,7 @@
     var k = Math.min(KMAX, Math.max(KMIN, view.k * factor)), f = k / view.k;
     view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = k; apply();
   }
-  function fitWidth() { var s = size(), k = Math.min(1, Math.max(KMIN, (s.w - 32) / worldW)); view = { k: k, x: (s.w - worldW * k) / 2, y: 56 * k }; apply(); }
+  function fitWidth() { var s = size(); if (!s.w) { return; }  /* (not on screen: nothing to fit to) */ var k = Math.min(1, Math.max(KMIN, (s.w - 32) / worldW)); view = { k: k, x: (s.w - worldW * k) / 2, y: 56 * k }; apply(); }
   function fitAll() { var s = size(), k = Math.min(1, Math.max(KMIN, Math.min((s.w - 32) / worldW, (s.h - 32) / (worldH + 56)))); view = { k: k, x: (s.w - worldW * k) / 2, y: (s.h - (worldH + 56) * k) / 2 + 40 * k }; apply(); }
   stage.addEventListener('wheel', function (e) {
     e.preventDefault();
@@ -229,15 +230,15 @@
   Array.prototype.forEach.call(root.querySelectorAll('[data-lmz-zoom]'), function (b) {
     b.addEventListener('click', function () {
       var w = b.getAttribute('data-lmz-zoom'), s = size();
-      if (w === 'in') { zoomAt(s.w / 2, s.h / 2, 1.4); } else if (w === 'out') { zoomAt(s.w / 2, s.h / 2, 1 / 1.4); } else if (w === 'wide') { wide(!root.classList.contains('lmz-full')); } else { fitAll(); }
+      if (w === 'in') { zoomAt(s.w / 2, s.h / 2, 1.4); } else if (w === 'out') { zoomAt(s.w / 2, s.h / 2, 1 / 1.4); } else if (w === 'wide') { wide(!page.classList.contains('lmz-full')); } else { fitAll(); }
     });
   });
   function wide(on) {  /* the whole window for the map (the details stay below it); Escape leaves */
-    root.classList.toggle('lmz-full', on);
+    page.classList.toggle('lmz-full', on);
     document.documentElement.classList.toggle('lmz-lock', on);
     window.requestAnimationFrame(function () { fitWidth(); });
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('lmz-full')) { wide(false); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && page.classList.contains('lmz-full')) { wide(false); } });
   stage.addEventListener('keydown', function (e) {
     var s = size(), step = 60;
     if (e.key === '+' || e.key === '=') { zoomAt(s.w / 2, s.h / 2, 1.25); }
@@ -277,7 +278,7 @@
     els.wires.forEach(function (w) { w.el.classList.toggle('sel', !!(r && r.w[w.idx])); });
   }
   function select(next) {
-    if (next && sel && sel.kind === next.kind && sel.id === next.id && (sel.sub || '') === (next.sub || '')) { next = null; }
+    if (next && sel && !sel.found && sel.kind === next.kind && sel.id === next.id && (sel.sub || '') === (next.sub || '')) { next = null; }
     sel = next; paint();
     if (!sel) { detail.hidden = true; token++; return; }
     openDetail();
@@ -296,6 +297,113 @@
     if (!n || n.getAttribute('data-kind') === 'w') return;
     e.preventDefault(); n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
+
+  /* ------------------------------------------------------------------ the search: a term leads to its place */
+  var box = document.getElementById('lm-q'), list = document.getElementById('lm-hits'), said = document.getElementById('lm-found');
+  var hits = [], at = -1, anim = 0;
+  function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0142/g, 'l'); }  /* (the Polish l with a stroke does not come apart by itself) */
+  var index = [];
+  model.plugins.forEach(function (p) { index.push({ kind: 'p', id: p.id, name: p.name, where: '', more: p.meta, open: false }); });
+  model.groups.forEach(function (g) {
+    index.push({ kind: 'g', id: g.area, name: g.name, where: '', more: g.explain, open: !g.n_used });
+    g.channels.forEach(function (c) { index.push({ kind: 'c', id: c.key, area: g.area, name: c.label, where: g.name, more: c.explain, open: c.state === 'open' }); });
+  });
+  function find(q) {
+    var words = plain(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return index.map(function (e, i) {
+      var name = plain(e.name), all = name + ' ' + plain(e.id) + ' ' + plain(e.where) + ' ' + plain(e.more);
+      if (!words.every(function (w) { return all.indexOf(w) >= 0; })) return null;
+      var rank = name.indexOf(words[0]) === 0 ? 0 : words.every(function (w) { return name.indexOf(w) >= 0; }) ? 1 : (plain(e.id).indexOf(words[0]) >= 0 ? 2 : 3);
+      return { e: e, rank: rank * 2 + (e.open ? 1 : 0), i: i };
+    }).filter(Boolean).sort(function (a, b) { return a.rank - b.rank || a.i - b.i; }).slice(0, 30).map(function (x) { return x.e; });
+  }
+  function shut() { list.hidden = true; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); }
+  function tell(text) { said.textContent = text || ''; said.hidden = !text; }
+  function cursor(n) {
+    var rows = list.children;
+    if (!rows.length) return;
+    at = (n + rows.length) % rows.length;
+    for (var i = 0; i < rows.length; i++) { rows[i].setAttribute('aria-selected', i === at ? 'true' : 'false'); }
+    box.setAttribute('aria-activedescendant', rows[at].id);
+    rows[at].scrollIntoView({ block: 'nearest' });
+  }
+  function offer() {
+    hits = find(box.value); at = -1; empty(list); tell('');
+    if (!box.value.trim()) { shut(); unmark(); select(null); if (root.offsetParent) { fitWidth(); } return; }
+    if (!hits.length) { shut(); tell(T('none')); return; }
+    hits.forEach(function (h, i) {
+      var li = add(list, 'li', h.open ? 'open' : '');
+      li.id = 'lm-hit-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+      add(li, 'b', '', h.name);
+      add(li, 'small', '', T('kind_' + h.kind) + (h.where ? ' · ' + h.where : '') + (h.open ? ' · ' + T('open') : ''));
+      li.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+      li.addEventListener('click', function () { choose(h); });
+    });
+    list.hidden = false; box.setAttribute('aria-expanded', 'true');
+    cursor(0);
+  }
+  function unmark() { Array.prototype.forEach.call(page.querySelectorAll('.found'), function (n) { n.classList.remove('found'); }); }
+  function glide(to) {  /* to the place in a quarter of a second (at once with reduced motion) */
+    var from = { k: view.k, x: view.x, y: view.y }, start = null, mine = ++anim;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { view = to; apply(); return; }
+    function step(now) {
+      if (mine !== anim) return;
+      if (start === null) { start = now; }
+      var t = Math.min(1, (now - start) / 260), m = t * (2 - t);
+      view = { k: from.k + (to.k - from.k) * m, x: from.x + (to.x - from.x) * m, y: from.y + (to.y - from.y) * m };
+      apply();
+      if (t < 1) { window.requestAnimationFrame(step); }
+    }
+    window.requestAnimationFrame(step);
+  }
+  function zoomTo(h) {
+    var r = h.kind === 'c' ? pos.ch[h.id] : h.kind === 'p' ? pos.plug[h.id] : pos.grp[h.id];
+    if (!r) return;
+    var s = size(), k = h.kind === 'g' ? Math.max(0.5, Math.min(1.2, (s.w - 40) / r.w, (s.h - 80) / r.h)) : Math.max(1, Math.min(1.5, (s.w - 40) / r.w));
+    var tall = r.h * k > s.h - 80;  /* a group higher than the window stands with its title at the top */
+    glide({ k: k, x: s.w / 2 - (r.x + r.w / 2) * k, y: tall ? 40 - r.y * k : s.h / 2 - (r.y + r.h / 2) * k });
+  }
+  function onPhone(h) {  /* the cards: the row of the plugin that talks to the place is opened; without one the explanation is said */
+    var cards = document.getElementById('lm');
+    if (!cards) return false;
+    var area = h.kind === 'c' ? h.area : h.kind === 'g' ? h.id : '';
+    var goal = h.kind === 'p' ? cards.querySelector('.lm-card[data-plugin="' + h.id + '"]') : null;
+    if (!goal && h.kind === 'c' && !h.open) {  /* a channel: the row of a plugin that USES it (without a row yet, its card) */
+      var users = model.edges.filter(function (e) { return e.channel === h.id; }).map(function (e) { return e.plugin; });
+      users.some(function (p) { goal = cards.querySelector('.lm-tile[data-plugin="' + p + '"][data-area="' + area + '"]'); return !!goal; });
+      if (!goal) { users.some(function (p) { goal = cards.querySelector('.lm-card[data-plugin="' + p + '"]'); return !!goal; }); }
+    }
+    if (!goal && h.kind === 'g' && !h.open) { goal = cards.querySelector('.lm-tile[data-area="' + area + '"]'); }
+    if (!goal) return false;
+    if (goal.classList.contains('lm-tile')) {
+      goal.closest('.lm-card').classList.add('all');
+      if (goal.getAttribute('aria-pressed') !== 'true') { goal.click(); }
+    }
+    goal.classList.add('found');
+    goal.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return true;
+  }
+  function choose(h) {
+    shut(); unmark(); box.value = h.name; box.blur();
+    tell(h.name + (h.where ? ' · ' + h.where : '') + (h.open && h.kind !== 'p' ? ' · ' + T('open') : '') + (h.more && h.kind !== 'p' ? ': ' + h.more : ''));
+    if (!root.offsetParent) { onPhone(h); return; }
+    sel = { kind: h.kind, id: h.id, found: true }; paint(); detail.hidden = true; token++;  /* (found: the first click on it OPENS it) */
+    var n = h.kind === 'c' ? els.ch[h.id] : h.kind === 'p' ? els.plug[h.id] : els.grp[h.id];
+    if (n) { n.classList.add('found'); }
+    stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    zoomTo(h);
+  }
+  if (box && list && said) {
+    box.addEventListener('input', offer);
+    box.addEventListener('focus', function () { if (box.value.trim() && list.children.length) { list.hidden = false; box.setAttribute('aria-expanded', 'true'); } });
+    box.addEventListener('blur', shut);
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!list.hidden) { cursor(at + (e.key === 'ArrowDown' ? 1 : -1)); e.preventDefault(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (hits.length) { choose(hits[list.hidden || at < 0 ? 0 : at]); } }
+      else if (e.key === 'Escape') { e.preventDefault(); if (!list.hidden) { shut(); } else { box.value = ''; offer(); } e.stopPropagation(); }
+    });
+  }
 
   /* ------------------------------------------------------------------ the details below the map */
   var token = 0, $ = function (id) { return document.getElementById(id); };
@@ -377,6 +485,6 @@
   window.setInterval(refresh, 20000);
 
   fitWidth();
-  window.addEventListener('resize', function () { if (!root.offsetParent) return; });
+  window.addEventListener('resize', function () { if (page.classList.contains('lmz-full') && !root.offsetParent) { wide(false); } });  /* (a turned tablet: the cards have no way out of the full window) */
   root.classList.add('ready');
 })();

@@ -35,6 +35,7 @@ _ROWS: tuple[tuple[str, str, str], ...] = (
     ("Outside temperature", "Temperatura zewnętrzna", "Température extérieure"),
     ("Cabin temperature", "Temperatura wnętrza", "Température de l'habitacle"),
     ("12 V battery", "Akumulator 12 V", "Batterie 12 V"),
+    ("12 V battery charge level", "Poziom naładowania akumulatora 12 V", "Charge de la batterie 12 V"),
     ("Coolant temperature", "Temperatura płynu chłodzącego", "Température du liquide de refroidissement"),
     ("Oil temperature", "Temperatura oleju", "Température d'huile"),
     ("Gearbox oil temperature", "Temperatura oleju skrzyni biegów", "Température d'huile de boîte"),

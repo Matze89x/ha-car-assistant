@@ -3,36 +3,51 @@
 {% block content %}
 {# The passport grid: two tiles per row. Each tile knows its column (l / r), a lone tile is paired with an empty filler, so the divider line is always right #}
 {% set vd = namespace(col=0) %}
-{% macro row(ic, label, value, mono=False, src=None, wide=False) %}{% if value not in (None, '') %}
+{% macro row(ic, label, value, mono=False, src=None, wide=False, late=False, copy=None) %}{% if value not in (None, '') %}
   {% if wide and vd.col == 1 %}<div class="vd-row fill l" aria-hidden="true"></div>{% set vd.col = 0 %}{% endif %}
-  <div class="vd-row {{ 'wide' if wide else ('l' if vd.col == 0 else 'r') }}"><span class="vd-l">{{ icon(ic, 15) }}{{ label }}</span><span class="vd-v"><span class="{{ 'mono' if mono }}{{ ' pre' if value is string and '\n' in value }}">{{ value }}</span>{% if src %}<span class="src">{{ src }}</span>{% endif %}</span></div>
+  <div class="vd-row {{ 'wide' if wide else ('l' if vd.col == 0 else 'r') }}"><span class="vd-l">{{ icon(ic, 15) }}{{ label }}</span><span class="vd-v"><span class="{{ 'mono' if mono }}{{ ' pre' if value is string and '\n' in value }}">{{ value }}</span>{% if src %}<span class="src{{ ' late' if late }}">{{ src }}</span>{% endif %}{% if copy %}<button type="button" class="icon-btn vd-copy" data-copy="{{ copy }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}: {{ label }}">{{ icon('content-copy', 16) }}</button>{% endif %}</span></div>
   {% set vd.col = 0 if wide else 1 - vd.col %}
 {% endif %}{% endmacro %}
 {% macro rows_end() %}{% if vd.col == 1 %}<div class="vd-row fill l" aria-hidden="true"></div>{% endif %}{% set vd.col = 0 %}{% endmacro %}
-{% set power = ((v.power_kw ~ ' kW (' ~ (v.power_kw * 1.35962)|round|int ~ ' ' ~ _('unit.hp') ~ ')') if v.power_kw else None) %}
-{% set ccm = (fnum(v.displacement_ccm) ~ ' cm³') if v.displacement_ccm else None %}
-{% set engine_line = [v.engine, power, ccm]|select|join(' · ') %}
+{# Every value stands once: what a tile at the top says (power, displacement or battery, gearbox, drive, body, energy, the plate) has no row below. #}
+{% set has_ccm_tile = v.fuel_type != 'electric' and v.displacement_ccm %}
 {% set year = v.year or vin_year %}
 {% call page_head('car', _('vd.title'), help='vehicle-data') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form" title="{{ _('btn.edit') }}" aria-label="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endcall %}
 {% if energy_open %}<p class="flash warn">{{ _('energy.open_notice') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form#energy-choice">{{ _('energy.open_link') }}</a></p>{% endif %}
 <div class="vd">
+  {# The data sheet of the car: who it is, its picture, the figures that are known - a figure that is not there is simply not there (no "unknown"), the row closes up. #}
+  {% set km_year = (odometer / car_age) if odometer and car_age and car_age >= 1 else None %}
+  {% set figures = [] %}
+  {% if v.power_kw %}{% set _x = figures.append(('engine', _('f.power_kw').split(' (')[0], fnum(v.power_kw), 'kW', fnum((v.power_kw * 1.35962)|round|int) ~ ' ' ~ _('unit.hp'), '')) %}{% endif %}
+  {% if has_ccm_tile %}{% set _x = figures.append(('piston', _('vd.displacement'), fnum(v.displacement_ccm), 'cm³', v.engine or '', '')) %}{% elif v.battery_kwh %}{% set _x = figures.append(('battery', _('vd.battery'), fnum(v.battery_kwh, 1), 'kWh', '', '')) %}{% endif %}
+  {% if odometer %}{% set year_km = pace_year if pace_year else km_year %}{% set per_year = units.d(year_km)|round(-2) if year_km else 0 %}{% set pace = _('vd.per_year', v=fnum(per_year, 0), u=units.dist_unit) if per_year else '' %}{% set _x = figures.append(('speedometer', _('f.odometer'), fnum(units.d(odometer)), units.dist_unit, pace, _('vd.src_car') if odo_from_car else '')) %}{% endif %}
+  {% if year %}{% set years = car_age|int if car_age is not none else None %}{% set age = (_('vd.reg_one') if years == 1 else _('vd.reg_n', n=years)) if v.first_reg else (_('vd.age_one') if years == 1 else _('vd.age_n', n=years)) %}{% set _x = figures.append(('calendar-today', _('f.year'), year, '', age if years else '', _('vd.src_vin') if vin_year and not v.year else '')) %}{% endif %}
+  {# the four traits of the car: tiles like the figures - a coloured symbol, what it is and its word #}
+  {% set traits = [] %}
+  {% if v.fuel_type %}{% set energy = _('fuel_type.' ~ v.fuel_type) ~ (' + ' ~ (_('fuel2.electric') if v.fuel2_type == 'electric' else _('fuel_type.' ~ v.fuel2_type)) if v.fuel2_type else '') %}{% set _x = traits.append(('gas-station', 'c2', _('vd.group_energy'), energy)) %}{% endif %}
+  {% if v.transmission %}{% set _x = traits.append(('car-shift-pattern', 'c4', _('f.transmission'), _('transmission.' ~ v.transmission))) %}{% endif %}
+  {% if v.drivetrain %}{% set _x = traits.append(('drivetrain', 'c3', _('f.drivetrain'), _('drivetrain.' ~ v.drivetrain))) %}{% endif %}
+  {% if v.body_type %}{% set _x = traits.append(('body-type', 'c1', _('f.body_type'), _('body_type.' ~ v.body_type))) %}{% endif %}
   <div class="card vd-hero">
-    <div class="vd-head">
+    <div class="vd-head{{ ' nopic' if not picture }}">
       <div class="vd-id">
+        {% if v.make %}<div class="vd-make">{{ v.make }}</div>{% endif %}
         <div class="vd-name">{{ v.name }}</div>
-        <div class="vd-plate">{% if v.plate %}<span class="plate-chip">{{ v.plate }}</span>{% endif %}<span>{{ [v.make, v.model, v.variant]|select|join(' ') }}</span></div>
+        {% set model_line = [v.model, v.variant]|select|join(' ') %}
+        {% if v.plate or model_line %}<div class="vd-plate">{% if v.plate %}<span class="plate-chip">{{ v.plate }}</span>{% endif %}{% if model_line %}<span>{{ model_line }}</span>{% endif %}</div>{% endif %}
       </div>
+      {% if picture %}<div class="vd-pic{{ ' photo' if not picture.cut }}">{% if picture.row %}<img src="{{ base }}/v/{{ v.slug }}/media/{{ picture.row.id }}/file" alt="">{% else %}<img src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt="">{% endif %}</div>{% endif %}
     </div>
-    {% set km = (fnum(units.d(odometer)) ~ ' ' ~ units.dist_unit) if odometer else None %}
-    <div class="vd-facts">
-      {% if year %}<span class="vd-fact" title="{{ _('f.year') }}">{{ icon('calendar-today', 15) }}{{ year }}{% if vin_year and not v.year %}<span class="src">{{ _('vd.src_vin') }}</span>{% endif %}</span>{% endif %}
-      {% if v.fuel_type %}<span class="vd-fact" title="{{ _('f.fuel_type') }}">{{ icon('gas-station', 15) }}{{ _('fuel_type.' ~ v.fuel_type) }}</span>{% endif %}
-      {% if power %}<span class="vd-fact" title="{{ _('f.power_kw') }}">{{ icon('engine', 15) }}{{ power }}</span>{% endif %}
-      {% if v.transmission %}<span class="vd-fact" title="{{ _('f.transmission') }}">{{ icon('car-shift-pattern', 15) }}{{ _('transmission.' ~ v.transmission) }}</span>{% endif %}
-      {% if km %}<span class="vd-fact" title="{{ _('f.odometer') }}">{{ icon('speedometer', 15) }}{{ km }}{% if odo_from_car %}<span class="src">{{ _('vd.src_car') }}</span>{% endif %}</span>{% endif %}
-    </div>
+    {# ONE grid for all tiles, so a car with gaps has no lonely wide ones: up to four in a row, more are shared evenly between two rows (5 = 3+2, 6 = 3+3, 7 = 4+3) #}
+    {% set n = traits|length + figures|length %}
+    {% set upper = n if n <= 4 else (n + 1) // 2 %}
+    {% set tiles = namespace(i=0) %}
+    {% if n %}<div class="vd-tiles">{% for ic, chip, label, word in traits %}{% set tiles.i = tiles.i + 1 %}
+      <div class="vd-spec vd-fact {{ chip }} of{{ upper if tiles.i <= upper else n - upper }}"><span class="vd-sl">{{ icon(ic, 14) }}{{ label }}</span><b class="vd-sw">{{ word }}</b></div>{% endfor %}{% for ic, label, value, unit, sub_line, src in figures %}{% set tiles.i = tiles.i + 1 %}{% set chip = {'engine': 'c6', 'piston': 'c5', 'battery': 'c2', 'speedometer': 'c1', 'calendar-today': 'c7'}[ic] %}
+      <div class="vd-spec {{ chip }} of{{ upper if tiles.i <= upper else n - upper }}"><span class="vd-sl">{{ icon(ic, 14) }}{{ label }}</span><span class="vd-sv">{{ value }}{% if unit %} <small>{{ unit }}</small>{% endif %}</span>{% if sub_line or src %}<span class="vd-ss">{% if src %}<span class="vd-from" role="img" aria-label="{{ src }}" title="{{ src }}">{{ icon('check', 12) }}</span>{% endif %}{{ sub_line or src }}</span>{% endif %}</div>{% endfor %}
+    </div>{% endif %}
     {% if v.vin %}<div class="vin-plate"><span class="vin-l">{{ icon('identifier', 14) }}{{ _('f.vin') }}{% if v.vin_verified %} <span class="vin-ok" aria-label="{{ _('vin.verified') }}">{{ icon('check', 12) }}<span>{{ _('vin.verified') }}</span></span>{% endif %}</span>
-      <div class="vin-slot"><code id="vin-val" class="vin-engraved" aria-label="{{ v.vin }}">{% if v.vin|length == 17 %}<span>{{ v.vin[:3] }}</span><span>{{ v.vin[3:9] }}</span><span>{{ v.vin[9:] }}</span>{% else %}{{ v.vin }}{% endif %}</code>
+      <div class="vin-slot"><code id="vin-val" class="vin-engraved">{{ v.vin }}</code>
       <button type="button" class="icon-btn vin-copy" data-copy="{{ v.vin }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}">{{ icon('content-copy', 16) }}</button></div></div>{% endif %}
   </div>
   <div class="vd-groups">
@@ -40,45 +55,47 @@
     {% set body_g1 %}
       {{ row('calendar-today', _('f.build_date'), fdate(v.build_date) if v.build_date else None, True) }}
       {{ row('calendar-today', _('f.first_reg'), fdate(v.first_reg) if v.first_reg else None, True) }}
+      {% if insp %}{% set over = insp_days is not none and insp_days < 0 %}{{ row('calendar', _('vd.insp_next'), field_value(insp['due_date'][:7]) if insp['month_only'] else fdate(insp['due_date']), True, _('due.overdue_days', n=-insp_days) if over else None, False, over) }}{% endif %}
       {% if insp_estimate %}{{ row('calendar', _('f.insp_estimate'), fdate(insp_estimate), False, _('vd.src_calc')) }}{% endif %}
       {{ row('information-outline', _('f.model_type'), v.model_type, True) }}
-      {{ row('file-document-outline', _('f.hsn_tsn'), ((v.hsn or '–') ~ ' / ' ~ (v.tsn or '–')) if (v.hsn or v.tsn) else None, True) }}
+      {% if v.hsn and v.tsn %}{{ row('file-document-outline', _('f.hsn_tsn'), v.hsn ~ ' / ' ~ v.tsn, True, copy=v.hsn ~ '/' ~ v.tsn) }}{% else %}{{ row('file-document-outline', _('f.hsn'), v.hsn, True, copy=v.hsn) }}{{ row('file-document-outline', _('f.tsn'), v.tsn, True, copy=v.tsn) }}{% endif %}
       {{ rows_end() }}
     {% endset %}
     {% if body_g1|trim %}<div class="vd-g g1"><div class="vd-group-h">{{ _('vd.group_vehicle') }}</div><div class="vd-group">{{ body_g1|safe }}</div></div>{% endif %}  {# a group with nothing in it has no heading either #}
     {% set body_g3 %}
-      {{ row('gas-station', _('f.fuel_type'), _('fuel_type.' ~ v.fuel_type)) }}
-      {% if v.fuel2_type %}{{ row('gas-station', _('f.fuel2_type'), _('fuel_type.' ~ v.fuel2_type)) }}{% endif %}
-      {% if v.fuel_type != 'electric' %}{{ row('gas-station', _('f.tank').split(' (')[0], (fnum(units.v(v.tank_l), 0) ~ ' ' ~ units.vol_unit()) if v.tank_l else None, True) }}{% endif %}
-      {% if v.fuel_type in ('electric', 'hybrid') or v.battery_kwh %}{{ row('battery', _('f.battery_kwh').split(' (')[0], (fnum(v.battery_kwh, 1) ~ ' kWh') if v.battery_kwh else None, True) }}{% endif %}
+      {% if v.fuel_type != 'electric' or v.fuel2_type %}{{ row('gas-station', _('f.tank').split(' (')[0], (fnum(units.v(v.tank_l), 0) ~ ' ' ~ units.vol_unit()) if v.tank_l else None, True) }}{% endif %}
+      {% if has_ccm_tile and v.battery_kwh %}{{ row('battery', _('f.battery_kwh').split(' (')[0], (fnum(v.battery_kwh, 1) ~ ' kWh') if v.battery_kwh else None, True) }}{% endif %}
       {% if v.plug_ac or v.plug_dc %}{% set plug_list = ([v.plug_ac] + ([v.plug_dc] if v.plug_dc != v.plug_ac else []))|select|list %}{% set plug_txt %}{% for p in plug_list %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}{{ row('plug', _('vd.plugs'), plug_txt|trim, True) }}{% endif %}
       {{ row('lightning-bolt', _('f.battery_short'), v.battery) }}
       {{ rows_end() }}
     {% endset %}
     {% if body_g3|trim %}<div class="vd-g g3"><div class="vd-group-h">{{ _('vd.group_energy') }}</div><div class="vd-group">{{ body_g3|safe }}</div></div>{% endif %}  {# a group with nothing in it has no heading either #}
+    {% set body_g4 %}
+      {{ row('palette', _('f.color'), v.color) }}
+      {{ row('information-outline', _('f.paint_code'), v.paint_code, True, copy=v.paint_code) }}
+      {{ rows_end() }}
+    {% endset %}
+    {% if body_g4|trim %}<div class="vd-g g4"><div class="vd-group-h">{{ _('vd.group_papers') }}</div><div class="vd-group">{{ body_g4|safe }}</div></div>{% endif %}  {# a group with nothing in it has no heading either #}
     </div>
     <div class="vd-col">
     {% set body_g2 %}
-      {{ row('engine', _('f.engine'), engine_line, False, None, True) }}
+      {% if not has_ccm_tile %}{{ row('engine', _('f.engine'), v.engine, False, None, True) }}{% endif %}
+      {% if v.fuel_type == 'electric' and v.displacement_ccm %}{{ row('piston', _('vd.displacement'), fnum(v.displacement_ccm) ~ ' cm³', True) }}{% endif %}
       {{ row('information-outline', _('f.engine_code'), v.engine_code, True) }}
       {{ row('information-outline', _('f.gearbox_code'), v.gearbox_code, True) }}
-      {{ row('drivetrain', _('f.drivetrain'), _('drivetrain.' ~ v.drivetrain) if v.drivetrain else None) }}
-      {{ row('car-shift-pattern', _('f.transmission'), _('transmission.' ~ v.transmission) if v.transmission else None) }}
-      {{ row('body-type', _('f.body_type'), _('body_type.' ~ v.body_type) if v.body_type else None) }}
+      {{ row('cloud-outline', _('f.emission_class'), emission_classes.get(v.emission_class) if v.emission_class else None) }}
+      {{ row('cloud-outline', _('f.co2_g_km').split(' (')[0], (fnum(v.co2_g_km, 0) ~ ' g/km') if v.co2_g_km is not none else None, True) }}
+      {{ row('shield-check', _('f.env_badge'), _('env_badge.' ~ v.env_badge) if v.env_badge in env_badges else None) }}
       {{ row('seat', _('f.seats'), v.seats, True) }}
+      {{ row('weight', _('f.empty_weight_kg').split(' (')[0], (fnum(v.empty_weight_kg, 0) ~ ' kg') if v.empty_weight_kg else None, True) }}
       {{ row('weight', _('f.gross_weight_kg').split(' (')[0], (fnum(v.gross_weight_kg, 0) ~ ' kg') if v.gross_weight_kg else None, True) }}
+      {{ row('weight', _('f.tow_braked_kg').split(' (')[0], (fnum(v.tow_braked_kg, 0) ~ ' kg') if v.tow_braked_kg is not none else None, True) }}
+      {{ row('weight', _('f.tow_unbraked_kg').split(' (')[0], (fnum(v.tow_unbraked_kg, 0) ~ ' kg') if v.tow_unbraked_kg is not none else None, True) }}
       {{ row('oil', _('f.oil_spec'), v.oil_spec, True) }}
       {{ row('oil', _('f.oil_l').split(' (')[0], (fnum(units.v(v.oil_l), 1) ~ ' ' ~ units.vol_unit()) if v.oil_l else None, True) }}
       {{ rows_end() }}
     {% endset %}
     {% if body_g2|trim %}<div class="vd-g g2"><div class="vd-group-h">{{ _('vd.group_tech') }}</div><div class="vd-group">{{ body_g2|safe }}</div></div>{% endif %}  {# a group with nothing in it has no heading either #}
-    {% set body_g4 %}
-      {{ row('card-text-outline', _('f.plate'), v.plate, True) }}
-      {{ row('palette', _('f.color'), v.color) }}
-      {{ row('information-outline', _('f.paint_code'), v.paint_code, True) }}
-      {{ rows_end() }}
-    {% endset %}
-    {% if body_g4|trim %}<div class="vd-g g4"><div class="vd-group-h">{{ _('vd.group_papers') }}</div><div class="vd-group">{{ body_g4|safe }}</div></div>{% endif %}  {# a group with nothing in it has no heading either #}
     </div>
   </div>
   {% if v.notes %}<div class="vd-notes"><div class="vd-group-h">{{ _('f.notes') }}</div><div class="card vd-extra"><div class="vd-extra-t">{{ v.notes }}</div></div></div>{% endif %}

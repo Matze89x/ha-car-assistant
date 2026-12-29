@@ -327,7 +327,10 @@ def _same_origin(request: Request) -> bool:
     origin = request.headers.get("Origin") or request.headers.get("Referer")
     if not origin:
         return False
-    host = urlparse(origin).netloc
+    parsed = urlparse(origin)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:  # "null", file:, data: - an empty name matches nothing
+        return False
+    host = parsed.netloc
     allowed = {request.headers.get("Host", ""), request.headers.get("X-Forwarded-Host", "").split(",")[0].strip()}
     if config.external_url():
         allowed.add(urlparse(config.external_url()).netloc)
@@ -423,6 +426,9 @@ async def traffic_meter(request: Request, call_next):
     return response
 
 
+PEOPLE_PATHS = ("/account/", "/settings/user", "/setup/")  # the pages and routes that decide about accounts
+
+
 @app.middleware("http")
 async def guard(request: Request, call_next):
     client = request.client.host if request.client else ""
@@ -461,8 +467,8 @@ async def guard(request: Request, call_next):
                     if request.method in ("GET", "HEAD"):
                         return RedirectResponse("/password", status_code=303)  # (from outside: no ingress path)
                     return Response("Choose your own password first.", status_code=403)
-                elif user["has_pin"]:
-                    with db.tx() as conn:
+                elif user["has_pin"] and (not safe_method or "text/html" in request.headers.get("Accept", "")):
+                    with db.tx() as conn:  # (a page that asks for news by itself is nobody using it)
                         accounts.mark_active(conn, token, user)
             if user is None and not auth_web.is_public(path):
                 if request.method in ("GET", "HEAD"):
@@ -478,6 +484,10 @@ async def guard(request: Request, call_next):
     base = request.headers.get("X-Ingress-Path", "")
     request.state.base = base if INGRESS_PATH.match(base) else ""
     drawn = not path.startswith(("/static/", "/icon/"))
+    if path.startswith(PEOPLE_PATHS) and rights.ha_user_id(request):
+        # accounts and people: who may change whom is decided with what Home Assistant says NOW, not with a list of up to an hour ago - a change asks
+        # every time (before any transaction: it goes over the network)
+        await run_in_threadpool(hausers.refresh, hausers.OPEN_S if request.method in ("GET", "HEAD") else 0)
     if drawn and not request.state.external and config.stored_setting(rights.SWITCH) == "1":
         await run_in_threadpool(rights.welcome, request, signed_in_name(request))  # (a user of Home Assistant who is new: their account)
     with db.tx() as conn:
@@ -1239,6 +1249,8 @@ def parse_vehicle(form: dict[str, str], vehicle: sqlite3.Row | None = None) -> d
         ("drivetrain", entities.DRIVETRAINS, "f.drivetrain"),
         ("transmission", entities.TRANSMISSIONS, "f.transmission"),
         ("body_type", entities.BODY_TYPES, "f.body_type"),
+        ("emission_class", entities.EMISSION_CLASSES, "f.emission_class"),
+        ("env_badge", entities.ENV_BADGES, "f.env_badge"),
         ("plug_ac", entities.PLUGS_AC, "f.plug_ac"),
         ("plug_dc", entities.PLUGS_DC, "f.plug_dc"),
     ):
@@ -1253,7 +1265,14 @@ def parse_vehicle(form: dict[str, str], vehicle: sqlite3.Row | None = None) -> d
     values["oil_spec"] = (form.get("oil_spec") or "").strip()[:200] or None
     oil = (form.get("oil_l") or "").strip()
     values["oil_l"] = entities.parse_float(oil, "f.oil_l") if oil else None
-    for key, low, high in (("seats", 1, 99), ("gross_weight_kg", 100, 99999)):
+    for key, low, high in (
+        ("seats", 1, 99),
+        ("gross_weight_kg", 100, 99999),
+        ("empty_weight_kg", 100, 99999),
+        ("tow_braked_kg", 0, 99999),
+        ("tow_unbraked_kg", 0, 99999),
+        ("co2_g_km", 0, 999),
+    ):
         raw = (form.get(key) or "").strip()
         if raw:
             if not raw.isdigit() or not low <= int(raw) <= high:
@@ -1345,10 +1364,17 @@ def add_certificate_inspection(conn: sqlite3.Connection, vid: int, form: dict[st
 def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict | None = None, error=None, status: int = 200):
     odometer = None
     has_inspection = False
+    pass_photos: list[int] = []
     if vehicle is not None:
         with db.tx() as conn:
             odometer = summary.current_odometer(conn, vehicle["id"])
             has_inspection = _open_inspection(conn, vehicle["id"])
+            pass_photos = [
+                r["id"]
+                for r in conn.execute(
+                    "SELECT id FROM vehicle_media WHERE vehicle_id = ? AND kind = 'photo' ORDER BY id DESC", (vehicle["id"],)
+                )
+            ]
     shown = form or (_shown_vehicle(vehicle) if vehicle else {})  # a new car preselects nothing: the energy has to be chosen
     is_locked = vehicle is not None and energy.locked(vehicle)
     if is_locked:  # the energy of a car is chosen once: the form shows what the car has, whatever was typed before
@@ -1376,6 +1402,8 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         drivetrains=entities.DRIVETRAINS,
         transmissions=entities.TRANSMISSIONS,
         body_types=entities.BODY_TYPES,
+        env_badges=entities.ENV_BADGES,
+        emission_classes=entities.EMISSION_CLASSES,
         plugs_ac=entities.PLUGS_AC,
         plugs_dc=entities.PLUGS_DC,
         tab="edit" if vehicle else None,
@@ -1387,6 +1415,7 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         reg_scan_on=receipt_available(),  # a photo of the registration certificate fills in the empty fields (needs text recognition on the server)
         odo_scan_on=receipt_available(),  # ... and a photo of the odometer fills in the reading of a new car (the same text recognition)
         has_inspection=has_inspection,
+        pass_photos=pass_photos,
         insp_hint=inspection.first_reg_hint(i18n.translator(config.language())),
     )
 
@@ -1497,7 +1526,8 @@ def _week_km(conn: sqlite3.Connection, vid: int) -> tuple[list[tuple[str, float]
     for r in conn.execute(
         "SELECT date, distance_km, start_km, end_km FROM trips WHERE vehicle_id = ? AND date >= ?", (vid, days[0].isoformat())
     ):
-        km = r["distance_km"] if r["distance_km"] else ((r["end_km"] or 0) - (r["start_km"] or 0))
+        both = r["start_km"] is not None and r["end_km"] is not None  # (with one reading only, how far is not known)
+        km = r["distance_km"] if r["distance_km"] is not None else (r["end_km"] - r["start_km"] if both else 0)
         if r["date"][:10] in per_day and km and km > 0:
             per_day[r["date"][:10]] += float(km)
     t = i18n.translator(config.language())
@@ -1531,6 +1561,22 @@ def _last_trip(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
         "SELECT date, distance_km, start_km, end_km, start_time, end_time, end_date FROM trips WHERE vehicle_id = ? ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
         (vid,),
     ).fetchone()
+
+
+def _earlier_trips(conn: sqlite3.Connection, vid: int) -> list[sqlite3.Row]:
+    """The Trips tile, detailed level: the three trips before the last one."""
+    return conn.execute(
+        "SELECT date, distance_km, start_km, end_km FROM trips WHERE vehicle_id = ? ORDER BY date DESC, start_time DESC, id DESC LIMIT 3 OFFSET 1",
+        (vid,),
+    ).fetchall()
+
+
+def _earlier_fill_ups(conn: sqlite3.Connection, vid: int) -> list[sqlite3.Row]:
+    """The Fuel tile, detailed level: the three fill-ups of the first fuel before the last one."""
+    return conn.execute(
+        "SELECT date, amount, price_total FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = 'main' ORDER BY date DESC, id DESC LIMIT 3 OFFSET 1",
+        (vid,),
+    ).fetchall()
 
 
 def _costs_tile(conn: sqlite3.Connection, vid: int) -> dict:
@@ -1589,6 +1635,8 @@ def vehicle_overview(request: Request, vid: int):
         )  # the Workshop tile: the jobs of the plan
         last_trip = _last_trip(conn, vid) if "trips" in drawn else None
         last_fuel = _last_fill_up(conn, vid) if "fuel" in drawn else None
+        earlier_trips = _earlier_trips(conn, vid) if last_trip else []
+        earlier_fuel = _earlier_fill_ups(conn, vid) if last_fuel else []
         has_tasks = conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone() is not None
         odo_next = summary.next_service_km(conn, vid, s["odometer"])
         from . import reminders as _rem
@@ -1599,6 +1647,7 @@ def vehicle_overview(request: Request, vid: int):
         intervals = fuelstats.intervals(conn, vid) if "fuel_avg" in drawn else []
         stats = fuelstats.overall(conn, vid, ivs=intervals) if "fuel_avg" in drawn else {}
         cons_pts = [i.per_100 for i in intervals][-10:]
+        earlier_cons = intervals[-4:-1][::-1]
         price_pts = [v for _d, v in fuelstats.price_series(conn, vid)][-10:] if "fuel" in drawn else []
         spark_cons = charts.spark_svg(cons_pts)
         spark_price = charts.spark_svg(price_pts)
@@ -1636,7 +1685,9 @@ def vehicle_overview(request: Request, vid: int):
         dpf_wd = (
             soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf"), soot.regens(conn, vid)) if "dpf" in drawn else None
         )  # the soot filter of a diesel: the figures the car reports, the limits the person wrote into the widget settings
-        battery_wd = battery12.report(live_rows) if "battery" in drawn else None  # the 12 V battery: resting voltage, yellow below 11.9 V
+        battery_wd = (  # the 12 V battery: voltage and charge level, their last days, yellow below the limits of the warning bar
+            battery12.report(live_rows, battery12.days(conn, vid), warnbar.load(conn, vid)["limits"]) if "battery" in drawn else None
+        )
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
         powertrain_wd = cardata.powertrain(live_rows, t) if "powertrain" in drawn else None  # engine and gearbox: only what the car reports
         if dpf_wd:  # (the detailed level of the soot filter's tile: the filter as a drawing)
@@ -1771,6 +1822,9 @@ def vehicle_overview(request: Request, vid: int):
             map_tiles=vehicle_status.map_tiles_enabled(conn),
             last_trip=last_trip,
             last_fuel=last_fuel,
+            earlier_trips=earlier_trips,
+            earlier_fuel=earlier_fuel,
+            earlier_cons=earlier_cons,
             tank_pct=(level.get("main") or {}).get("pct"),
             has_tasks=has_tasks,
             **vehicle_ctx(conn, vehicle, "overview"),
@@ -1946,7 +2000,14 @@ def vehicle_edit(request: Request, vid: int):
             odometer=summary.current_odometer(conn, vid),
             odo_from_car=summary.odometer_from_car(conn, vid),
             vin_year=None if vehicle["year"] else vin_info.model_year(vehicle["vin"]),
-            insp_estimate=None if summary.next_inspection(conn, vid) else _iso(summary.inspection_estimate(vehicle["first_reg"])),
+            car_age=summary.age_years(vehicle["first_reg"] or vehicle["build_date"]),
+            pace_year=ahead.km_year(summary.km_per_day(conn, vid)),  # (the same figure as on the odometer tile of the Dashboard)
+            picture=media.passport_picture(conn, vid, vehicle["pass_picture"]),
+            insp=(coming := summary.next_inspection(conn, vid)),  # (None also for a person who may not see the appointments)
+            insp_days=(date.fromisoformat(coming["due_date"][:10]) - summary.today()).days if coming else None,
+            insp_estimate=None if coming else _iso(summary.inspection_estimate(vehicle["first_reg"])),
+            env_badges=entities.ENV_BADGES,
+            emission_classes=entities.EMISSION_CLASSES,
             equip=equipment.groups(conn, vid, config.language()),
             equip_status=equipment.STATUSES,
             picker_icons=icon_set.PICKER_ICONS,
@@ -1973,6 +2034,8 @@ async def vehicle_update(request: Request, vid: int):
             new_slug = slugs.unique(conn, values["name"], vid)
             conn.execute("UPDATE vehicles SET slug = ? WHERE id = ?", (new_slug, vid))
             await save_photo(conn, vid, raw.get("photo"))
+            if "pass_picture" in form:
+                media.set_passport_picture(conn, vid, form["pass_picture"])
             if rights.allows(conn, request, vid, "appointments", "edit"):  # (the scan may offer the next inspection as an appointment)
                 add_certificate_inspection(conn, vid, form)
         except FormError as exc:
@@ -4804,11 +4867,11 @@ async def settings_restore(request: Request):
 
 @app.exception_handler(404)
 async def not_found(request: Request, exc):
-    return (
-        render(request, "error.html", status=404, nf_path=request.url.path[:120])
-        if hasattr(request.state, "base")
-        else Response("Not found", status_code=404)
-    )
+    # the layout names cars and plates: never for a stranger, a plugin's token or an open address (icons, static files)
+    stranger = getattr(request.state, "external", False) and getattr(request.state, "user", None) is None
+    if not hasattr(request.state, "base") or stranger or auth_web.is_public(request.url.path) or getattr(request.state, "api_token", None):
+        return Response("Not found", status_code=404)
+    return render(request, "error.html", status=404, nf_path=request.url.path[:120])
 
 
 @app.exception_handler(rights.Denied)

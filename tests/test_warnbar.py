@@ -54,7 +54,10 @@ def test_the_choices_of_a_car_are_kept_and_kept_in_range(client):
     _edit(client, s, id="diag", on=0)
     _edit(client, s, id="dpf", on=0)
     assert _edit(client, s, id="hu", lim_hu_days=90)["limits"] == {"hu_days": "90"}
-    assert _edit(client, s, id="battery", lim_battery_v="99")["limits"] == {"battery_v": "13"}  # a limit stays in its range
+    assert _edit(client, s, id="battery", lim_battery_v="99")["limits"] == {
+        "battery_v": "13",
+        "battery_pct": "50",
+    }  # a limit stays in its range (the field has two)
     assert _edit(client, s, id="oil", lim_oil_pct="abc")["limits"] == {"oil_pct": "25"}  # no number: the default
     with db.tx() as conn:
         got = warnbar.load(conn, vid)
@@ -92,7 +95,7 @@ def test_empty_and_impossible_numbers_give_the_default_and_a_comma_counts(client
         _edit(client, s, id="battery", lim_battery_v="12,4")
         with db.tx() as conn:
             assert warnbar.load(conn, vid)["limits"]["battery_v"] == 12.4
-        assert _edit(client, s, id="battery", lim_battery_v=text)["limits"] == {"battery_v": "11.9"}, text
+        assert _edit(client, s, id="battery", lim_battery_v=text)["limits"] == {"battery_v": "11.9", "battery_pct": "50"}, text
         assert json.loads(_stored(vid))["limits"] == {}
     assert _edit(client, s, id="frost", lim_frost_c="-4")["limits"] == {"frost_c": "-4"}
     assert _edit(client, s, id="frost", lim_frost_c="-0,02")["limits"] == {"frost_c": "0"}  # never "-0"

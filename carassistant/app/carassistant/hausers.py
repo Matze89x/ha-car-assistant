@@ -22,6 +22,7 @@ from . import accounts, db, halive
 RELINK = "rights.relink_check"  # set by a restore: the links of the file may be the ids of another Home Assistant
 CACHE = "rights.ha_users"  # what Home Assistant said last: [{id, name, username, admin, owner, active}]
 FRESH_S = 60  # asked again after this long (the background job): a change in Home Assistant shows within a minute or two
+IDLE_S = 3600  # ... and this long where nothing hangs on it (``background_age``): every question is a connection Home Assistant writes into its log
 OPEN_S = 5  # opening Settings -> User asks at once, but not again for every reload right after
 RETRY_S = 30  # an id nobody knows asks at once - but not more often than this
 _asked = 0.0
@@ -38,6 +39,21 @@ def known(conn: sqlite3.Connection) -> list[dict]:
 
 def person(conn: sqlite3.Connection, ha_id: str) -> dict | None:
     return next((u for u in known(conn) if u["id"] == ha_id), None)
+
+
+def background_age(conn: sqlite3.Connection) -> int:
+    """How old the list may get when nobody is looking. Every minute while the rights are on, or while somebody who can be deleted in Home Assistant (not
+    its owner) has a way of their own to the app or its messages: a password, a passkey or a registered phone; and while there is no answer yet. Else
+    once an hour - the pages and routes about accounts ask at once anyway (web.py, ``PEOPLE_PATHS``)."""
+    from . import rights  # (rights.py imports this module)
+
+    if rights.enabled(conn) or not known(conn):  # (no answer yet - Home Assistant may still be starting: ask again soon)
+        return FRESH_S
+    held = conn.execute(
+        "SELECT 1 FROM users u WHERE u.ha_id IS NOT NULL AND u.ha_owner = 0 AND (COALESCE(u.pw_hash, '') <> ''"
+        " OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id) OR EXISTS (SELECT 1 FROM push_devices d WHERE d.user_id = u.id))"
+    ).fetchone()
+    return FRESH_S if held else IDLE_S
 
 
 def refresh(max_age: float = FRESH_S) -> bool:

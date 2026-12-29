@@ -72,6 +72,13 @@ LIMITS: tuple[tuple[str, str, float, float, float], ...] = (
     ("appts", "appt_days", 14, 1, 120),  # other appointments: this many days before
     ("adblue", "adblue_km", 2400, 100, 20000),  # AdBlue: yellow at this range (red at a third of it)
     ("battery", "battery_v", battery12.WARN_V, 10.0, 13.0),  # the 12 V battery: yellow below this voltage (red 0.4 V lower)
+    (
+        "battery",
+        "battery_pct",
+        battery12.WARN_PCT,
+        10,
+        90,
+    ),  # ... or below this charge level, where the car reports one (red 15 points lower)
     ("dpf", "dpf_aborted", 1, 1, 20),  # soot filter: yellow from this many aborted regenerations (red at three times)
     ("oil", "oil_pct", 25, 1, 100),  # oil: yellow at this level (red at half)
     ("additive", "additive_pct", 15, 1, 100),  # additive of a diesel: yellow at this level (red at a third of it)
@@ -88,6 +95,7 @@ LIMIT_LABELS = {
     "appt_days": "wbar.lim_appt_days",
     "adblue_km": "wbar.lim_adblue_km",
     "battery_v": "wbar.lim_battery_v",
+    "battery_pct": "wbar.lim_battery_pct",
     "dpf_aborted": "wbar.lim_dpf_aborted",
     "oil_pct": "wbar.lim_oil_pct",
     "additive_pct": "wbar.lim_additive_pct",
@@ -160,7 +168,7 @@ CHANNELS: dict[str, tuple[str, ...]] = {
     "charging": ("charging", "plugged", "battery_pct", "charge_power_kw"),
     "dpf": ("dpf_soot_g", "dpf_regen_aborted", "dpf_regen_km_since"),
     "adblue": ("adblue_level_pct", "adblue_range_km"),
-    "battery": ("battery_12v_v",),
+    "battery": ("battery_12v_v", "battery_12v_pct"),
     "tyres": ("tyre_pressure_bar",),
     "oil": ("oil_level_pct", "oil_warning"),
     "coolant": ("coolant_temp_c", "coolant_low"),
@@ -419,10 +427,10 @@ def build(
             items.append(_item("adblue", tone, text, t("wbar.adblue")))
 
     if "battery" not in off:
-        volts = _num(live, "battery_12v_v")
-        if volts is not None and 0 < volts < 30 and volts < lim["battery_v"]:
-            tone = "overdue" if volts < lim["battery_v"] - 0.4 else "soon"
-            items.append(_item("battery", tone, t("wbar.below", v=fnum(lim["battery_v"], 1)), t("wbar.battery")))
+        low = battery12.low(live, lim)  # ONE field for the voltage and the charge level: the charge level is named first
+        if low:
+            what = t("wbar.below_pct", v=fnum(lim["battery_pct"])) if "pct" in low else t("wbar.below", v=fnum(lim["battery_v"], 1))
+            items.append(_item("battery", "overdue" if "red" in low else "soon", what, t("wbar.battery")))
 
     if "tyres" not in off:
         low = status.low_tyres(conn, vehicle["id"], live)

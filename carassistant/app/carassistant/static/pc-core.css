@@ -70,15 +70,45 @@ body::before { content:''; position:fixed; left:0; right:0; top:0; bottom:0; z-i
 .page-head:has(> .back-btn) .actions { margin-left: auto; }
 
 /* Vehicle data: hero card, grouped list, "from car" / "from VIN" badges */
-.vd { container-type: inline-size; }
+.vd { container: vd / inline-size; }
+/* The data sheet of the car (docs/design.md, "Vehicle passport"): an ordinary card, the picture on the glow of the dashboard and the known figures as tiles */
 .vd-hero { padding: 18px; margin-bottom: 6px; }
-.vd-head { display: flex; align-items: flex-start; gap: 12px; }
-.vd-id { flex: 1; min-width: 0; }
-.vd-name { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.vd-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); align-items: center; }
+.vd-id { min-width: 0; }
+.vd-make { font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); }
+.vd-name { font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; overflow-wrap: anywhere; }
+.vd-pic { position: relative; min-width: 0; display: flex; justify-content: center; align-items: center; }
+.vd-pic::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: 2%; height: 28%; background: linear-gradient(90deg, rgba(var(--accent-rgb), .55), rgba(var(--ok-rgb), .45)); filter: blur(18px); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, var(--black) 0%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, var(--black) 0%, transparent 100%); }
+.vd-pic img { position: relative; display: block; width: 100%; height: auto; max-width: 420px; max-height: 240px; object-fit: contain; filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .45)); }
+.vd-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-win); margin-top: var(--sp-win); }
+@container vd (max-width: 519.98px) { .vd-tiles > .vd-spec:last-child:nth-child(odd) { grid-column: 1 / -1; } }  /* an odd number of tiles: the last one takes the row */
+.vd-spec { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sp-pad); border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); container-type: inline-size; }
+.vd-sl { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.vd-sl .ico { flex: 0 0 auto; color: var(--accent); }
+.vd-sv { font: 700 clamp(16px, 19cqi, 32px)/1.1 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vd-sv small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.vd-ss { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.vd-ss .src { margin-left: 2px; }
+@container vd (max-width: 380px) { .vd-spec { padding-left: 10px; padding-right: 10px; } .vd-sl { letter-spacing: .01em; gap: 4px; } }  /* two instruments side by side on a phone: the label keeps one line */
+@container (max-width: 170px) { .vd-sl { letter-spacing: 0; font-size: 10px; gap: 4px; } }  /* a narrow figure tile: its name stays on one line ("KILOMETERSTAND") */
+@container (max-width: 105px) { .vd-sl .ico, .vd-ss .vd-from { display: none; } .vd-ss { font-size: 11px; } }  /* a very narrow tile (320 px phone): words before symbols (a container query measures INSIDE the padding) */
+@container vd (min-width: 520px) {
+  .vd-tiles { grid-template-columns: repeat(12, minmax(0, 1fr)); }  /* twelfths: a row of 1, 2, 3 or 4 tiles is always full */
+  .vd-tiles > .of1 { grid-column: span 12; }
+  .vd-tiles > .of2 { grid-column: span 6; }
+  .vd-tiles > .of3 { grid-column: span 4; }
+  .vd-tiles > .of4 { grid-column: span 6; }  /* (four side by side need 600 px, see below) */
+}
+@container vd (min-width: 600px) { .vd-tiles > .of4 { grid-column: span 3; } }
+@container vd (min-width: 690px) {
+  .vd-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--sp-pad); }
+  .vd-name { font-size: 40px; }
+}
 .vd-plate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; font-size: 13px; color: var(--muted); }
 .plate-chip { font: 700 13px 'Space Mono', ui-monospace, monospace; letter-spacing: .06em; padding: 4px 10px; border-radius: var(--r-s); background: rgba(var(--fg-rgb),.08); color: var(--text); border: 1px solid var(--glass-b); }
 .vd-groups { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; align-items: start; }
 .vd-col { display: contents; }
+.vd-groups:not(:has(.vd-g)) { display: none; }  /* everything stands on the tiles already */
 
 /* narrow: one column, the groups in their order */
 .vd-g.g1 { order: 1; }
@@ -88,7 +118,9 @@ body::before { content:''; position:fixed; left:0; right:0; top:0; bottom:0; z-i
 @container (min-width: 690px) {
   /* wide: two columns that each run on by themselves (vehicle + energy | technology + papers): no gap under a short group because the other one is tall */
   .vd-groups { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: var(--sp-win); }
+  .vd-groups:not(:has(> .vd-col:first-child > .vd-g)), .vd-groups:not(:has(> .vd-col:last-child > .vd-g)) { grid-template-columns: minmax(0,1fr); }  /* nothing for one column: no blank half */
   .vd-col { display: block; min-width: 0; }
+  .vd-col:not(:has(> .vd-g)) { display: none; }
   .vd-g { order: 0; }
 }
 .vd-group-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin: var(--sp-label-top) var(--sp-label-x) var(--sp-label-bottom); }
@@ -102,8 +134,8 @@ body::before { content:''; position:fixed; left:0; right:0; top:0; bottom:0; z-i
 /* the lines between the tiles: below every row, right of the left one (see below) */
 .vd-row.wide { grid-column: 1 / -1; }
 .vd-l { display: flex; align-items: center; gap: 7px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
-.vd-l .ico { width: 15px; height: 15px; color: var(--accent); }
-.vd-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.vd-l .ico { flex: 0 0 auto; box-sizing: content-box; width: 14px; height: 14px; padding: 4px; border-radius: var(--r-s); background: rgba(var(--accent-rgb), .14); color: var(--accent); }
+.vd-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; min-width: 0; }
 .vd-v .mono { font-size: 14px; }
 .vd-v .pre { white-space: pre-wrap; }
 .vd-extra { margin-top: 12px; }
@@ -111,6 +143,7 @@ body::before { content:''; position:fixed; left:0; right:0; top:0; bottom:0; z-i
 .vd-extra-t { font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
 .bk-note { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 12px 4px 0; }
 .src { display: inline-block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ok); border: 1px solid rgba(var(--ok-rgb), .3); border-radius: 999px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; font-family: 'Space Grotesk', sans-serif; }
+.src.late { color: var(--overdue); border-color: rgba(var(--overdue-rgb), .35); }  /* (a date that has passed) */
 
 /* settings: sortable navigation (drag the handle or use the arrows); first four rows = bar, the rest = More */
 .navlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-win); position: relative; counter-reset: navn; }
@@ -2185,12 +2218,14 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .vd-row { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--glass-b); }
 .vd-row.l { box-shadow: inset -1px 0 0 var(--glass-b), inset 0 -1px 0 var(--glass-b); }
 .vd-row.fill { min-height: 0; padding: 0; }
+.vd-row.l:has(+ .vd-row.fill) { grid-column: 1 / -1; box-shadow: inset 0 -1px 0 var(--glass-b); }
+.vd-row.l + .vd-row.fill { display: none; }
 
 /* passport head: the facts you need all the time as one row of chips */
-.vd-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.vd-fact { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); font-size: 14px; font-weight: 600; line-height: 1.2; }
-.vd-fact > .ico { color: var(--accent); flex: 0 0 auto; }
-.vd-fact .src { margin-left: 2px; }
+.vd-sw { font-size: clamp(12px, 12cqi, 15px); line-height: 1.3; overflow-wrap: anywhere; }
+.vd-hero .vin-plate { margin-top: var(--sp-win); }
+.vd-spec.c1 .vd-sl .ico { color: var(--chip-1); } .vd-spec.c2 .vd-sl .ico { color: var(--chip-2); } .vd-spec.c3 .vd-sl .ico { color: var(--chip-3); } .vd-spec.c4 .vd-sl .ico { color: var(--chip-4); } .vd-spec.c5 .vd-sl .ico { color: var(--chip-5); } .vd-spec.c6 .vd-sl .ico { color: var(--chip-6); } .vd-spec.c7 .vd-sl .ico { color: var(--chip-7); }
+.vd-from { display: inline-flex; vertical-align: -1px; margin-right: 4px; color: var(--ok); }
 
 /* trips + km counters on one page */
 .tp-sec { margin: 0; }
@@ -2927,13 +2962,15 @@ details.trip[open] > summary { margin-bottom: 0; }  /* the head of an opened tri
 .trip-kpis b { font-size: 20px; }
 .trip-kpis small { font-size: 12px; color: var(--muted); font-weight: 600; }
 
-/* the VIN like engraved in the car: centred on a plate of its own, spaced in its three groups (maker | vehicle | serial), letters pressed into the surface */
-.vin-plate { container-type: inline-size; display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--btn-edge); background: rgba(var(--fg-rgb), .04); }  /* a calm strip: the label above, the number in plain letters in three groups (maker, car, serial), copy on the right - no engraving */
+/* the VIN on a plate of its own. It is ALWAYS one piece (owner's order): no groups, no spaces, no line break - it must be read and typed as it stands */
+.vin-plate { container-type: inline-size; display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--btn-edge); background: rgba(var(--fg-rgb), .04); }  /* a calm strip: the label above, the whole number under it in plain letters, copy on the right */
 .vin-ok { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--ok); letter-spacing: .04em; text-transform: none; font-size: 11px; }
 .vin-l { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .vin-slot { display: flex; align-items: center; gap: 10px; }
-.vin-engraved { display: flex; flex-wrap: nowrap; gap: .7em; background: none; border: 0; padding: 0; border-radius: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; font: 700 clamp(14px, 5cqw, 24px)/1.3 "Space Mono", ui-monospace, monospace; letter-spacing: .04em; color: var(--text); }
-.vin-copy { flex: none; width: 30px; height: 30px; }
+.vin-engraved { display: block; background: none; border: 0; padding: 0; border-radius: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; font: 700 clamp(14px, 5cqw, 24px)/1.3 "Space Mono", ui-monospace, monospace; letter-spacing: .04em; color: var(--text); }
+.vin-copy, .vd-copy { flex: none; width: 30px; height: 30px; }
+.vd-v:has(.vd-copy) { align-self: stretch; }
+.vd-v .vd-copy { margin: -6px 0 -6px auto; align-self: center; }  /* (at the right end of its value; the row stays as high as its neighbour) */
 
 /* a record card edits in place: tap it, its fields turn into inputs, and under a line the buttons sit on the right */
 .rec-inline { display: none; margin-top: auto; }
@@ -4548,11 +4585,9 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
 
 /* ------------------------------------------------------------------ the zoomable connection map (wide screens; phones keep the cards above) */
 .lmz { position: relative; }
-.lmz-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 18px; margin: 0 0 10px; }
-.lmz-bar .lmz-legend { margin: 0; }
-.lmz-tools { display: inline-flex; align-items: center; gap: 8px; }
-.lmz-count { color: var(--muted); font-size: 12px; margin-right: 6px; }
-.lmz-stage { position: relative; height: clamp(440px, 72vh, 820px); overflow: hidden; border-radius: var(--r-m); background: var(--glass); border: 1px solid var(--glass-b); }
+.lmz-frame { position: relative; }
+.lmz-tools { position: absolute; z-index: 2; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--glass-b); background: var(--card2); box-shadow: 0 6px 18px rgba(0,0,0,.25); }  /* the tools float over the map, like on every map */
+.lmz-stage { position: relative; height: clamp(440px, 72vh, 820px); overflow: hidden; border-radius: var(--r-l); background: radial-gradient(circle at 1px 1px, rgba(var(--fg-rgb), .09) 1px, transparent 0) 0 0 / 22px 22px, var(--glass); border: 1px solid var(--glass-b); }
 .lmz-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lmz-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .lmz-stage.moving .lmz-svg { cursor: grabbing; }
@@ -4611,14 +4646,34 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
 .lmz-sig-body { padding: 0 2px 14px 2px; }
 .lmz-sig-body h3 { margin: 10px 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .lmz-sig-body pre { max-height: 240px; overflow: auto; margin: 0; padding: 10px; border-radius: var(--r-s); background: var(--card2); font-family: "Space Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.lmz.lmz-full { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; overflow-y: auto; padding: 14px; background: var(--bg); }
-.lmz.lmz-full .lmz-stage { flex: 0 0 auto; height: calc(100vh - 110px); }
+.lm-page.lmz-full { position: fixed; inset: 0; z-index: 2100; overflow-y: auto; padding: var(--sp-pad); background: var(--bg); }
+.lm-page.lmz-full .lm-top > .hint, .lm-page.lmz-full .lmz-info { display: none; }
+.lm-page.lmz-full .lmz-stage { height: calc(100vh - 150px); }
 html.lmz-lock { overflow: hidden; }
+/* the head of the connections: search, intro, counts and legend in one card (docs/design.md, "Connections head") */
+.lm-top { display: flex; flex-direction: column; gap: var(--sp-win); margin-bottom: var(--sp-win); position: relative; z-index: 5; overflow: visible; }  /* (the results drop out of the card */
+.lm-top > .hint { margin: 0; }
+.lm-found { margin: 0; font-size: 13px; color: var(--muted); }  /* (what the search found: a status under the field, not an explanation) */
+.lm-find { position: relative; }
+.lm-find .eq-searchbox { margin: 0; }
+.lm-hits { position: absolute; z-index: 6; top: calc(100% + 6px); left: 0; right: 0; max-height: 320px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: var(--card2); box-shadow: 0 14px 34px rgba(0,0,0,.4); }  /* the results, like the suggestions of the map search */
+.lm-hits li { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; overflow-wrap: anywhere; }
+.lm-hits li:hover, .lm-hits li[aria-selected="true"] { background: var(--glass2); }
+.lm-hits li b { font-size: 14px; }
+.lm-hits li small { font-size: 12px; color: var(--muted); }
+.lm-hits li.open b { color: var(--muted); }
+.lmz-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lmz-info .lmz-legend { flex: 1 1 100%; margin: 0; gap: 6px; }
+.lmz-info .lmz-legend li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
+.lmz-node.found > .lmz-box { stroke: var(--accent); stroke-width: 3; }
+.lmz-ch.found .lmz-row { fill: rgba(var(--accent-rgb), .22); stroke: var(--accent); stroke-width: 1.5; }
+.lm-card.found, .lm-tile.found { box-shadow: inset 0 0 0 2px var(--accent); }
+.lm-page [hidden] { display: none !important; }
 .lm-dot.open { background: none; border: 1.5px dashed var(--dim); box-sizing: border-box; }
 .lmz [hidden] { display: none !important; }
 /* the zoomable map where there is room; the cards where there is not */
 @media (min-width: 861px) { .lm { display: none; } }
-@media (max-width: 860px) { .lmz { display: none; } }
+@media (max-width: 860px) { .lmz, .lmz-info { display: none; } }
 .lmz-world.has-sel .lmz-dots { opacity: .25; }
 
 /* the tabs of a plugin's settings page: its own settings per tab; the first tab also holds the cards around the settings */
@@ -6062,6 +6117,31 @@ svg.bars text.axis { font-weight: 600; }
 .dpf-ash.soon { color: var(--soon); }
 .dpf-ash.overdue { color: var(--overdue); }
 .dpf-scale.low { background: linear-gradient(90deg, rgba(var(--soon-rgb), .6) 0 var(--w, 0%), rgba(var(--ok-rgb), .55) var(--w, 0%) 100%); }  /* the 12 V battery: low is the bad end */
+/* The 12 V battery (docs/design.md, "Home widget"): the voltage beside the charge level, the battery as a drawing and the last seven days as small bars */
+.wd .bat-v2 { margin-left: 6px; white-space: nowrap; }
+.bat-nw { white-space: nowrap; }
+.bat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bat-said { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bat-fig { display: block; flex: 0 0 96px; width: 96px; height: auto; }
+@container (max-width: 200px) { .bat-fig { flex-basis: 56px; width: 56px; } }
+.bat-fig .pole { fill: rgba(var(--fg-rgb), .3); }
+.bat-fig .case { fill: none; stroke: rgba(var(--fg-rgb), .4); stroke-width: 2; }
+.bat-fig .level { fill: rgba(var(--ok-rgb), .42); stroke: rgba(var(--ok-rgb), .85); stroke-width: 1; }
+.bat-fig.soon .level { fill: rgba(var(--soon-rgb), .42); stroke: rgba(var(--soon-rgb), .9); }
+.bat-fig .limit { stroke: rgba(var(--fg-rgb), .45); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.bat-fig .sign { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; opacity: .8; }
+.bat-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; container-type: inline-size; }
+.bat-day { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: clamp(9px, 6cqi, 11px); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.bat-col { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 26px; }
+.bat-col i { display: block; width: min(100%, 12px); border-radius: 999px; background: rgba(var(--ok-rgb), .6); }
+.bat-col i.low { background: rgba(var(--soon-rgb), .75); }
+.bat-col u { display: block; width: 4px; height: 4px; border-radius: 50%; background: rgba(var(--fg-rgb), .22); }  /* a day without a reading */
+.bat-mini .bat-col { height: 30px; }
+.bat-val { font-weight: 600; white-space: nowrap; }
+.bat-wd { color: var(--muted); white-space: nowrap; }
+@container (max-width: 170px) { .bat-val { writing-mode: vertical-rl; transform: rotate(180deg); } }  /* a phone's half tile: the seven figures stand upright, or they would run into each other */
+.wd-s.bat-head { margin-top: 4px; }
+.bat-name { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--muted); }
 
 /* ---- the page kind "display" of an integration (display.py): ring, bar or number with unit, age and the mark "unverified" ---- */
 .dsp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-win, 10px); }
@@ -6377,3 +6457,29 @@ input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb
 body[data-view-only] main .add-card, body[data-view-only] main form[method="post" i]:not(.fx-list, [data-own-right]), body[data-view-only] main button[form], body[data-view-only] main [data-rec-open],
 body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="],
 body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-limited] .wd-edit, body[data-limited] .wd-edit-btn { display: none !important; }
+
+/* ===== Three tile heights (docs/design.md, "Tile heights"): one for each amount of information. A small tile is at least as high as its level says - a tile without
+   levels counts as standard -, so tiles of the same level always match; two levels side by side take the higher one (the grid stretches). A minimum, never a cap:
+   a long list the person asked for grows. Full-width tiles stand alone in their row and are as high as what they hold. */
+.wgrid { --wd-h1: 150px; --wd-h2: 248px; --wd-h3: 396px; }
+.wd-slot.s > .wd { min-height: var(--wd-h2); }
+.wd-slot.s[data-opt-detail="simple"] > .wd { min-height: var(--wd-h1); }
+.wd-slot.s[data-opt-detail="detailed"] > .wd { min-height: var(--wd-h3); }
+.wd-slot.s > .wd > .wd-b { flex: 1 1 auto; }
+.wd-slot.s .wd-b > .wd-foot, .wd-slot.s .wd-b > :not(.wd-next) + .wd-next { margin-top: auto; }  /* the graph and the list sit at the foot of the tile */
+.wd-slot.s:not([data-opt-detail="simple"]) .wd-b > :not(.wd-next):has(+ .wd-next) { margin-bottom: 6px; }
+.wd-foot { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wd-slot[data-opt-detail="simple"] .wd-foot { display: none; }
+.wd-slot.s .wd-v.wd-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.wd-slot.s .wd-next { margin-top: 3px; padding-top: 3px; line-height: 1.3; }
+.wd-slot.s .wd-count b { font-size: 32px; }
+/* the passport without a picture, a photo with its own background, and the choice in the form (docs/design.md, "Vehicle passport") */
+.vd-head.nopic { grid-template-columns: minmax(0, 1fr); }
+.vd-pic.photo::before { display: none; }
+.vd-pic.photo img { width: auto; max-width: 100%; border-radius: var(--r-m); filter: none; }
+.season-pick.vd-pick { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+.season-pick.vd-pick .sp b { font-size: 11px; white-space: nowrap; }
+.vd-pick .sp span { height: 100%; justify-content: flex-end; padding: 8px 8px 10px; }
+.vd-pick .sp img { display: block; width: 100%; height: 56px; object-fit: contain; border-radius: var(--r-s); }
+.vd-pick .sp .ico { flex: 1; }
+.wgrid:not(.editing) .wd-slot.s.fill > .wd { min-height: 0; }  /* a small tile alone on its row is as high as its content, like every full-width one */

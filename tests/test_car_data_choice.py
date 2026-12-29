@@ -63,7 +63,13 @@ def test_every_channel_with_a_value_has_a_row_of_its_own():
     ids = [r["id"] for r in rows]
     assert len(ids) == len(set(ids))
     # the channels whose value stands in a row that has another name
-    other = {"fuel_level_pct": "fuel_level_pct", "speed_kmh": "speed", "speed_limit_kmh": "speed_limit", "battery_12v_v": "battery12"}
+    other = {
+        "fuel_level_pct": "fuel_level_pct",
+        "speed_kmh": "speed",
+        "speed_limit_kmh": "speed_limit",
+        "battery_12v_v": "battery12",
+        "battery_12v_pct": "battery12_pct",
+    }
     other |= {"outside_temp_c": "outside", "cabin_temp_c": "cabin", "coolant_temp_c": "coolant", "oil_temp_c": "oil_temp"}
     other |= {"consumption_l_100km": "consumption", "consumption_kwh_100km": "consumption_kwh", "battery_pct": "battery"}
     other |= {"adblue_level_pct": "adblue", "adblue_range_km": "adblue", "oil_level_pct": "oil_level", "additive_level_pct": "additive"}

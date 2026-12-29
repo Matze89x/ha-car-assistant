@@ -524,6 +524,12 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _store(conn, vid, "outside_temp_c", "7.5")
     _store(conn, vid, "cabin_temp_c", "14")
     _store(conn, vid, "battery_12v_v", "12.6")
+    _store(conn, vid, "battery_12v_pct", "86")
+    for back, (volts, pct) in enumerate(((12.6, 86), (12.5, 82), (12.6, 85), (12.3, 71), (12.4, 77), (12.6, 84), (12.7, 88))):  # the last seven days
+        conn.execute(
+            "INSERT OR REPLACE INTO battery12_days(vehicle_id, day, volts, pct) VALUES(?,?,?,?)",
+            (vid, (date.today() - timedelta(days=back)).isoformat(), volts, pct),
+        )
     _store(conn, vid, "washer_low", "no")  # every car: the washer fluid is fine, the brake pads are fine
     _store(conn, vid, "brake_pad_warning", "no")
     _store(conn, vid, "coolant_low", "no")

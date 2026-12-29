@@ -635,7 +635,9 @@ def test_tank_battery_capacity_and_12v_battery_are_separate_fields(client):
     )
     assert r.status_code == 303
     page = client.get(f"/v/{slug(vid)}/vehicle").text
-    assert "Energy</div>" in page and "45 L" in page and "13.5 kWh" in page and "AGM 70 Ah" in page
+    assert (
+        "Energy</div>" in page and "45 L" in page and ">13.5 <small>kWh</small>" in page and "AGM 70 Ah" in page
+    )  # (the battery stands on its tile)
     assert (
         "Tank size (L)" in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
         and "Battery capacity (kWh)" in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
@@ -1395,13 +1397,13 @@ def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monke
 def test_a_group_of_the_vehicle_passport_with_nothing_in_it_has_no_heading_and_no_search_without_features(client):
     vid = create_vehicle(client)
     page = client.get(f"/v/{vid}/vehicle").text
-    for group in ("g1", "g2"):  # nothing entered: neither the group nor its heading
-        assert f'class="vd-g {group}"' not in page
-    assert 'class="vd-g g3"' in page  # the fuel type is always known
+    assert 'class="vd-g g' not in page  # nothing entered but what the tiles say: neither a group nor its heading
     assert 'id="eq-search"' not in page  # no feature yet: nothing to search
-    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "fuel_type": "petrol", "first_reg": "2020-05-04", "engine_code": "XYZ"})
+    client.post(
+        f"/v/{vid}/vehicle", data={"name": "My Car", "fuel_type": "petrol", "first_reg": "2020-05-04", "engine_code": "XYZ", "tank_l": "50"}
+    )
     page = client.get(f"/v/{vid}/vehicle").text
-    assert 'class="vd-g g1"' in page and 'class="vd-g g2"' in page  # the groups come back with their values
+    assert all(f'class="vd-g g{n}"' in page for n in (1, 2, 3))  # the groups come back with their values
     client.post(f"/v/{vid}/equipment/new", data={"category": "exterior", "title": "Roof box", "status": "retrofit", "code": "ab1"})
     assert 'id="eq-search"' in client.get(f"/v/{vid}/vehicle").text
 

@@ -1338,6 +1338,7 @@ KNOWN_VALUES = {
     "baro_kpa": "kpa",
     "voltage_v": "volt",
     "battery_12v_v": "volt",
+    "battery_12v_pct": "pct",
     "odometer_km": "dist",
 }
 

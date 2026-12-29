@@ -104,7 +104,7 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)
     ),  # the plate under the car is the odometer; the widget is an extra look. The first look is the standard: the plain figure ("tile", shown as *Text*)
-    Widget("trips", "s", "route", "c7", "tile.last_trip", "trips"),
+    Widget("trips", "s", "route", "c7", "tile.last_trip", "trips", options=LEVELS),
     Widget(
         "drivestyle", "s", "steering", "c3", "ds.title", "trips", options=LEVELS
     ),  # how the car is driven (drivestyle.py); nothing until there are recorded drives
@@ -119,13 +119,15 @@ REGISTRY: tuple[Widget, ...] = (
         "dpf.title",
         options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX), ("regen_km", REGEN_KM)),
     ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
-    Widget("battery", "s", "car-battery", "c3", "bat.title"),  # the 12 V battery (battery12.py): nothing until the car reports its voltage
+    Widget(
+        "battery", "s", "car-battery", "c3", "bat.title", options=LEVELS
+    ),  # the 12 V battery (battery12.py): nothing until the car reports it
     Widget("powertrain", "s", "engine", "c4", "wd.powertrain", options=LEVELS),  # engine and gearbox (cardata.py): nothing until reported
-    Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
+    Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(*LEVELS, ("from", SHOW_LEVEL))),
     Widget(
         "traffic", "s", "swap-vertical", "c5", "tr.wd_title", "trips", options=LEVELS
     ),  # the data that goes in and out for the car, per 100 km (traffic.py); nothing until something was counted
-    Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
+    Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel", options=LEVELS),
     Widget(
         "wallbox", "s", "plug", "c6", "wb.title", "fuel"
     ),  # a charging point and a car that charges (a card of the Charging page, a tile here); nothing without data

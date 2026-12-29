@@ -202,6 +202,10 @@ MIGRATIONS: list[str] = [
         encoding="utf-8"
     ),  # the role is the app's own; the owner of Home Assistant stays administrator
     (SCHEMA_DIR / "migrations_121.sql").read_text(encoding="utf-8"),  # who an account belonged to before its link was taken away
+    (SCHEMA_DIR / "migrations_122.sql").read_text(encoding="utf-8"),  # battery12_days: the history of the 12 V battery (battery12.py)
+    (SCHEMA_DIR / "migrations_123.sql").read_text(encoding="utf-8"),  # which picture the vehicle passport shows (media.py)
+    (SCHEMA_DIR / "migrations_124.sql").read_text(encoding="utf-8"),  # the emission class of a car
+    (SCHEMA_DIR / "migrations_125.sql").read_text(encoding="utf-8"),  # weights, CO2 value and environmental badge of a car
 ]
 
 

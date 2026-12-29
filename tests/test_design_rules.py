@@ -767,3 +767,26 @@ def test_a_danger_button_without_a_bin_keeps_its_word_on_a_phone():
                 classes = button[1].split()
                 if "danger" in classes and "small" not in classes and "ico-only" not in classes:
                     assert button[2].startswith("delete"), f"{path.name}: the button with the symbol {button[2]} loses its word on a phone"
+
+
+def test_no_ornaments_on_cards():
+    """No accent line, stripes or coloured dashes on a card, a group or a figure tile (docs/design.md, "No ornaments"; owner, 2026-12-28)."""
+    css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
+    for name in (".card", ".vd-hero", ".vd-group", ".vd-spec", ".lm-top"):
+        for rule in re.findall(r"(?m)^" + re.escape(name) + r"::(?:before|after) \{[^}]*\}", css):
+            assert "gradient" not in rule, rule[:60]  # (a plain frame is not an ornament)
+    assert not re.search(r"(?m)^\.vd-extra-t \{[^}]*border-left", css)
+
+
+def test_tile_heights_passport_figures_and_the_full_window_keep_their_rules():
+    """docs/design.md, "Tile heights", "Vehicle passport", "Connections head"."""
+    css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
+    assert ".wgrid { --wd-h1: 150px; --wd-h2: 248px; --wd-h3: 396px; }" in css
+    assert ".wgrid:not(.editing) .wd-slot.s.fill > .wd { min-height: 0; }" in css
+    assert re.search(r"(?m)^\.vd-sv \{[^}]*clamp\(16px, 19cqi, 32px\)", css) and re.search(
+        r"(?m)^\.vd-spec \{[^}]*container-type: inline-size", css
+    )
+    side = int(
+        re.search(r"(?m)^\s*\.side \{[^}]*z-index: (\d+)", (TEMPLATES.parent / "static" / "app.css").read_text(encoding="utf-8")).group(1)
+    )
+    assert int(re.search(r"(?m)^\.lm-page\.lmz-full \{[^}]*z-index: (\d+)", css).group(1)) > side  # the full window lies over the side bar

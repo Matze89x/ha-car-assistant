@@ -24,7 +24,7 @@ def _trip(conn, vid, day="2026-11-20", start="Start street 1, Town", end="Goal s
     )
 
 
-def test_ten_sensors_and_five_diagnostics_are_switched_on(conn, vehicle):
+def test_ten_sensors_and_six_diagnostics_are_switched_on(conn, vehicle):
     row = _row(conn, vehicle)
     plug = {"battery_pct", "charging", "plugged", "electric_range_km", "last_notification"}
     on = {s.key: mqtt_ha.discovery_payload(row, s).get("entity_category") for s in mqtt_ha.SENSORS if _on(row, s) and s.key not in plug}
@@ -33,7 +33,7 @@ def test_ten_sensors_and_five_diagnostics_are_switched_on(conn, vehicle):
         ["last_trip", "odometer", "fuel_level", "range_km", "locked", "doors", "windows", "ignition", "alarm_state"]
     )  # and the tracker (Position) as the tenth
     assert sorted(k for k, category in on.items() if category == "diagnostic") == sorted(
-        ["attention", "warnings", "service_due_days", "inspection_days", "battery_12v_v"]
+        ["attention", "warnings", "service_due_days", "inspection_days", "battery_12v_v", "battery_12v_pct"]
     )
     assert "enabled_by_default" not in mqtt_ha.tracker_payload(row)
     assert {s.key for s in mqtt_ha.SENSORS} >= mqtt_ha.SHOWN  # no name in the list that no sensor has

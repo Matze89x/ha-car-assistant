@@ -58,6 +58,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "exhaust_temp_c": ("Exhaust gas temperature", "Abgastemperatur", "°C"),
     "nox_ppm": ("Nitrogen oxides (NOx)", "Stickoxide (NOx)", "ppm"),
     "battery_12v_v": ("12 V battery", "12-V-Batterie", "V"),
+    "battery_12v_pct": ("12 V battery charge level", "12-V-Batterie Ladezustand", "%"),
     "battery_pct": ("Battery", "Batterie", "%"),
     "charge_power_kw": ("Charging power", "Ladeleistung", "kW"),
     "charge_limit_pct": ("Charge limit", "Ladegrenze", "%"),

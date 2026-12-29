@@ -41,6 +41,9 @@ class AccountError(ValueError):
         self.params = params
 
 
+FRESH_SIGN_IN = timedelta(minutes=10)
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -372,6 +375,8 @@ def admin_set_password(conn: sqlite3.Connection, uid: int, new: str, *, must_cha
         "UPDATE users SET pw_salt = ?, pw_iter = ?, pw_hash = ?, must_change = ? WHERE id = ?",
         (salt, iters, digest, 1 if must_change else 0, int(uid)),
     )
+    if must_change:  # set by somebody else: a reset closes the other ways in as well
+        conn.execute("DELETE FROM passkeys WHERE user_id = ?", (int(uid),))
     delete_user_sessions(conn, uid)
 
 
@@ -447,6 +452,17 @@ def strong_session(conn: sqlite3.Connection, token: str | None) -> bool:
     row = conn.execute(
         "SELECT 1 FROM sessions WHERE token_hash = ? AND auth = 'passkey' AND created_at > ? AND expires_at > ?",
         (_token_hash(token), _iso(_now() - timedelta(days=1)), _iso(_now())),
+    ).fetchone()
+    return row is not None
+
+
+def fresh_session(conn: sqlite3.Connection, token: str | None) -> bool:
+    """Signed in within the last ``FRESH_SIGN_IN``: what a passkey may be added with (it stays when the password changes)."""
+    if not token:
+        return False
+    row = conn.execute(
+        "SELECT 1 FROM sessions WHERE token_hash = ? AND created_at > ? AND expires_at > ?",
+        (_token_hash(token), _iso(_now() - FRESH_SIGN_IN), _iso(_now())),
     ).fetchone()
     return row is not None
 

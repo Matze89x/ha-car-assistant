@@ -1,8 +1,39 @@
 {% from "_macros.html" import widget with context %}
-{# The 12 V battery (battery12.py): the resting voltage as the big figure, yellow below 11.9 V with the advice to charge it, a scale with the zone and a mark. A mirror, never a diagnosis. #}
+{# The 12 V battery (battery12.py): the charge level as the big figure where the car knows it (the voltage beside it), else the voltage; yellow below the limits with the advice
+   to charge. Simple: figure and verdict. Standard: plus a scale with the zone and the mark, and the last days as small bars. Detailed: the battery as a drawing and the last
+   days of BOTH with their values. A mirror, never a diagnosis. #}
 {% if battery_wd and battery_wd.ready %}{% set d = battery_wd %}{% call widget('car-battery', 'c3', _('bat.title'), none, w.size, 'st-soon' if d.tone == 'soon' else '') %}
-  <div class="wd-v wd-fixed">{{ fnum(d.volts, 1) }} <span class="unit">V</span></div>
-  <div class="wd-s">{{ _('bat.low') if d.tone == 'soon' else _('bat.ok') }}</div>
-  <div class="dpf-scale low wd-lv2" style="--w: {{ d.warn_at }}%; --m: {{ d.mark }}%"><i></i></div>
-  {% if d.tone == 'soon' %}<div class="wd-s wd-lv2">{{ _('bat.charge') }}</div>{% endif %}
+  {% set days = [_('ta.mo'), _('ta.tu'), _('ta.we'), _('ta.th'), _('ta.fr'), _('ta.sa'), _('ta.su')] %}
+  <div class="bat-top"><div class="bat-said">
+  <div class="wd-v wd-fixed">{% if d.pct is not none %}{{ fnum(d.pct) }} <span class="unit">%</span>{% if d.volts is not none %} <small class="bat-v2">{{ fnum(d.volts, 1) }} V</small>{% endif %}{% else %}{{ fnum(d.volts, 1) }} <span class="unit">V</span>{% endif %}</div>
+  <div class="wd-s">{{ _('bat.low') if d.tone == 'soon' else (_('bat.fine') if d.pct is not none else _('bat.ok')) }}</div>
+  </div>
+  <svg class="bat-fig wd-lv3 {{ d.tone }}" viewBox="0 0 160 100" role="img" aria-label="{{ _('bat.title') }}" xmlns="http://www.w3.org/2000/svg">
+    <rect class="pole" x="22" y="3" width="28" height="12" rx="3"/><rect class="pole" x="110" y="3" width="28" height="12" rx="3"/>
+    <rect class="case" x="4" y="14" width="152" height="82" rx="13"/>
+    {% set level = [6, [100, d.pct if d.pct is not none else d.mark]|min]|max %}
+    <rect class="level" x="11" y="{{ '%.1f'|format(89 - 68 * level / 100) }}" width="138" height="{{ '%.1f'|format(68 * level / 100) }}" rx="7"/>
+    <line class="limit" x1="11" x2="149" y1="{{ '%.1f'|format(89 - 68 * d.warn_at / 100) }}" y2="{{ '%.1f'|format(89 - 68 * d.warn_at / 100) }}"/>
+    <path class="sign" d="M25 27h14M32 20v14M121 27h14"/>
+  </svg>
+  </div>
+  <div class="dpf-scale low wd-lvn" style="--w: {{ d.warn_at }}%; --m: {{ d.mark }}%"><i></i></div>
+  {% if d.tone == 'soon' %}<div class="wd-s wd-lv2">{{ _('bat.charge_pct', v=fnum(d.limit_pct)) if 'pct' in d.low else _('bat.charge', v=fnum(d.limit_v, 1)) }}</div>{% endif %}
+  {% set r = d.ranges %}{% set said = [] %}
+  {% if r.pct %}{% set _x = said.append((fnum(r.pct[0]) if r.pct[0] == r.pct[1] else fnum(r.pct[0]) ~ '–' ~ fnum(r.pct[1])) ~ ' %') %}{% endif %}
+  {% if r.volts %}{% set _x = said.append((fnum(r.volts[0], 1) if r.volts[0] == r.volts[1] else fnum(r.volts[0], 1) ~ '–' ~ fnum(r.volts[1], 1)) ~ ' V') %}{% endif %}
+  {% if d.has_week %}
+  {% set main = 'pct' if r.pct else 'volts' %}
+  <div class="bat-week bat-mini wd-lvn">{% for day in d.week %}{% set b = day[main] %}<span class="bat-day"><span class="bat-col">{% if b %}<i class="{{ 'low' if b.low }}" style="height: {{ b.height }}%"></i>{% else %}<u></u>{% endif %}</span><span class="bat-wd">{{ days[day.date.weekday()][:2] }}</span></span>{% endfor %}</div>
+  <div class="wd-s wd-lvn">{{ _('bat.week') }}: {% for s in said %}<span class="bat-nw">{{ s }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</div>
+  {% endif %}
+  {% if d.has_week %}
+  <div class="wd-s wd-lv3 bat-head">{{ _('bat.week') }} · {{ _('bat.week_low') }}</div>
+  {% for key, name, unit, digits in [('pct', _('bat.level'), '%', 0), ('volts', _('bat.volts'), 'V', 1)] %}{% if r[key] %}
+  <div class="bat-series wd-lv3"><div class="bat-name"><span>{{ name }}</span><span>{{ unit }}</span></div>
+    <div class="bat-week">{% for day in d.week %}{% set b = day[key] %}<span class="bat-day"{% if b %} title="{{ fdate(day.date.isoformat()) }}: {{ fnum(b.value, digits) }} {{ unit }}"{% endif %}><span class="bat-val">{{ fnum(b.value, digits) if b else '–' }}</span><span class="bat-col">{% if b %}<i class="{{ 'low' if b.low }}" style="height: {{ b.height }}%"></i>{% else %}<u></u>{% endif %}</span><span class="bat-wd">{{ days[day.date.weekday()][:2] }}</span></span>{% endfor %}</div>
+  </div>
+  {% endif %}{% endfor %}
+  {% else %}<div class="wd-s wd-lv3 muted">{{ _('bat.week_wait') }}</div>{% endif %}
+  <div class="wd-s wd-lv3 muted">{{ _('bat.limits', v=fnum(d.limit_v, 1), p=fnum(d.limit_pct)) if d.pct is not none else _('bat.limit_v', v=fnum(d.limit_v, 1)) }}</div>
 {% endcall %}{% endif %}

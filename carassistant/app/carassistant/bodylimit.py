@@ -21,6 +21,8 @@ MAX_RAW = 16 * 1024 * 1024
 MAX_MULTIPART = 520 * 1024 * 1024  # a test keeps it above every limit a page sets (tests/test_bodylimit.py)
 BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 PLAIN_TYPES = ("application/json", "application/x-www-form-urlencoded", "text/plain")
+MAX_SIGN_IN = 64 * 1024  # what somebody who is not signed in may send: a name and a password, or the answer of a passkey
+SIGN_IN_PATHS = ("/login", "/logout", "/unlock", "/password")
 
 
 def too_large(accept_language: str = "") -> str:
@@ -50,6 +52,9 @@ class BodyLimit:
             return
         headers = {name: value for name, value in scope.get("headers", [])}
         limit = limit_for(headers.get(b"content-type", b"").decode("latin-1"))
+        path = scope.get("path", "")
+        if path in SIGN_IN_PATHS or path.startswith("/login/"):
+            limit = min(limit, MAX_SIGN_IN)
         announced = headers.get(b"content-length", b"")
         if announced.isdigit() and int(announced) > limit:  # (this layer is outside the app's own error handling: it answers itself)
             await PlainTextResponse(too_large(headers.get(b"accept-language", b"").decode("latin-1")), status_code=413)(

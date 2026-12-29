@@ -20,6 +20,14 @@ def _end_with_the_services(signum, frame) -> None:
     raise SystemExit(128 + signum)
 
 
+class Server(uvicorn.Server):
+    """The web server, which tells the plugin services first that a stop signal has arrived: it finishes its open requests before anything else is stopped."""
+
+    def handle_exit(self, sig, frame) -> None:
+        pluginsvc.ending()
+        super().handle_exit(sig, frame)
+
+
 def main() -> None:
     logsetup.setup(config.log_level())
     log = logging.getLogger("carassistant")
@@ -49,15 +57,21 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _end_with_the_services)
     signal.signal(signal.SIGINT, _end_with_the_services)
     try:
-        uvicorn.run(
-            "carassistant.asgi:app",
-            host="0.0.0.0",  # noqa: S104 - reachable only through the Supervisor ingress gateway (checked in web.py)
-            port=config.port(),
-            log_level=logsetup.uvicorn_level(config.log_level()),
-            log_config=None,  # its lines go through our handler too: one format, and the filter against repeats
-            proxy_headers=False,
-            access_log=False,
+        server = Server(
+            uvicorn.Config(
+                "carassistant.asgi:app",
+                host="0.0.0.0",  # noqa: S104 - reachable only through the Supervisor ingress gateway (checked in web.py)
+                port=config.port(),
+                log_level=logsetup.uvicorn_level(config.log_level()),
+                log_config=None,  # its lines go through our handler too: one format, and the filter against repeats
+                proxy_headers=False,
+                access_log=False,
+            )
         )
+        server.config.load_app()  # (as uvicorn.run does: a stop while the app is loading ends it at once)
+        server.run()
+        if not server.started:
+            raise SystemExit(3)  # (the port could not be opened: the same code uvicorn.run ends with)
     finally:
         diag.stop()
         pluginsvc.stop_all()

@@ -88,6 +88,7 @@ SLOTS: tuple[Slot, ...] = (
     Slot("charging", "charging", "battery", "bool", "", FLAG, ("battery_charging", "charging"), "charging"),
     Slot("plugged", "plugged", "battery", "bool", "", FLAG, ("plug", "connectivity", "cable"), "plugged"),
     Slot("battery_12v_v", "battery_12v_v", "battery", "number", "V", NUM, ("voltage",)),
+    Slot("battery_12v_pct", "battery_12v_pct", "battery", "number", "%", NUM, ("battery",)),
     # --- the wallbox: what it knows beyond the power (a state word, the energy of the session, volts, amperes, its own counter)
     Slot("charge_state", "charge_state", "wallbox", "state", "", WORD, ("enum",)),
     Slot("charge_session_kwh", "charge_session_kwh", "wallbox", "number", "kWh", NUM, ("energy",)),

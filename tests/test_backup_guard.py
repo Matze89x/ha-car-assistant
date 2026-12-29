@@ -279,7 +279,21 @@ def _make_car(conn) -> int:
     fill("api_tokens", vehicle_id=other, token_hash="other")
     gone = {c.split(".")[1]: None for c in GONE if c.startswith("vehicles.")}
     vid = fill(
-        "vehicles", name="Guard Car", slug="guard-car", uid="0123456789abcdef", fuel_type="petrol", media_id=None, photo_id=None, **gone
+        "vehicles",
+        name="Guard Car",
+        slug="guard-car",
+        uid="0123456789abcdef",
+        fuel_type="petrol",
+        media_id=None,
+        photo_id=None,
+        pass_picture="drawn",
+        emission_class="euro6d",  # (a word; a photo id gets its new number: test_vehicle_data.py)
+        env_badge="green",
+        empty_weight_kg=1590,
+        tow_braked_kg=1800,
+        tow_unbraked_kg=750,
+        co2_g_km=129,
+        **gone,
     )
     _outer, paper = _file(conn, fill, vid)
     token = fill(

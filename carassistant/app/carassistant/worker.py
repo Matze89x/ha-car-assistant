@@ -70,7 +70,9 @@ def run_once(state: dict[str, float], now: float) -> None:
     except Exception:
         log.exception("Looking for ended drives failed")
     try:
-        hausers.refresh()  # the users of Home Assistant, kept up to date (at most once a minute, never inside a transaction)
+        with db.tx() as conn:
+            age = hausers.background_age(conn)
+        hausers.refresh(age)  # the users of Home Assistant, kept up to date (never inside a transaction)
     except Exception:
         log.exception("Reading the users of Home Assistant failed")
     with db.tx() as conn:

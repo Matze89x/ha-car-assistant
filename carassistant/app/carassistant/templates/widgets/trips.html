@@ -1,8 +1,11 @@
 {% from "_macros.html" import widget with context %}
+{# the distance of a drive: what it says itself, else its two readings; with only one of them there is none #}
+{% macro far(t) %}{% if t.distance_km is not none %}{{ fnum(units.d(t.distance_km), 1) }}{% elif t.end_km is not none and t.start_km is not none %}{{ fnum(units.d(t.end_km - t.start_km), 1) }}{% else %}–{% endif %}{% endmacro %}
 {% if last_trip %}
 {% call widget('route', 'c7', _('tile.last_trip'), '/trips', w.size) %}
-  <div class="wd-v">{{ fnum(units.d(last_trip.distance_km or ((last_trip.end_km or 0) - (last_trip.start_km or 0))), 1) }} <small>{{ units.dist_unit }}</small></div>
+  <div class="wd-v">{{ far(last_trip) }} <small>{{ units.dist_unit }}</small></div>
   <div class="wd-s">{{ fdate(last_trip.date) }}{% if trip_time %} · {{ trip_time }}{% endif %}</div>
-  {% if week_bars %}{{ week_bars|safe }}<div class="wd-s">{{ _('wd.week') }}: <b>{{ fnum(units.d(week_km), 0) }} {{ units.dist_unit }}</b></div>{% endif %}
+  {% if week_bars %}<div class="wd-foot wd-lv2">{{ week_bars|safe }}<div class="wd-s">{{ _('wd.week') }}: <b>{{ fnum(units.d(week_km), 0) }} {{ units.dist_unit }}</b></div></div>{% endif %}
+  {% for t in earlier_trips %}<div class="wd-next wd-lv3"><span>{{ fdate(t.date) }}</span><b>{{ far(t) }} {{ units.dist_unit }}</b></div>{% endfor %}
 {% endcall %}
 {% endif %}

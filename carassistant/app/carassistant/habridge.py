@@ -1869,6 +1869,14 @@ NAME_HINT = {  # slot: (words that point to it, words that speak against it)
     ),
     "range_km": (("range", "reichweite", "remaining"), ("trip", "odometer", "mileage", "service", "adblue", "kilometerstand")),
     "driver": (("driver", "fahrer", "conducteur", "kierowca"), ()),
+    "battery_12v_pct": (
+        ("12v", "12_v", "12 v", "12-v", "starter", "bordnetz", "ladezustand", "state_of_charge", "soc"),
+        ("traction", "high_voltage", "hochvolt", "phone", "handy", "tablet", "tracker"),
+    ),
+    "battery_pct": (
+        ("traction", "high_voltage", "hochvolt", "soc"),
+        ("12v", "12_v", "12 v", "12-v", "starter", "bordnetz", "phone", "handy", "tablet"),
+    ),
 }
 TRACKER_SOURCES = {
     "gps": 1,

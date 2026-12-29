@@ -2,6 +2,8 @@ import hashlib
 import io
 import json
 import logging
+import os
+import signal
 import sys
 import time
 import zipfile
@@ -236,6 +238,86 @@ def test_a_crashing_service_restarts_with_a_pause(client, cleanup):
     pluginsvc._procs[pk]["next"] = 0.0
     pluginsvc.tick()
     assert pluginsvc._procs[pk]["proc"] is not first and pluginsvc._procs[pk]["fails"] >= 1
+
+
+def _running_service(client):
+    vid, pk = _install(client)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        assert pluginsvc.approve(conn, addons.get(conn, vid, pk)) is None
+    pluginsvc._installing.add(pk)
+    pluginsvc._install(pk)
+    pluginsvc.tick()
+    assert _wait(lambda: pluginsvc.running(pk))
+    return pk
+
+
+def test_a_service_that_ends_with_the_app_is_no_crash(client, cleanup):
+    pk = _running_service(client)
+    first = pluginsvc._procs[pk]["proc"]
+    pluginsvc.ending()  # the stop signal has arrived; the container ends the service too
+    try:
+        os.killpg(first.pid, signal.SIGTERM)
+        assert _wait(lambda: first.poll() is not None)
+        pluginsvc._procs[pk]["next"] = 0.0
+        pluginsvc.tick()
+        assert pluginsvc._procs[pk]["proc"] is first and pluginsvc._procs[pk]["fails"] == 0  # not reported, not started again
+        pluginsvc.stop(pk)
+        pluginsvc.tick()
+        assert not pluginsvc.running(pk)  # and none is started while the app stops
+    finally:
+        pluginsvc._ending.clear()
+
+
+def test_an_end_by_a_stop_signal_is_reported_only_when_the_app_goes_on(client, cleanup):
+    pk = _running_service(client)
+    first = pluginsvc._procs[pk]["proc"]
+    os.killpg(first.pid, signal.SIGTERM)  # the container may reach the service a moment before the app
+    assert _wait(lambda: first.poll() is not None)
+    pluginsvc._procs[pk]["next"] = 0.0
+    pluginsvc.tick()
+    assert pluginsvc._procs[pk]["proc"] is first and pluginsvc._procs[pk]["fails"] == 0  # waited for
+    pluginsvc._procs[pk]["ended"] -= pluginsvc.END_GRACE_S + 1
+    pluginsvc.tick()
+    assert pluginsvc._procs[pk]["proc"] is not first and pluginsvc._procs[pk]["fails"] == 1  # the app goes on: it was a crash
+
+
+def test_the_stop_signal_of_the_server_tells_the_services_first():
+    import uvicorn
+
+    from carassistant import __main__ as entry
+
+    server = entry.Server(uvicorn.Config("carassistant.asgi:app"))
+    try:
+        server.handle_exit(signal.SIGTERM, None)
+        assert pluginsvc._ending.is_set() and server.should_exit
+    finally:
+        pluginsvc._ending.clear()
+
+
+def test_the_app_is_loaded_before_the_server_catches_signals(env, monkeypatch):
+    """uvicorn.run loads the app first: a stop while it is loading ends the process at once, without opening the port."""
+    from carassistant import __main__ as entry
+
+    order = []
+    for name, module in (("publisher", entry.publisher), ("worker", entry.worker), ("diag", entry.diag)):
+        monkeypatch.setattr(module, "start", lambda name=name: None)
+    monkeypatch.setattr(entry.pluginsvc, "start_supervisor", lambda: None)
+    monkeypatch.setattr(entry.pluginsvc, "stop_all", lambda: None)
+    monkeypatch.setattr(entry.diag, "stop", lambda: None)
+    monkeypatch.setattr(entry.events.stop, "set", lambda: None)
+    monkeypatch.setattr(entry.publisher, "stop", lambda: None)
+    monkeypatch.setattr(entry.signal, "signal", lambda *a: None)
+    monkeypatch.setattr(entry.logsetup, "setup", lambda *a: None)
+    monkeypatch.setattr(entry.uvicorn.Config, "load_app", lambda self: order.append("load"))
+
+    def run(self):
+        order.append("run")
+        self.started = True
+
+    monkeypatch.setattr(entry.Server, "run", run)
+    entry.main()
+    assert order == ["load", "run"]
 
 
 def test_a_changed_description_needs_a_new_approval(client, cleanup):

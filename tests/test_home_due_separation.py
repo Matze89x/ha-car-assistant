@@ -117,7 +117,7 @@ def test_the_appointments_tile_shows_what_is_coming_first_and_three_at_most(clie
         _date(vid, title, n)
     tile = _slot(client.get(f"/v/{slug(vid)}").text, "appointments")
     assert (
-        'class="wd-count soon"' in tile and "<b>12</b>" in tile and '<div class="wd-v">Inspection</div>' in tile
+        'class="wd-count soon"' in tile and "<b>12</b>" in tile and '<div class="wd-v wd-one" title="Inspection">Inspection</div>' in tile
     )  # what is coming: on top
     rows = re.findall(
         r'<div class="wd-next wd-(?:lv2|lvn)"><span>(.*?)</span><b class="(\w+)">([^<]*)', tile

@@ -274,12 +274,17 @@ async def login_submit(request: Request):
     left = _locked(ip, name)
     if left:
         return _login_page(request, 429, error=t("acct.locked").replace("{min}", str(left // 60 + 1)), next=nxt)
-    with db.tx() as conn:
-        user = accounts.authenticate(conn, str(form.get("username") or ""), str(form.get("password") or ""))
-        if user is None:
-            _fail(ip, name)
-            return _login_page(request, 401, error=t("acct.login_bad"), next=nxt)
-        token = accounts.create_session(conn, user["id"], "password")
+    password = str(form.get("password") or "")
+
+    def work():  # (the password check is slow on purpose: never on the event loop, else strangers could stall the whole app)
+        with db.tx() as conn:
+            user = accounts.authenticate(conn, name, password)
+            return accounts.create_session(conn, user["id"], "password") if user is not None else None
+
+    token = await run_in_threadpool(work)
+    if token is None:
+        _fail(ip, name)
+        return _login_page(request, 401, error=t("acct.login_bad"), next=nxt)
     _ok(ip, name)
     return _set_cookie(RedirectResponse(nxt, status_code=303), request, token)
 
@@ -798,6 +803,8 @@ def account_passkey_options(request: Request):
         me = own_account(request, conn)
         if me is None:
             return JSONResponse({"ok": False, "error": _translate("acct.no_user")}, status_code=400)
+        if _is_external(request) and not accounts.fresh_session(conn, request.cookies.get(COOKIE)):
+            return JSONResponse({"ok": False, "error": _translate("acct.passkey_fresh")}, status_code=400)
         return JSONResponse(dict(accounts.passkey_register_begin(conn, me["id"], rp_id), ok=True))
 
 
@@ -814,6 +821,8 @@ async def account_passkey_register(request: Request):
                 me = own_account(request, conn)
                 if me is None:
                     raise accounts.AccountError("acct.no_user")
+                if _is_external(request) and not accounts.fresh_session(conn, request.cookies.get(COOKIE)):
+                    raise accounts.AccountError("acct.passkey_fresh")
                 return accounts.passkey_register_finish(
                     conn, me["id"], str(body.get("token") or ""), body.get("credential") or {}, rp_id, origin, str(body.get("label") or "")
                 )

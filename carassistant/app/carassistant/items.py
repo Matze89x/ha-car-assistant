@@ -425,6 +425,7 @@ CATEGORY = {
     "charge": (
         "battery_pct",
         "battery_12v_v",
+        "battery_12v_pct",
         "charging",
         "plugged",
         "charge_current_a",

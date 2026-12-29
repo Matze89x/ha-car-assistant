@@ -122,6 +122,7 @@ SENSORS: tuple[SensorDef, ...] = (
     _s("outside_temp_c", "Outside temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, precision=1),
     _s("cabin_temp_c", "Cabin temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, precision=1),
     _s("battery_12v_v", "12 V battery", unit="V", device_class="voltage", state_class="measurement", live=True, category="diagnostic", precision=1),
+    _s("battery_12v_pct", "12 V battery charge level", unit="%", state_class="measurement", icon="mdi:car-battery", live=True, category="diagnostic", precision=0),
     _s("coolant_temp_c", "Coolant temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, category="diagnostic", enabled=False),
     _s("oil_temp_c", "Oil temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, category="diagnostic", enabled=False),
     _s("gearbox_oil_temp_c", "Gearbox oil temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, category="diagnostic", enabled=False),
@@ -239,7 +240,7 @@ TRACKER_KEY = "position"  # the device tracker (the car on the Home Assistant ma
 SHOWN = frozenset(
     {
         *("last_trip", "odometer", "fuel_level", "range_km", "locked", "doors", "windows", "ignition", "alarm_state"),
-        *("attention", "warnings", "service_due_days", "inspection_days", "battery_12v_v"),  # diagnostics
+        *("attention", "warnings", "service_due_days", "inspection_days", "battery_12v_v", "battery_12v_pct"),  # diagnostics
         *("battery_pct", "charging", "plugged", "electric_range_km"),  # only a car with a plug has them
         "last_notification",  # has a switch of its own (System tab)
     }
@@ -254,7 +255,7 @@ NAMES_DE = {
     "Charge limit": "Ladegrenze", "Charging time left": "Restladezeit", "Ignition": "Zündung", "Unlocked": "Verriegelung",
     "Doors": "Türen", "Windows": "Fenster", "Parking brake": "Handbremse", "Alarm system": "Alarmanlage", "Climate": "Klimatisierung",
     "Speed": "Geschwindigkeit", "Outside temperature": "Außentemperatur", "Cabin temperature": "Innentemperatur",
-    "12 V battery": "12-V-Batterie", "Coolant temperature": "Kühlmitteltemperatur", "Oil temperature": "Öltemperatur",
+    "12 V battery": "12-V-Batterie", "12 V battery charge level": "12-V-Batterie Ladezustand", "Coolant temperature": "Kühlmitteltemperatur", "Oil temperature": "Öltemperatur",
     "Gearbox oil temperature": "Getriebeöltemperatur", "Clutch temperature": "Kupplungstemperatur", "Gear": "Gang", "Engine speed": "Drehzahl",
     "Boost pressure": "Ladedruck", "Fuel rail pressure": "Raildruck", "Air mass flow": "Luftmasse", "Exhaust gas temperature": "Abgastemperatur",
     "Nitrogen oxides (NOx)": "Stickoxide (NOx)", "Soot filter: temperature before": "Partikelfilter: Temperatur davor",

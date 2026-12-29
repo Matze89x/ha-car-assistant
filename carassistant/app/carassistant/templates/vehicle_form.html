@@ -94,6 +94,19 @@
     {% if editing %}{{ form_bar(form_id='vform') }}{% endif %}
   </section>
 
+  {% if editing %}
+  {# the picture at the top of the vehicle passport (media.passport_picture): from the photos the car already has, the drawn car, or none #}
+  {% set chosen_pic = form.get('pass_picture') or '' %}
+  {% call fgroup('camera', 'c4', _('vd.picture'), _('vd.picture_hint'), False, 'picture') %}
+    <div class="wide season-pick vd-pick">
+      <label class="sp"><input form="vform" type="radio" name="pass_picture" value="none" {{ 'checked' if chosen_pic not in ('auto', 'drawn') and chosen_pic not in pass_photos|map('string')|list }}><span>{{ icon('eye-off', 26) }}<b>{{ _('vd.pic_none') }}</b></span></label>
+      <label class="sp"><input form="vform" type="radio" name="pass_picture" value="auto" {{ 'checked' if chosen_pic == 'auto' }}><span>{{ icon('refresh', 26) }}<b>{{ _('vd.pic_auto') }}</b></span></label>
+      <label class="sp"><input form="vform" type="radio" name="pass_picture" value="drawn" {{ 'checked' if chosen_pic == 'drawn' }}><span><img src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt=""><b>{{ _('vd.pic_drawn') }}</b></span></label>
+      {% for mid in pass_photos %}<label class="sp"><input form="vform" type="radio" name="pass_picture" value="{{ mid }}" {{ 'checked' if chosen_pic == mid|string }}><span><img src="{{ base }}/v/{{ vehicle.slug or vehicle.id }}/media/{{ mid }}/file" alt="" loading="lazy"><b>{{ _('vd.pic_photo') }}</b></span></label>{% endfor %}
+    </div>
+  {% endcall %}
+  {% endif %}
+
   {# The energy is chosen ONCE, when the car is created, and cannot be changed afterwards (energy.py, locked): nothing is preselected and both questions have to be answered
      (the second with "None" if the car has only one). A car that has it folds the card up like the other groups (what it has stands under the title) and, opened, shows only WHAT IT
      HAS, small: two columns (the first and the second energy) with ONE tile each, half transparent and out of reach - there is nothing left to choose, so the whole choice is not
@@ -163,10 +176,16 @@
     <label>{{ _('f.drivetrain') }}<select form="vform" name="drivetrain"><option value="">–</option>{% for o in drivetrains %}<option value="{{ o }}" {{ 'selected' if form.get('drivetrain') == o }}>{{ _('drivetrain.' ~ o) }}</option>{% endfor %}</select></label>
     <label>{{ _('f.transmission') }}<select form="vform" name="transmission"><option value="">–</option>{% for o in transmissions %}<option value="{{ o }}" {{ 'selected' if form.get('transmission') == o }}>{{ _('transmission.' ~ o) }}</option>{% endfor %}</select></label>
     <label>{{ _('f.seats') }}<input form="vform" name="seats" inputmode="numeric" maxlength="2" value="{{ form.get('seats') if form.get('seats') is not none else '' }}"></label>
+    <label>{{ _('f.body_type') }}<select form="vform" name="body_type"><option value="">–</option>{% for o in body_types %}<option value="{{ o }}" {{ 'selected' if form.get('body_type') == o }}>{{ _('body_type.' ~ o) }}</option>{% endfor %}</select></label>
+    <label>{{ _('f.empty_weight_kg') }}<input form="vform" name="empty_weight_kg" inputmode="numeric" maxlength="5" value="{{ form.get('empty_weight_kg') if form.get('empty_weight_kg') is not none else '' }}"></label>
     <label>{{ _('f.gross_weight_kg') }}<input form="vform" name="gross_weight_kg" inputmode="numeric" maxlength="5" value="{{ form.get('gross_weight_kg') if form.get('gross_weight_kg') is not none else '' }}"></label>
+    <label>{{ _('f.tow_braked_kg') }}<input form="vform" name="tow_braked_kg" inputmode="numeric" maxlength="5" value="{{ form.get('tow_braked_kg') if form.get('tow_braked_kg') is not none else '' }}"></label>
+    <label>{{ _('f.tow_unbraked_kg') }}<input form="vform" name="tow_unbraked_kg" inputmode="numeric" maxlength="5" value="{{ form.get('tow_unbraked_kg') if form.get('tow_unbraked_kg') is not none else '' }}"></label>
     <label>{{ _('f.oil_spec') }}<input form="vform" name="oil_spec" placeholder="5W-30 504 00" maxlength="200" value="{{ form.get('oil_spec') or '' }}"></label>
     <label>{{ _('f.oil_l') }}<input form="vform" name="oil_l" inputmode="decimal" placeholder="4.5" value="{{ form.get('oil_l') if form.get('oil_l') is not none else '' }}"></label>
-    <label class="wide">{{ _('f.body_type') }}<select form="vform" name="body_type"><option value="">–</option>{% for o in body_types %}<option value="{{ o }}" {{ 'selected' if form.get('body_type') == o }}>{{ _('body_type.' ~ o) }}</option>{% endfor %}</select></label>
+    {% set ask_exhaust = vehicle is none or vehicle.fuel_type != 'electric' or vehicle.fuel2_type or vehicle.emission_class or vehicle.co2_g_km is not none %}{% if ask_exhaust %}<label>{{ _('f.emission_class') }}<select form="vform" name="emission_class"><option value="">–</option>{% for key, word in emission_classes.items() %}<option value="{{ key }}"{{ ' selected' if form.get('emission_class') == key }}>{{ word }}</option>{% endfor %}</select></label>{% endif %}
+    {% if ask_exhaust %}<label>{{ _('f.co2_g_km') }}<input form="vform" name="co2_g_km" inputmode="numeric" maxlength="3" value="{{ form.get('co2_g_km') if form.get('co2_g_km') is not none else '' }}"></label>{% endif %}
+    <label class="wide">{{ _('f.env_badge') }}<select form="vform" name="env_badge"><option value="">–</option>{% for o in env_badges %}<option value="{{ o }}" {{ 'selected' if form.get('env_badge') == o }}>{{ _('env_badge.' ~ o) }}</option>{% endfor %}</select></label>
   {% endcall %}
 
   {% call fgroup('gas-station', 'c2', _('vd.group_energy'), '', keep_open, 'energy') %}

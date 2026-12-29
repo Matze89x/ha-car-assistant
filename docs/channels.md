@@ -21,6 +21,7 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | `adblue_range_km` | 0 … 50 000 | km |
 | `additive_level_pct` | 0 … 100 | % |
 | `air_mass_g_s` | 0 … 2 000 | g/s |
+| `battery_12v_pct` | 0 … 100 | % |
 | `battery_12v_v` | 0 … 30 | V |
 | `battery_pct` | 0 … 100 | % |
 | `boost_bar` | -1 … 10 | bar |

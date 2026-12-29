@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import db, diag, messages, redact, status, summary, tripnames
+from . import battery12, db, diag, messages, redact, status, summary, tripnames
 from . import vin as vin_info
 
 log = logging.getLogger(__name__)
@@ -273,6 +273,8 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
     row = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key)).fetchone()
     before = row["value"] if row else None
     if at is not None and row and row["updated"] and at < row["updated"]:
+        if key in battery12.COLUMNS:  # (too old to be "now", still a reading of its day)
+            battery12.note(conn, vehicle_id, key, value, at)
         return False  # a measurement older than the one we have (a slow plugin, a second source of the same field): the newer value stays
     drove = bool(  # "off" again, and a trip was driven since it was last said: this is a new stop, not the old one
         key == "ignition"
@@ -302,6 +304,8 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
             conn.execute(
                 "INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?, 'alarm_since', ?, ?)", (vehicle_id, stamp, stamp)
             )
+    if key in battery12.COLUMNS:  # the history of the 12 V battery: the lowest reading of each day
+        battery12.note(conn, vehicle_id, key, value, at or _now())  # (a steady value said again is a reading of TODAY)
     if key == "driver":  # the positions of a drive keep who was said at their time (tripnames)
         tripnames.note_driver(conn, vehicle_id, value, stamp)
     if key in WATCHED:
@@ -384,6 +388,7 @@ NUMBERS = {
     "speed_kmh": ("speed_kmh", 0, 450),
     "outside_temp_c": ("outside_temp_c", -60, 70),
     "battery_12v_v": ("battery_12v_v", 0, 30),
+    "battery_12v_pct": ("battery_12v_pct", 0, 100),  # state of charge of the 12 V battery (battery12.py)
     "battery_pct": ("battery_pct", 0, 100),  # high-voltage battery of an electric / hybrid vehicle
     "charge_power_kw": ("charge_power_kw", 0, 1000),
     "charge_limit_pct": ("charge_limit_pct", 0, 100),

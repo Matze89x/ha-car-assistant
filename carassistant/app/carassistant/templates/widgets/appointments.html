@@ -13,7 +13,7 @@
     {% if first.days_left == 0 %}<b>{{ _('per.today') }}</b><span>{{ _('wd.due') }}</span>
     {% else %}<b>{{ n }}</b><span>{% if first.days_left < 0 %}{{ _('wd.day_over') if n == 1 else _('wd.days_over') }}{% else %}{{ _('wd.day_left') if n == 1 else _('wd.days_left') }}{% endif %}</span>{% endif %}
   </div>
-  <div class="wd-v">{{ first.title }}</div>
+  <div class="wd-v wd-one" title="{{ first.title }}">{{ first.title }}</div>
   <div class="wd-s">{{ wday(first.due_date) }}, {{ fdate(first.due_date) }}</div>
   {% for it in appt.deep[1:] %}
   <div class="wd-next {{ 'wd-lv2' if it.id in std else 'wd-lv3' }}"><span>{{ it.title }}</span><b class="{{ it.status }}">{% if it.days_left < 0 %}{{ _('due.overdue_days', n=-it.days_left) }}{% else %}{{ _('due.in_days', n=it.days_left) }}{% endif %}{% if appt.more and it.id == appt.shown[-1].id %}<i class="wd-lvn">+{{ appt.more }}</i>{% endif %}{% if appt.deep_more and loop.last %}<i class="wd-lv3">+{{ appt.deep_more }}</i>{% endif %}</b></div>

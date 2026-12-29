@@ -348,3 +348,67 @@ def test_the_first_password_goes_to_the_account_one_already_has_with_the_switch_
         uid = hausers.create(conn, BOSS)  # (made with the switch on, or with Create; the switch is off now)
     assert _create(panel, BOSS).status_code == 303
     assert _rows("SELECT id, username, outside FROM users") == [{"id": uid, "username": "chief", "outside": 1}]
+
+
+def test_with_the_rights_off_home_assistant_is_asked_about_its_users_only_hourly(panel, monkeypatch):
+    from carassistant import db, hausers, rights, worker
+
+    age = lambda: _with(hausers.background_age)  # noqa: E731
+    assert age() == hausers.FRESH_S  # no answer yet (Home Assistant may be starting): soon again
+    _with(lambda conn: hausers.apply(conn, _people()))
+    assert age() == hausers.IDLE_S
+    _switch_on()
+    assert age() == hausers.FRESH_S
+    with db.tx() as conn:
+        db.set_setting(conn, rights.SWITCH, None)
+        conn.execute("DELETE FROM users")
+    assert age() == hausers.IDLE_S
+    asked = []
+    monkeypatch.setattr(hausers, "refresh", lambda max_age=hausers.FRESH_S: asked.append(max_age))
+    worker.run_once({"publish": 0.0, "notify": 0.0}, 1.0)
+    assert asked == [hausers.IDLE_S]
+
+
+def test_a_person_with_a_way_of_their_own_is_still_checked_every_minute_with_the_rights_off(panel):
+    from carassistant import db, hausers
+
+    with db.tx() as conn:
+        hausers.apply(conn, _people())
+        uid = hausers.create(conn, "guest-id", "Guest")
+    assert _with(hausers.background_age) == hausers.IDLE_S  # an account nobody can come in with from outside
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET pw_hash = 'x', ha_owner = 0 WHERE id = ?", (uid,))
+    assert _with(hausers.background_age) == hausers.FRESH_S  # deleted in Home Assistant: the way in closes within a minute
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET ha_owner = 1 WHERE id = ?", (uid,))
+    assert _with(hausers.background_age) == hausers.IDLE_S  # the owner of Home Assistant cannot be deleted there
+
+
+def test_a_person_home_assistant_added_a_moment_ago_cannot_change_an_account(panel, outside, monkeypatch):
+    """Rights off, an administrator user linked to nobody, and a user Home Assistant added after its list was last asked for: they are no administrator
+    there, so they manage nobody - whatever the old list says."""
+    import time
+
+    from carassistant import accounts, db, halive, hausers
+
+    with db.tx() as conn:
+        hausers.apply(conn, _people())
+        accounts.create_user(conn, "chief", PW, admin=True)
+    uid = _rows("SELECT id FROM users")[0]["id"]
+    kid = "c" * 32
+    more = [*_people(), {"id": kid, "name": "Kid Example", "username": "kid", "admin": False, "owner": False, "active": True}]
+    monkeypatch.setattr(halive, "users", lambda *a, **k: more)
+    monkeypatch.setattr(hausers, "_asked", time.monotonic())  # asked a moment ago: only a change may ask again at once
+    new = "Another-Horse-9-Battery"
+    panel.as_person(kid, "POST", f"/account/users/{uid}/password", data={"new": new})
+    monkeypatch.setattr(hausers, "_asked", time.monotonic())
+    panel.as_person(kid, "POST", "/account/password", data={"new": new, "new2": new})
+    assert outside.post("/login", data={"username": "chief", "password": new, "next": "/"}).status_code != 303
+    assert outside.post("/login", data={"username": "chief", "password": PW, "next": "/"}).status_code == 303
+
+
+def _with(call):
+    from carassistant import db
+
+    with db.tx() as conn:
+        return call(conn)

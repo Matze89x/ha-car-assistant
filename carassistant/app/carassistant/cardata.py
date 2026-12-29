@@ -61,7 +61,17 @@ _GROUP_OF = {
         "drive",
     ),
     **dict.fromkeys(
-        ("fuel_level_pct", "fuel_amount", "range_km", "electric_range_km", "consumption", "consumption_kwh", "adblue", "battery12"),
+        (
+            "fuel_level_pct",
+            "fuel_amount",
+            "range_km",
+            "electric_range_km",
+            "consumption",
+            "consumption_kwh",
+            "adblue",
+            "battery12",
+            "battery12_pct",
+        ),
         "energy",
     ),
     **dict.fromkeys(("battery", "charging", "plugged"), "charge"),
@@ -199,6 +209,8 @@ def _classic(s: _Sheet) -> None:
         s.add("cabin", "cabin_temp_c", t("cd.cabin"), text or t("cd.climate_off"))
     if (v := num("battery_12v_v")) is not None:
         s.add("battery12", "battery_12v_v", t("cd.battery12"), f"{s.g(v)} V")
+    if (v := num("battery_12v_pct")) is not None:
+        s.add("battery12_pct", "battery_12v_pct", t("cd.battery12_pct"), f"{s.g(v)} %")
     if (v := num("battery_pct")) is not None:
         s.add("battery", "battery_pct", t("cd.battery_hv"), f"{s.g(v)} %")
     _charging(s)

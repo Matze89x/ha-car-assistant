@@ -88,6 +88,7 @@ LISTS = (
     "api_traffic_route",  # the same, per call (the route template) (traffic.py)
     "traffic_plugin",  # the same, per plugin (traffic.py)
     "series_samples",  # values over time for the big chart of a chart page (seriesdata.py)
+    "battery12_days",  # the 12 V battery: the lowest reading of each day (battery12.py)
     "traffic_log",  # the request log of the Plugin API and the plugin services of this car: a route template, a status, sizes - no token, no body (traffic.py)
 )
 SETTINGS = (
@@ -164,6 +165,7 @@ PART_TABLES = {
         "vehicle_events",
         "vehicle_messages",
         "signal_history",
+        "battery12_days",
         "vehicle_scans",
         "plugin_usage",
         "scan_requests",
@@ -982,6 +984,11 @@ def _fill(
                 if isinstance(row.get("id"), int) and isinstance(row.get("series_id"), int):
                     series[row["id"]] = row["series_id"]
                 clean["series_id"] = None
+            if table == "battery12_days":  # one row per day; a row without a day says nothing
+                if clean.get("day"):
+                    conn.execute("INSERT OR REPLACE INTO battery12_days (vehicle_id, day, volts, pct) VALUES (?,?,?,?)",
+                                 (new_id, clean["day"], clean.get("volts"), clean.get("pct")))  # fmt: skip
+                continue
             if table == "live":
                 conn.execute("INSERT OR REPLACE INTO live (vehicle_id, key, value, updated) VALUES (?,?,?,?)",
                              (new_id, clean.get("key"), clean.get("value"), clean.get("updated") or ""))  # fmt: skip
@@ -1048,6 +1055,13 @@ def _fill(
         "UPDATE vehicles SET media_id = ?, photo_id = ? WHERE id = ?",
         (ids["vehicle_media"].get(old.get("media_id")), ids["vehicle_media"].get(old.get("photo_id")), new_id),
     )
+    if "pass_picture" in old:  # the passport's picture: a word, or a photo that has a new id now
+        choice = str(old["pass_picture"] or "")
+        if choice.isdigit():
+            choice = str(next((new for was, new in ids["vehicle_media"].items() if str(was) == choice), ""))
+        media.set_passport_picture(conn, new_id, choice)
+    else:  # an older file over a car: the car keeps its word - but not a photo number, the photos are new ones now
+        conn.execute("UPDATE vehicles SET pass_picture = NULL WHERE id = ? AND pass_picture NOT IN ('auto', 'drawn')", (new_id,))
 
     for name, value in (data.get("settings") or {}).items():
         prefix = next((p for p in SETTINGS if name == p or name.startswith(p + ".")), None)  # (a key may carry more after the number)

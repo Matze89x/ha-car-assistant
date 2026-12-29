@@ -444,10 +444,36 @@ def fuel_icon(fuel: str, kind: str = "main") -> str:
 
 
 DRIVETRAINS = ("fwd", "rwd", "awd")
+ENV_BADGES = (
+    "green",
+    "yellow",
+    "red",
+    "none",
+)  # the environmental badge (the German "Umweltplakette"): its own thing, not the emission class
 PLUGS_AC = ("type2", "type1", "nacs")  # the plug of the car for normal (AC) charging points
 PLUGS_DC = ("ccs", "chademo", "nacs")  # the plug of the car for fast (DC) charging points; NACS (Tesla) does both
 TRANSMISSIONS = ("manual", "automatic", "dct", "cvt")
 BODY_TYPES = ("sedan", "wagon", "hatchback", "suv", "coupe", "convertible", "van", "pickup")
+# the European emission standards as they are printed in the papers of a car: the same words in every language. The key is what is stored.
+EMISSION_CLASSES = {
+    f"euro{k}": f"Euro {n}"
+    for k, n in (
+        ("1", "1"),
+        ("2", "2"),
+        ("3", "3"),
+        ("4", "4"),
+        ("5", "5"),
+        ("5a", "5a"),
+        ("5b", "5b"),
+        ("6", "6"),
+        ("6b", "6b"),
+        ("6c", "6c"),
+        ("6d_temp", "6d-TEMP"),
+        ("6d", "6d"),
+        ("6e", "6e"),
+        ("7", "7"),
+    )
+}
 
 SERVICE = Entity(
     key="service",

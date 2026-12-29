@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import socket
 import sqlite3
 import stat
@@ -96,6 +97,8 @@ _tail: dict[int, list[str]] = {}  # the last output lines of each service, in me
 _routes: dict[str, dict] = {}
 _wake = threading.Event()
 _stop = threading.Event()
+_ending = threading.Event()  # the app itself is stopping (a stop signal arrived): what ends now ends with it, and nothing is started
+END_GRACE_S = 5.0  # a stop of the container may reach a service a moment before it reaches the app
 _held = threading.Event()  # set while the whole system is replaced: nothing is started
 _thread: threading.Thread | None = None
 
@@ -965,7 +968,7 @@ def route_for(path: str) -> dict | None:
 
 def tick() -> None:
     """One round of supervision: start what should run, stop what should not, restart crashed services with a growing pause."""
-    if _held.is_set():
+    if _held.is_set() or _ending.is_set():
         return
     now = time.monotonic()
     with db.tx() as conn:
@@ -1000,8 +1003,10 @@ def tick() -> None:
                 if info and now < info["next"]:
                     continue
                 if info:  # crashed: pause longer each time
-                    info["fails"] += 1
                     code = info["proc"].returncode
+                    if _ending.is_set() or (code == -signal.SIGTERM and now - info.setdefault("ended", now) < END_GRACE_S):
+                        continue  # (asked to end: by the stop of the container, as it looks - no crash unless the app goes on)
+                    info["fails"] += 1
                     wait = BACKOFF[min(info["fails"] - 1, len(BACKOFF) - 1)]
                     last = (
                         " | ".join(_tail.get(pk, [])[-4:])
@@ -1163,6 +1168,7 @@ def start_supervisor() -> None:
         with db.tx() as conn:  # (the network may have been down: one new try per start of the app)
             conn.execute("UPDATE vehicle_addons SET svc_error = NULL WHERE svc_error IN ('svc.err_install', 'svc.err_start')")
         _stop.clear()
+        _ending.clear()
         _thread = threading.Thread(target=_loop, daemon=True, name="plugin-services")
         _thread.start()
 
@@ -1181,6 +1187,11 @@ def held():
     finally:
         _held.clear()
         kick()
+
+
+def ending() -> None:
+    """A stop signal has reached the app: from now on a service that ends is no crash and none is started (``stop_all`` follows once the server is done)."""
+    _ending.set()
 
 
 def stop_all() -> None:

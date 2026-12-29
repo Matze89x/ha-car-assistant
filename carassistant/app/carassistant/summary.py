@@ -36,6 +36,20 @@ def today() -> date:
     return date.today()
 
 
+def age_years(since: str | None, now: date | None = None) -> float | None:
+    """The age of a car in years from the day it was first registered (or built); None without a day that can be read or with one still to come."""
+    try:
+        start = date.fromisoformat(str(since or "")[:10])
+    except ValueError:
+        return None
+    day = now or today()
+    if day < start:
+        return None
+    years = day.year - start.year - ((day.month, day.day) < (start.month, start.day))  # whole years are reached ON the day
+    last, after = add_months(start, 12 * years), add_months(start, 12 * (years + 1))
+    return years + (day - last).days / (after - last).days
+
+
 def add_months(d: date, months: int) -> date:
     month_index = d.month - 1 + months
     year, month = d.year + month_index // 12, month_index % 12 + 1
