@@ -6491,7 +6491,7 @@ body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-
 .wgrid .ds-meter { margin-top: 5px; }
 .wgrid .ds-bar.thin { margin-top: 5px; }
 .wgrid .wd-count b { font-size: 24px; }
-.wgrid .wd-list { gap: 0; }
+.wgrid .wd-list { row-gap: 0; }  /* rows only: two columns keep their distance */
 .wgrid .wd-li { padding: 6px 0; }
 .wgrid .wd-next { flex-wrap: nowrap; margin-top: 0; padding-block: 4px 0; line-height: 1.3; }
 .wgrid .wd-next > span { flex: 1 1 0; }

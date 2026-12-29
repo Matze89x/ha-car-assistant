@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 LISTS = """JSON.stringify([].slice.call(document.querySelectorAll('.wd-slot')).filter(function (s) { return s.querySelector('.wd-list .wd-li'); }).map(function (slot) {
   slot.classList.remove('off');  /* the list of everything due is off on a new dashboard: here it is on, as the person can make it */
   var list = slot.querySelector('.wd-list'), cols = function () { return getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length; };
-  var wide = {w: Math.round(slot.getBoundingClientRect().width), cols: cols(), items: list.querySelectorAll('.wd-li').length};
+  var wide = {w: Math.round(slot.getBoundingClientRect().width), cols: cols(), gap: parseFloat(getComputedStyle(list).columnGap) || 0, items: list.querySelectorAll('.wd-li').length};
   var was = slot.className;
   slot.classList.remove('m'); slot.classList.add('s');  /* the person made the widget ONE column of the grid */
   var narrow = {w: Math.round(slot.getBoundingClientRect().width), cols: cols(), text: Math.round(list.querySelector('.wd-li-t').getBoundingClientRect().width)};
@@ -51,6 +51,7 @@ def test_a_list_widget_of_one_grid_column_keeps_one_column_on_a_wide_screen(app,
         )
         if item["wide"]["w"] >= 420 and item["wide"]["items"] >= 2:
             assert item["wide"]["cols"] == 2, ("a wide tile shows its list in two columns", width, item)
+            assert item["wide"]["gap"] >= 16, ("the chip of the left column must not touch the text of the right one", width, item)
 
 
 ROWS = """[].slice.call(document.querySelectorAll('.wd-slot')).forEach(function (slot) {
