@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.19 Beta
+- **Dashboard neu gestaltet:** Eine Kachel ist so hoch wie ihr Inhalt, zeigt mehr von dem, was das Auto wirklich meldet, und verschwendet weniger Platz.
+- **Zahlen-Kacheln stehen jetzt in den *Fahrzeugdaten*:** *Motor und Getriebe* und die Wert-Kacheln der Plugins erscheinen dort als Zeilen. Was du gezeigt hattest, bleibt sichtbar, was du ausgeblendet hattest, bleibt ausgeblendet. Plugins ändern nichts: Der Schlüssel `tiles` funktioniert weiter. Ein verbundener Assistent (MCP), der noch eine der alten Kacheln nennt, wird beim Ändern von Home nicht abgewiesen.
+- **Plugin-Anbindungen auf dem Handy:** eine Zeile je Gegenstelle, alle auf einmal; die Signale öffnen sich in einem Fenster zum Scrollen, mit Suche, Datum und Uhrzeit und den letzten Werten.
+
 ## 0.9.18 Beta
 - **Sicherheit beim Zugriff von außen (bitte aktualisieren):** Eine nicht vorhandene Seite zeigt Unangemeldeten keine Autonamen und Kennzeichen mehr; vor der Anmeldung nimmt die App nur noch wenig entgegen und wird durch Anmeldeversuche nicht mehr ausgebremst; Anfragen von fremden Webseiten werden strenger abgewiesen; die Passcode-Sperre greift auch, wenn eine Live-Seite offen ist; ein Passkey lässt sich nur direkt nach der Anmeldung anlegen, und ein vom Administrator gesetztes Passwort entfernt die Passkeys.
 - **Fahrzeugpass:** ein neuer Datenblatt-Kopf mit den wichtigsten Zahlen und, wenn du magst, einem Bild des Autos (am Anfang keines; zu wählen unter *Bearbeiten → Bild*). Jeder Wert steht nur einmal, und HSN/TSN und Farbcode lassen sich kopieren.

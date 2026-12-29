@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.19 Beta
+- **Dashboard, redesigned:** a tile is as high as what it holds, shows more of what the car really reports and wastes less room.
+- **Number tiles are now part of *Vehicle data*:** *Engine and gearbox* and the value tiles of plugins show there as lines. What you had shown stays shown, what you had hidden stays hidden. Plugins change nothing: the `tiles` key keeps working. A connected assistant (MCP) that still names one of the old tiles is not refused when it changes Home.
+- **Plugin connections on a phone:** one row per place, all of them at once; the signals open in a window that scrolls, with a search, date and time and the last values.
+
 ## 0.9.18 Beta
 - **Security for direct access (please update):** a missing page no longer shows car names and plates to somebody who is not signed in; strangers can send only little before signing in and no longer slow the app down with login attempts; requests from other web pages are refused more strictly; the passcode lock also engages while a live page is open; a passkey can be added only right after signing in, and a password set by an administrator removes the passkeys.
 - **Vehicle passport:** a new data-sheet head with the key figures and, if you like, a picture of the car (none to begin with; choose it under *Edit → Picture*). Every value stands once, and HSN/TSN and the paint code can be copied.
