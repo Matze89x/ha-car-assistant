@@ -3844,6 +3844,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 @media (max-width: 359px) { .fs-keyacts .primary .ico { display: none; } }  /* the narrowest phones: Save without its tick */
 .nm-actions button { white-space: nowrap; }
 .push-box .ar-v { margin-top: 6px; }  /* the devices of this person, under the label of their window */
+.push-urgent { margin-top: var(--sp-field); }  /* the switch under the buttons of the push box: its line never lies on them */
 
 /* The toggle switches follow the corners of the design (the same radius as buttons and fields), not full circles */
 .switch span { border-radius: var(--r-s); }

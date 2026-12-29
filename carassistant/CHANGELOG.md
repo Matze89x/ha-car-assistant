@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.20 Beta
+- Log book: a drive recorded through the Home Assistant connection now begins where the car stood, also when the tracker reports very often. Fixed too: the switch under the two buttons of the notification card keeps its distance.
+
 ## 0.9.19 Beta
 - **Dashboard, redesigned:** a tile is as high as what it holds, shows more of what the car really reports and wastes less room.
 - **Number tiles are now part of *Vehicle data*:** *Engine and gearbox* and the value tiles of plugins show there as lines. What you had shown stays shown, what you had hidden stays hidden. Plugins change nothing: the `tiles` key keeps working. A connected assistant (MCP) that still names one of the old tiles is not refused when it changes Home.

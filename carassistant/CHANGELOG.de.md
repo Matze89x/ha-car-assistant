@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.20 Beta
+- Fahrtenbuch: Eine über die Home-Assistant-Anbindung aufgezeichnete Fahrt beginnt jetzt dort, wo das Auto stand, auch wenn der Tracker sehr oft meldet. Außerdem hält der Schalter unter den zwei Knöpfen der Benachrichtigungen wieder Abstand.
+
 ## 0.9.19 Beta
 - **Dashboard neu gestaltet:** Eine Kachel ist so hoch wie ihr Inhalt, zeigt mehr von dem, was das Auto wirklich meldet, und verschwendet weniger Platz.
 - **Zahlen-Kacheln stehen jetzt in den *Fahrzeugdaten*:** *Motor und Getriebe* und die Wert-Kacheln der Plugins erscheinen dort als Zeilen. Was du gezeigt hattest, bleibt sichtbar, was du ausgeblendet hattest, bleibt ausgeblendet. Plugins ändern nichts: Der Schlüssel `tiles` funktioniert weiter. Ein verbundener Assistent (MCP), der noch eine der alten Kacheln nennt, wird beim Ändern von Home nicht abgewiesen.

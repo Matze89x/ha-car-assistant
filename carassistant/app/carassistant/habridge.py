@@ -89,6 +89,12 @@ PENDING_S = 3600.0  # the first report after a long silence is far away (up to S
 # An ignition entity that goes off is believed only when it STAYS off (seconds): a Bluetooth connection that drops for a moment, or the engine of a car with a
 # start-stop system at a red light, must not end a drive and cut it into several trips.
 IGNITION_HOLD = 90.0
+STAND_S = 60.0  # reports that stayed within TRACK_STEP_M for this long say that the car STANDS there: that is where its next drive begins
+PACE_S = 20.0  # "faster than somebody walks" is measured over this long: two reports a second apart are a few metres of noise, not a speed
+START_NEAR_M = (
+    80  # without an ignition entity: where the car stood is the start while the way from there to where it sped up is this short - a longer
+)
+# one was as likely walked (to the car) as crawled
 MAX_SPEED_MS = 150.0  # faster than this between two reports (540 km/h) is no drive: the tracker jumped (a bad fix, another device of a person) - the route is broken there
 
 
@@ -979,10 +985,55 @@ TRIP_NOTES = {  # what is noticed about a tracker that makes no drives: (how man
 }  # fmt: skip
 
 
-def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, parked: bool) -> tuple[list[dict], dict | None, str]:
+def _apart(a: dict, b: dict) -> float:
+    """Metres between two places."""
+    return trips.haversine_km(a["lat"], a["lon"], b["lat"], b["lon"]) * 1000
+
+
+def _standing_anew(st: dict, here: dict) -> None:
+    """Nothing is known about before this report: it is where the car stands."""
+    st["rest"] = st["spot"] = here
+    st["trail"] = [here]
+
+
+def _resting_place(st: dict, seen: dict, here: dict) -> dict:
+    """Where the car STANDS, with the last moment it was still there as ``at``. It is not simply the report before: a tracker that reports densely moves
+    less than ``TRACK_STEP_M`` from one report to the next while the car pulls away, and the report before moves along with it (GitHub issue 34). The place
+    changes when the reports stay somewhere else for ``STAND_S``, or when nothing was said for that long before a move (it stood where it was last seen)."""
+    rest, spot = st.get("rest") or seen, st.get("spot") or seen  # (``spot``: where the reports have been staying since ``spot["at"]``)
+    if _apart(spot, here) >= TRACK_STEP_M:
+        if (here["at"] - seen["at"]).total_seconds() >= STAND_S:
+            rest = seen
+        spot = here
+    elif (here["at"] - spot["at"]).total_seconds() >= STAND_S:
+        rest = spot
+    if _apart(rest, here) < TRACK_STEP_M:
+        rest = {**rest, "at": here["at"]}  # still there
+    st["rest"], st["spot"] = rest, spot
+    return rest
+
+
+def _pace(st: dict, seen: dict, here: dict) -> tuple[dict, bool]:
+    """``(the report of about PACE_S ago, faster than somebody walks since then)``. ``st["trail"]`` holds the reports from the newest one that old on."""
+    trail = st.get("trail") or [seen]
+    while len(trail) > 1 and (here["at"] - trail[1]["at"]).total_seconds() >= PACE_S:
+        trail.pop(0)
+    before = trail[0]
+    moving_since = before["at"]
+    if len(trail) > 1 and (trail[1]["at"] - before["at"]).total_seconds() >= STAND_S:
+        moving_since = trail[1]["at"]  # (nothing was said for a while: it stood at ``before`` until the reports began again)
+    seconds = max(PACE_S, (here["at"] - moving_since).total_seconds())
+    st["trail"] = [*trail, here]
+    return before, _apart(before, here) / seconds >= DRIVING_MS
+
+
+def _track_step(
+    st: dict, lat: float, lon: float, when: datetime, accuracy, parked: bool, running: bool = False
+) -> tuple[list[dict], dict | None, str]:
     """The rules of a drive for ONE report of the tracker - the same for a report that has just come and for one read from the history of Home Assistant
-    afterwards: ``(the points to keep, the place the route has reached, what was noticed)``. ``st`` remembers the last report (``seen``) and the last point
-    kept (``track``). Noticed: ``""``, ``parked`` (the car moved while the ignition entity says off), ``inexact`` (a fix the tracker calls less exact than
+    afterwards: ``(the points to keep, the place the route has reached, what was noticed)``. ``st`` remembers the last report (``seen``), where the car stands
+    (``rest``, :func:`_resting_place`) and the last point kept (``track``). ``parked`` / ``running``: a chosen ignition entity says off / on (both False
+    without one). Noticed: ``""``, ``parked`` (the car moved while the ignition entity says off), ``inexact`` (a fix the tracker calls less exact than
     ``TRACK_ACCURACY_M``), ``rare`` (the car is elsewhere, but the report before is longer ago than ``TRIP_GAP``: nothing says how it got there) or ``jump``
     (faster than ``MAX_SPEED_MS``: a bad fix, or another device - no line is drawn to such a place)."""
     seen, last = st.get("seen"), st.get("track")
@@ -995,8 +1046,11 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     )  # (does it look as if the car drives: far enough, and faster than somebody walks)
     if isinstance(accuracy, int | float) and not isinstance(accuracy, bool) and accuracy > TRACK_ACCURACY_M:
         return [], None, "inexact" if driving else ""
-    st["seen"] = {"lat": lat, "lon": lon, "at": when}
+    here = st["seen"] = {"lat": lat, "lon": lon, "at": when}
     if seen is None or when <= seen["at"]:
+        if seen is None or when < seen["at"]:  # (older: a piece of history read again - what was learnt since does not belong to it)
+            _standing_anew(st, here)
+            st["held"], st["pending"], st["stood"] = [], None, False
         return [], None, ""  # the first report since the start (nothing to compare with), or an old one
     held = st.get("held") or []
     if held and when - held[-1]["at"] > trips.TRIP_GAP:
@@ -1005,6 +1059,9 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     if pending and (when - pending["at"]).total_seconds() > PENDING_S:
         pending = st["pending"] = None
     if when - seen["at"] > trips.TRIP_GAP:
+        _standing_anew(st, here)  # (after a long silence the rules below say where this drive began)
+        if not parked:
+            st["stood"] = False
         silence = (when - seen["at"]).total_seconds()
         arrived = last is not None and trips.haversine_km(last["lat"], last["lon"], seen["lat"], seen["lon"]) * 1000 <= ARRIVED_M
         reach = START_JOIN_FAR_M if silence <= START_JOIN_FAR_S and arrived else START_JOIN_M
@@ -1035,12 +1092,21 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
         return way_there + points, {"lat": lat, "lon": lon, "at": when}, "far start" if way_there else ""
     if speed > MAX_SPEED_MS:
         st["track"] = None  # the report is where it is from now on, but no line leads there: the next points begin a drive of their own
+        _standing_anew(st, here)
+        st["stood"] = False
         return [], None, "jump"
+    rest = _resting_place(st, seen, here)
+    before, fast = _pace(st, seen, here)
+    moved = _apart(rest, here)
     if parked:
+        driving = moved >= TRACK_STEP_M and fast
+        if speed < DRIVING_MS:  # the ignition is off and nothing drives: the place goes where the reports go (a phone carried about)
+            st["rest"] = st["spot"] = here
+            st["stood"] = True
         if driving:
             # the ignition entity says off, but the car clearly drives: it may be a few minutes late. Keep what the car does for a while (the place it stood first)
             if not held:
-                held = [{"at": seen["at"], "lat": seen["lat"], "lon": seen["lon"]}]
+                held = [rest]
             if trips.haversine_km(held[-1]["lat"], held[-1]["lon"], lat, lon) * 1000 >= TRACK_STEP_M:
                 held.append({"at": when, "lat": lat, "lon": lon})
             while len(held) > 2 and (when - held[1]["at"]).total_seconds() > HOLD_S:
@@ -1049,10 +1115,16 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
         return [], None, "parked" if driving else ""
     if last is not None and when <= last["at"]:
         return [], None, ""
-    new_drive = last is None or when - last["at"] > trips.TRIP_GAP
-    origin = seen if new_drive else last
-    if trips.haversine_km(origin["lat"], origin["lon"], lat, lon) * 1000 < TRACK_STEP_M:
-        return [], None, ""
+    recent = last is not None and when - last["at"] <= trips.TRIP_GAP
+    if recent:
+        if _apart(last, here) < TRACK_STEP_M:
+            return [], None, ""
+    elif moved < TRACK_STEP_M or not (metres >= TRACK_STEP_M or fast):
+        return [], None, ""  # not set off yet: TRACK_STEP_M from where it stood, in one step or faster than somebody walks
+    new_drive = not recent or bool(
+        st.get("stood")
+    )  # (nothing kept for TRIP_GAP, or the ignition was off and the car stood since the last point)
+    st["stood"] = False
     if held:
         # the ignition turned on after all: what the car did while it said off was the start of this drive
         st["held"] = []
@@ -1064,8 +1136,20 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     points = [{"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon}]
     way_there: list[dict] = []
     if new_drive:
-        points.insert(0, {"ts": seen["at"].isoformat(timespec="seconds"), "lat": seen["lat"], "lon": seen["lon"]})
-        way_there = _way_there(st, seen)
+        # it begins where the car stood. The ignition entity moves that place along while it says off; without one a long way from there to where the
+        # car sped up may as well have been walked, and the drive begins where it sped up
+        if (
+            recent
+        ):  # the ignition was off: where the reports were meanwhile, or where the route ended (a silent way back) - whichever is nearer
+            start = min((rest, last), key=lambda place: _apart(place, here))
+        else:
+            start = rest if running or _apart(rest, before) <= START_NEAR_M else before
+        # (never so old that the start and this report are no longer ONE run, never at or before the point the route ended with)
+        began = max(start["at"], when - trips.TRIP_GAP + timedelta(seconds=1))
+        if last is not None:
+            began = max(began, last["at"] + timedelta(seconds=1))
+        points.insert(0, {"ts": began.isoformat(timespec="seconds"), "lat": start["lat"], "lon": start["lon"]})
+        way_there = _way_there(st, start)
     return way_there + points, {"lat": lat, "lon": lon, "at": when}, "far start" if way_there else ""
 
 
@@ -1158,7 +1242,8 @@ def _record_track(
     entity = (bound.get("position") or {}).get("entity", "")
     ignition = readings.get("ignition")
     parked = ignition is not None and ignition.ok and not ignition.value
-    points, track, note = _track_step(st, lat, lon, when, _accuracy_of((states or {}).get(entity)), parked)
+    running = ignition is not None and ignition.ok and bool(ignition.value)
+    points, track, note = _track_step(st, lat, lon, when, _accuracy_of((states or {}).get(entity)), parked, running)
     _trip_notes(conn, addon, st, bound, note, bool(points), time.monotonic() if now is None else now)
     _diag_note(addon["vehicle_id"], note, len(points), when, ignition)
     if not points:
@@ -1216,7 +1301,7 @@ def _replay(st: dict, bound: dict, history: dict[str, list[dict]], ignition_on: 
         if kind == 0:
             ignition_on = data["on"]
             continue
-        kept, track, _note = _track_step(st, data["lat"], data["lon"], when, data["accuracy"], ignition_on is False)
+        kept, track, _note = _track_step(st, data["lat"], data["lon"], when, data["accuracy"], ignition_on is False, ignition_on is True)
         if kept:
             points.extend(kept)
             st["track"] = track
