@@ -4,6 +4,10 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.21 Beta
+- **Einstellungsfenster eines Widgets:** Nur die Einstellungen scrollen, das X oben und *Abbrechen* / *Speichern* unten bleiben stehen. Eine Wahl zeigt sich sofort auf der Kachel und wird mit *Speichern* übernommen; X, *Abbrechen*, Escape und ein Tipp neben das Fenster stellen alles wieder her, und ein Tipp ins Fenster schließt es nicht mehr. Die Knöpfe *Alle* und *Automatisch* gibt es nicht mehr.
+- **Behoben:** Eine Aktualisierung der Live-Werte wartet, solange ein Fenster offen ist.
+
 ## 0.9.20 Beta
 - Fahrtenbuch: Eine über die Home-Assistant-Anbindung aufgezeichnete Fahrt beginnt jetzt dort, wo das Auto stand, auch wenn der Tracker sehr oft meldet. Außerdem hält der Schalter unter den zwei Knöpfen der Benachrichtigungen wieder Abstand.
 

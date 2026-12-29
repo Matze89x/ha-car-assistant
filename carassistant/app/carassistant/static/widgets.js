@@ -35,10 +35,9 @@
 
   if (!grid || !btn || !tpl || !window.fetch) { return; }
 
-  var saveTimer = null, dirty = false;
+  var saveTimer = null, dirty = false, sent = null;  // (sent: the answer of the last save)
   function slots() { return Array.prototype.slice.call(grid.querySelectorAll(".wd-slot")); }
 
-  var allPressed = false;  // the button "All" of a list to tick, until it is sent
   function send() {
     clearTimeout(saveTimer);
     saveTimer = null;
@@ -55,8 +54,7 @@
         JSON.parse(s.getAttribute("data-opts")).forEach(function (o) { fd.append("opt_" + k + "_" + o.key, s.getAttribute("data-opt-" + o.key)); });
       }
     });
-    if (allPressed) { fd.append("all_pressed", "1"); allPressed = false; }  // (the stored choice may read "all" already: the press says more)
-    fetch(grid.getAttribute("data-save"), { method: "POST", body: fd, credentials: "same-origin", keepalive: true });  // keepalive: it also arrives when the page is left right now
+    sent = fetch(grid.getAttribute("data-save"), { method: "POST", body: fd, credentials: "same-origin", keepalive: true });  // keepalive: it also arrives when the page is left right now
   }
   function save() {  // a change is sent a moment later (several in a row become one request) ...
     dirty = true;
@@ -89,17 +87,56 @@
     if (span) { span.textContent = grid.getAttribute(editing ? "data-done" : "data-edit"); }
   }
 
-  // The edit button of a widget opens its settings window: one select per option (the look, later more). Changes apply and save at once.
+  // The edit button of a widget opens its settings window: one select per option (the look, later more). A choice shows on the tile at once and is
+  // stored with *Save*; the x, *Cancel*, Escape and a tap beside the window put back what was there.
   var labels = {};
   try { labels = JSON.parse(grid.getAttribute("data-labels") || "{}"); } catch (err) { labels = {}; }
   var SERVER_SIDE = ["soot_warn", "soot_red", "ash_max", "count", "regen_km", "who"], redraw = false;  // what a tile shows from these is worked out by the server (soot filter limits, number of rows)
+  var undo = null, changed = null, kept = false;  // of the open window: put back what was there, is anything different, was Save pressed
+  function remember(slot) {
+    var keys = JSON.parse(slot.getAttribute("data-opts")).map(function (o) { return "data-opt-" + o.key; });
+    var values = keys.map(function (k) { return slot.getAttribute(k); }), idle = slot.classList.contains("idle");
+    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), hidden = rows.map(function (r) { return r.hidden; });
+    changed = function () { return keys.some(function (k, i) { return slot.getAttribute(k) !== values[i]; }); };
+    undo = function () {
+      keys.forEach(function (k, i) { if (values[i] === null) { slot.removeAttribute(k); } else { slot.setAttribute(k, values[i]); } });
+      rows.forEach(function (r, i) { r.hidden = hidden[i]; });
+      slot.classList.toggle("idle", idle);
+    };
+  }
   (function () {
     var dlg = document.getElementById("wopt");
-    if (dlg) { dlg.addEventListener("close", function () { if (redraw) { redraw = false; send(); setTimeout(function () { location.reload(); }, 400); } }); }
+    if (!dlg) { return; }
+    dlg.querySelector("[data-wopt-save]").addEventListener("click", function () { kept = true; });  // (it closes the window as data-close does)
+    var stale = null;  // the page is to be read again, but a window with unsaved choices is open: when that one closes
+    function drawAgain(saved) {
+      if (dlg.open) { stale = { saved: !!saved }; return; }
+      if (saved) { try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no notice after the reload */ } }
+      location.reload();
+    }
+    dlg.addEventListener("close", function () {
+      if (!undo) { return; }
+      var back = undo, save_it = kept, again = redraw;
+      undo = null; redraw = false;
+      if (!save_it) { flip(back); if (stale) { drawAgain(stale.saved); } return; }
+      if (!changed()) { if (stale) { drawAgain(stale.saved); } else { window.caSaved(true); } return; }
+      save();
+      send();
+      var done = function (ok) {
+        if (ok && (again || stale)) { drawAgain(true); return; }  // the page is drawn again with what the server works out, and says Saved there
+        window.caSaved(ok);
+        if (!ok) { setTimeout(function () { drawAgain(false); }, 1600); }  // not stored: read what really is
+      };
+      sent.then(function (r) { done(r.ok); }, function () { done(false); });
+    });
   })();
   function openSettings(slot) {
     var dlg = document.getElementById("wopt"), body = document.getElementById("wopt-body");
     if (!dlg || !body || !dlg.showModal) { return; }
+    send();  // what was moved or switched before is on its way: what is chosen in the window waits for Save
+    remember(slot);
+    kept = false;
+    redraw = false;
     document.getElementById("wopt-t").textContent = slot.getAttribute("data-title") || "";
     body.textContent = "";
     JSON.parse(slot.getAttribute("data-opts")).forEach(function (o) {
@@ -114,8 +151,7 @@
       });
       sel.addEventListener("change", function () {
         flip(function () { slot.setAttribute("data-opt-" + o.key, sel.value); });
-        save();
-        if (SERVER_SIDE.indexOf(o.key) >= 0) { redraw = true; }  // the server works out what the tile shows from it: the page is drawn again when the window is closed
+        if (SERVER_SIDE.indexOf(o.key) >= 0) { redraw = true; }  // the server works out what the tile shows from it: the page is drawn again once it is saved
       });
       label.appendChild(sel);
       body.appendChild(label);
@@ -124,7 +160,7 @@
   }
 
   // A list to tick (the values of *Vehicle data*): every row stands in the widget, hidden or not. The choice is the list of the ticked ids, "all" (also what
-  // arrives later) or "auto". At least one stays ticked, at most as many as the page says (data-max, the server's limit). A ticked value that has no row
+  // arrives later - stored by an earlier version) or "auto". At least one stays ticked, at most as many as the page says (data-max, the server's limit). A ticked value that has no row
   // right now (the car or a plugin sends nothing for it) keeps its tick.
   function ticks(slot, key, body) {
     var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), grid = slot.querySelector("[data-max]");
@@ -133,15 +169,16 @@
     var drawn = rows.map(function (r) { return r.getAttribute("data-ch"); });
     var away = stored === "all" || stored === "auto" ? [] : stored.split(",").filter(function (id) { return id && drawn.indexOf(id) < 0; });
     function make(parent, tag, cls) { var el = document.createElement(tag); el.className = cls; parent.appendChild(el); return el; }
-    var count = make(body, "p", "hint");
+    var count = make(body, "p", "hint"), first = null;  // (first: what was ticked when the window opened)
     function ticked() { return boxes.filter(function (b) { return b.checked; }); }
+    function ids() { return ticked().map(function (b) { return b.value; }).join(","); }
     function show() {  // the widget shows what is ticked; the count and what can still be ticked follow
       var n = ticked().length;
       boxes.forEach(function (b) { b.row.hidden = !b.checked; b.disabled = b.checked ? n <= 1 : n >= max; });
       if (n) { slot.classList.remove("idle"); }  // a tile that had nothing to show has something now
       count.textContent = (labels[key + ".count"] || "{n} / {max}").replace("{n}", n).replace("{max}", Math.min(max, boxes.length));  // how many there are
     }
-    function store(value) { slot.setAttribute(attr, value); show(); save(); }
+    function store(value) { slot.setAttribute(attr, value); show(); }
 
     // the values under the heading of their group, the groups in a fixed order; after them one group for each plugin with channels of its own
     function groupOf(row) { return row.getAttribute("data-group") || "other"; }
@@ -166,7 +203,8 @@
         var name = make(text, "span", "wopt-name");  // the label, small below it the name it is sent under (two may have one label)
         name.appendChild(document.createTextNode(label.textContent.trim()));
         if (channel) { make(name, "small", "").textContent = channel; }
-        box.addEventListener("change", function () { store(ticked().map(function (b) { return b.value; }).concat(away).join(",")); });
+        // as ticked before = as stored before: an automatic choice stays automatic
+        box.addEventListener("change", function () { store(ids() === first ? stored : ticked().map(function (b) { return b.value; }).concat(away).join(",")); });
         line.appendChild(box);
         line.appendChild(text);
         var value = row.querySelector(".cd-v");  // what it says right now
@@ -175,25 +213,7 @@
       });
     });
 
-    var foot = make(body, "div", "wopt-btns");
-    function button(name, fallback, click) {
-      var el = make(foot, "button", "button");
-      el.type = "button";
-      el.textContent = labels[key + "." + name] || fallback;
-      el.addEventListener("click", click);
-    }
-    button("all", "All", function () {
-      boxes.forEach(function (b, i) { b.checked = i < max; });
-      away = [];
-      allPressed = true;
-      store("all");
-    });
-    button("auto", "Auto", function () {  // which rows that are is the server's knowledge: the page is drawn again
-      slot.setAttribute(attr, "auto");
-      save();
-      send();
-      setTimeout(function () { location.reload(); }, 300);
-    });
+    first = ids();
     show();
   }
 

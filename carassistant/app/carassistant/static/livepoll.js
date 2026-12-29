@@ -179,10 +179,14 @@
     if (busy || !idle()) { return; }
     busy = true;
     fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
-      var changed = last !== null && d.v !== last;
+      var before = last, changed = last !== null && d.v !== last;
       last = d.v;
       if (!changed) { return null; }
-      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) { if (!gone) { apply(html); toUnit(); } });
+      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+        if (gone) { return; }
+        if (!idle()) { last = before; return; }  // a window opened or a field was entered while the page was on its way: it is read again later
+        apply(html); toUnit();
+      });
     }).catch(function () { /* offline: try again next time */ }).then(function () { busy = false; });
   }, parseInt(document.body.getAttribute("data-live-every"), 10) || 4000);
 })();

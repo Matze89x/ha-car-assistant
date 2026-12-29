@@ -1058,6 +1058,10 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 #wopt-body > label:not(.sw-row) + label:not(.sw-row) { margin-top: var(--sp-field); }  /* the settings of one Home widget: the same distance between its fields as in every form */
 :is(#wopt, #wbopt) { padding: var(--sp-win); }  /* a Home widget, a field of the warning bar: one window distance on all four sides */
 :is(#wopt, #wbopt) > .vsw-head { margin: 0 0 var(--sp-win); }
+#wopt[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 86dvh; }  /* the head with the x and the two buttons stay, only the settings scroll */
+#wopt > * { flex: none; }
+#wopt > #wopt-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px 4px; }  /* (room for the ring of a chosen box, also below the last one) */
+#wopt > .form-bar { margin: calc(var(--sp-field) - 4px) calc(-1 * var(--sp-win)) 0; padding: var(--sp-win) var(--sp-win) 0; border-top: 1px solid var(--glass-b); }  /* a line from edge to edge, as above the Save of a window of the vehicle pass */
 :is(#wopt-body, #wbopt-body) { padding: 0; }
 .pe-body .mg-head { margin-top: 6px; }
 
@@ -5739,7 +5743,6 @@ span.fld.money-cur > select { flex: 0 0 auto; width: auto; border-left: 1px soli
 span.fld.money-cur > select:focus-visible { background-color: rgba(var(--ok-rgb), .14); }
 .wopt-tick input { flex: none; width: 20px; height: 20px; margin: 0; }
 .wopt-tick span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.wopt-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: var(--sp-field); }  /* All and Automatic under the list of values */
 /* the values of the Vehicle data widget in groups: a small heading, then the values in two columns where there is room (a phone: one), close together */
 .wopt-gh { margin: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .wopt-gl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }

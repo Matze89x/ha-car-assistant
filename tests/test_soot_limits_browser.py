@@ -15,7 +15,7 @@ TILE = "document.querySelector('.wd-slot[data-k=\"dpf\"]')"
 FIND = "Array.prototype.filter.call(document.querySelectorAll('#wopt-body select'), function (x) { return x.querySelector('option[value=\"40\"]') && x.querySelector('option[value=\"off\"]') && !x.querySelector('option[value=\"15\"]'); })[0]"
 
 
-def test_choosing_a_limit_redraws_the_page_when_the_window_is_closed():
+def test_choosing_a_limit_redraws_the_page_when_it_is_saved():
     from cdp import Browser, find_chrome
 
     from browser_app import running_app
@@ -30,7 +30,7 @@ def test_choosing_a_limit_redraws_the_page_when_the_window_is_closed():
         b.run("document.getElementById('wd-toggle').click()")
         b.run(f"{TILE}.querySelector('.wd-edit-btn').click()")
         b.run(
-            f"var s = {FIND}; s.value = '30'; s.dispatchEvent(new Event('change', {{ bubbles: true }})); document.getElementById('wopt').close(); 1"
+            f"var s = {FIND}; s.value = '30'; s.dispatchEvent(new Event('change', {{ bubbles: true }})); document.querySelector('#wopt [data-wopt-save]').click(); 1"
         )
         time.sleep(2.5)  # saved, then the page is drawn again
         b.wait_for(f"{TILE} && {TILE}.querySelector('.wd-v')", seconds=15)

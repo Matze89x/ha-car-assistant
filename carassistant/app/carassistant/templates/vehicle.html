@@ -47,8 +47,9 @@
 </template>
 <p class="wd-edit"><button type="button" class="button" id="wd-toggle">{{ icon('pencil', 16) }} <span class="lbl">{{ _('wd.edit') }}</span></button></p>
 <dialog id="wopt" class="vsw" aria-label="{{ _('wd.settings') }}">
-  <div class="vsw-head"><h2>{{ icon('pencil', 20) }} <span id="wopt-t">{{ _('wd.settings') }}</span></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="vsw-head"><h2>{{ icon('pencil', 20) }} <span id="wopt-t">{{ _('wd.settings') }}</span></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.cancel') }}">{{ icon('close', 20) }}</button></div>
   <div class="pe-body" id="wopt-body"></div>
+  <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button type="button" class="primary" data-close data-wopt-save>{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>{# the head and these two stay, only the settings between them scroll; a choice is stored with Save (widgets.js) #}
 </dialog>
 {% if warn_limits is defined %}{# the window of ONE field of the warning bar (a tap on it while the dashboard is edited; widgets.js shows what belongs to that field) #}
 <dialog id="wbopt" class="vsw" aria-labelledby="wbopt-t">

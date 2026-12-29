@@ -336,6 +336,17 @@ window.caSend = function (form, reload) {
 })();
 
 // Vehicle switcher: a dark overlay (<dialog>) with all cars; closes with the x, a click outside or Escape.
+// "Outside" is outside the window's box: its own padding and the gaps between its parts are the dialog element too, and a tap there is no wish to close (what
+// was chosen in it would be gone). A press that began inside and is let go beside the window (a list dragged, a text marked) is none either.
+var pressedIn = null;
+function beside(dialog, event) {
+  var r = dialog.getBoundingClientRect();
+  return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+}
+document.addEventListener("pointerdown", function (event) {
+  var dialog = event.target.closest && event.target.closest("dialog.vsw");
+  pressedIn = dialog && !beside(dialog, event) ? dialog : null;
+}, true);
 document.addEventListener("click", function (event) {
   var opener = event.target.closest && event.target.closest("[data-open]");
   if (opener) {
@@ -345,7 +356,7 @@ document.addEventListener("click", function (event) {
     return;
   }
   var dialog = event.target.closest && event.target.closest("dialog.vsw");
-  if ((event.target.closest && event.target.closest("[data-close]")) || (dialog && event.target === dialog)) {
+  if ((event.target.closest && event.target.closest("[data-close]")) || (dialog && event.target === dialog && pressedIn !== dialog && beside(dialog, event))) {
     (dialog || document.querySelector("dialog.vsw[open]")).close();
   }
 });
