@@ -329,10 +329,16 @@
   });
 
   // coming back from an upload / delete inside the picture window: stay in edit mode and open the window again
+  // who may not arrange the start page (the server takes that from administrators only) has no editor - but who may edit the car's passport keeps the way to its
+  // picture: the window (rendered only for them) opens instead
+  var arrange = !document.body.hasAttribute("data-limited");
+  function pictures() {
+    var dlg = document.getElementById("pe");
+    if (dlg && dlg.showModal && !dlg.open) { dlg.showModal(); }
+  }
   if (/[?&]edit=1/.test(location.search)) {
-    enter();
-    var dlg0 = document.getElementById("pe");
-    if (dlg0 && dlg0.showModal) { dlg0.showModal(); }
+    if (arrange) { enter(); }
+    pictures();
     if (history.replaceState) { history.replaceState(null, "", location.pathname); }
   }
 
@@ -425,13 +431,13 @@
   var hold = null, swallow = false;
   function cancelHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
   grid.addEventListener("pointerdown", function (e) {
-    if (e.pointerType === "mouse" || grid.classList.contains("editing")) { return; }
+    if (e.pointerType === "mouse" || grid.classList.contains("editing") || (!arrange && !document.getElementById("pe"))) { return; }
     if (!(e.target.closest && e.target.closest(".wd-slot"))) { return; }
     cancelHold();
     hold = { x: e.clientX, y: e.clientY, timer: setTimeout(function () {
       hold = null;
       swallow = true;
-      enter();
+      if (arrange) { enter(); } else { pictures(); }
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* no haptics */ } }
     }, 500) };
   });

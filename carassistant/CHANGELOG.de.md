@@ -4,6 +4,10 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.22 Beta
+- **Ohne *Rechteverwaltung* darf jeder alles:** Es gibt keine Administratoren und keine Benutzer mehr, und Rollen werden nicht angezeigt. Bisher konnte ein Konto von außen ohne Admin die Einstellungen der App nicht ändern. **Bitte nach dem Update prüfen:** Soll jemand mit eigenem Konto nicht alles dürfen, schalte die *Rechteverwaltung* ein (*Einstellungen > System*) und mach die Person unter *Benutzerverwaltung* zum Benutzer (beim ersten Einschalten starten alle mit Konto als Administrator). Ohne Anmeldung kommt von außen wie bisher niemand hinein.
+- **Ohne Adminrechte** (mit *Rechteverwaltung*): Knöpfe, Hinweise und Seiten, die der Server ablehnt, werden nicht mehr angeboten. Wer nur ansehen darf, sieht nichts zum Hinzufügen, Ändern oder Löschen und behält alle Exporte und Downloads.
+
 ## 0.9.21 Beta
 - **Einstellungsfenster eines Widgets:** Nur die Einstellungen scrollen, das X oben und *Abbrechen* / *Speichern* unten bleiben stehen. Eine Wahl zeigt sich sofort auf der Kachel und wird mit *Speichern* übernommen; X, *Abbrechen*, Escape und ein Tipp neben das Fenster stellen alles wieder her, und ein Tipp ins Fenster schließt es nicht mehr. Die Knöpfe *Alle* und *Automatisch* gibt es nicht mehr.
 - **Behoben:** Eine Aktualisierung der Live-Werte wartet, solange ein Fenster offen ist.

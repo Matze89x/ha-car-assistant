@@ -318,6 +318,8 @@ def test_only_an_administrator_writes_over_the_drives_of_the_past(env, monkeypat
     with db.tx() as conn:
         accounts.create_user(conn, "boss.login", "correct horse battery staple", admin=True)
         accounts.create_user(conn, "plain.login", "correct horse battery staple")
+        conn.execute("UPDATE users SET all_cars = 'edit'")
+        db.set_setting(conn, "rights.on", "1")  # (roles exist only with rights per person)
         vid = _car(conn)
         _lists(conn)
         _trip(conn, vid, driver="Driver B")

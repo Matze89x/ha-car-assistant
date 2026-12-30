@@ -12,7 +12,7 @@
       <small>{{ _('addon.kind_plugin') if plugin else _('addon.kind_integration') }}{% if a.m.version %} · v{{ a.m.version }}{% endif %}{% if a.m.author %} · {{ a.m.author }}{% endif %}{% if a.source_id is none and not a.missing %} · {{ _('addon.no_source') }}{% endif %}</small>
     </a>
     {% if a.missing %}<span class="run-pill need"><i></i>{{ _('addon.needs') }}</span>
-    {% else %}<span class="addon-sw"><span class="addon-st{{ ' on' if a.active }}">{{ (_('addon.running') if a.active else _('addon.stopped')) if plugin else (_('addon.on') if a.active else _('addon.off')) }}</span><label class="switch" aria-label="{{ (_('addon.stop') if a.active else _('addon.start')) if plugin else (_('addon.switch_off') if a.active else _('addon.switch_on')) }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/active" {{ 'checked' if a.active }}><span></span></label></span>{% endif %}
+    {% else %}<span class="addon-sw"><span class="addon-st{{ ' on' if a.active }}">{{ (_('addon.running') if a.active else _('addon.stopped')) if plugin else (_('addon.on') if a.active else _('addon.off')) }}</span>{% if is_admin %}<label class="switch" aria-label="{{ (_('addon.stop') if a.active else _('addon.start')) if plugin else (_('addon.switch_off') if a.active else _('addon.switch_on')) }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/active" {{ 'checked' if a.active }}><span></span></label>{% endif %}</span>{% endif %}
   </div>
   {% if a.has_update and not a.missing %}{% set upd_text = _('addon.update_to_from', v=a.latest, source=a.offer_source) if a.offer_source else _('addon.update_to', v=a.latest) %}
   {% if can_update %}<button type="button" class="addon-status upd" data-open="upd-{{ a.id }}" aria-haspopup="dialog">{{ icon('refresh', 16) }}<span>{{ upd_text }}</span>{{ icon('chevron', 16) }}</button>
@@ -46,18 +46,19 @@
       <button class="danger ico-only" form="adel-{{ a.id }}" aria-label="{{ _('addon.uninstall') }}" title="{{ _('addon.uninstall') }}">{{ icon('delete', 18) }}</button>
       {% if plugin or a.m.service %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/log/{{ a.addon_id }}" aria-label="{{ _('addon.logs') }}" title="{{ _('addon.logs') }}">{{ icon('list', 18) }}<span class="lbl2">{{ _('addon.logs') }}</span></a>{% endif %}
       {# Set up only where there are steps to walk through (a set-up guide); without one the settings are the way in #}
-      {% set main_btn = need_review or a.has_update or (a.m.setup and a.setup_open) or (a.active and a.m.pages) %}
+      {% set review_btn, upd_btn, setup_btn = need_review and is_admin, a.has_update and is_admin, a.m.setup and a.setup_open and is_admin %}
+      {% set main_btn = review_btn or upd_btn or setup_btn or (a.active and a.m.pages) %}
       {% if a.settings_shown %}{% if main_btn %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/settings" aria-label="{{ _('addon.settings') }}" title="{{ _('addon.settings') }}">{{ icon('settings', 18) }}<span class="lbl2">{{ _('addon.settings') }}</span></a>{% else %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/settings">{{ icon('settings', 18) }}<span>{{ _('addon.settings') }}</span></a>{% endif %}{% endif %}
-      {% if a.active and a.m.pages and (need_review or a.has_update or (a.m.setup and a.setup_open)) %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/pages/{{ a.addon_id }}" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('chevron', 18) }}<span class="lbl2">{{ _('addon.open') }}</span></a>{% endif %}
+      {% if a.active and a.m.pages and (review_btn or upd_btn or setup_btn) %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/pages/{{ a.addon_id }}" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('chevron', 18) }}<span class="lbl2">{{ _('addon.open') }}</span></a>{% endif %}
       {% for b in free %}{% if b.page %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/pages/{{ a.addon_id }}/{{ b.page }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
       {% elif b.step %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/guide?step={{ b.step_n }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
-      {% elif b.dangerous %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/button/{{ b.id }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
-      {% else %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/button/{{ b.id }}"{% if b.confirm %} data-confirm="{{ b.confirm }}"{% endif %}><button class="lite-lbl" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></button></form>{% endif %}{% endfor %}
+      {% elif b.dangerous and is_admin %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/button/{{ b.id }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
+      {% elif is_admin %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/button/{{ b.id }}"{% if b.confirm %} data-confirm="{{ b.confirm }}"{% endif %}><button class="lite-lbl" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></button></form>{% endif %}{% endfor %}
       {% if a.can_link %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/link"><button class="lite-lbl" aria-label="{{ _('addon.link') }}" title="{{ _('addon.link_tip', source=a.offer_source) }}">{{ icon('database', 18) }}<span class="lbl2">{{ _('addon.link') }}</span></button></form>{% endif %}
       {% for d in dls %}<a class="button lite-lbl" href="{{ base }}{{ d.path }}" download aria-label="{{ d.label }}" title="{{ d.note or d.label }}">{{ icon(d.icon or 'download', 18) }}<span class="lbl2">{{ d.label }}</span></a>{% endfor %}
-      {% if need_review %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/service">{{ icon('shield', 18) }}<span>{{ _('svc.review') }}</span></a>
-      {% elif a.has_update %}<button type="button" class="primary" data-open="upd-{{ a.id }}" aria-haspopup="dialog">{{ icon('refresh', 18) }}<span>{{ _('addon.update') }}</span></button>
-      {% elif a.m.setup and a.setup_open %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ a.m.setup.title or _('addon.setup') }}</span></a>
+      {% if review_btn %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/service">{{ icon('shield', 18) }}<span>{{ _('svc.review') }}</span></a>
+      {% elif upd_btn %}<button type="button" class="primary" data-open="upd-{{ a.id }}" aria-haspopup="dialog">{{ icon('refresh', 18) }}<span>{{ _('addon.update') }}</span></button>
+      {% elif setup_btn %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ a.m.setup.title or _('addon.setup') }}</span></a>
       {% elif a.active and a.m.pages %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/pages/{{ a.addon_id }}">{{ icon('chevron', 18) }}<span>{{ _('addon.open') }}</span></a>{% endif %}
     </div></div>
 
@@ -78,9 +79,11 @@
       <div class="upd-log" tabindex="0" role="region" aria-label="{{ _('updwin.whats_new') }}" data-changelog="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/changelog" data-error="{{ _('updwin.error') }}"><p class="hint">{{ icon('info', 14) }} {{ _('updwin.loading') }}</p></div>
     </div>
     {% if a.svc %}<p class="hint">{{ icon('info', 14) }} {{ _('updwin.service') }}</p>{% elif a.pkgfiles %}<p class="hint">{{ icon('info', 14) }} {{ _('updwin.files') }}</p>{% endif %}
+    {% if is_admin %}
     <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/update">
       <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('refresh', 18) }}<span>{{ _('updwin.now') }}</span></button></div>
     </form>
+    {% endif %}
     {# while the update runs (static/app.js): how far it is - the stage it is in and the bytes that have come, as the server says them #}
     <div class="upd-prog" hidden data-progress="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/update-progress">
       <div class="upd-prog-top"><span class="upd-prog-label" aria-live="polite">{{ _('updprog.start') }}</span><b class="upd-prog-pct">0 %</b></div>

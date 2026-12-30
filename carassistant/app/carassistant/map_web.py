@@ -7,7 +7,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import aliases, auth_web, citydb, config, db, i18n, modules, navproviders, places, routes, status, units
+from . import aliases, auth_web, citydb, config, db, i18n, modules, navproviders, places, rights, routes, status, units
 from .web import app, render, vehicle_ctx, vehicle_or_404
 
 SEARCH = {
@@ -24,7 +24,8 @@ def _providers(conn, vid: int, user_id: int | None = None) -> tuple[list[dict], 
     out = []
     for r in rows:
         if r["plugin"]:
-            out.append({"key": r["key"], "name": r["name"], "plugin": True})
+            if not rights.limited_now():  # (the server takes such a route from administrators only)
+                out.append({"key": r["key"], "name": r["name"], "plugin": True})
         else:
             out.append(
                 {
@@ -35,6 +36,8 @@ def _providers(conn, vid: int, user_id: int | None = None) -> tuple[list[dict], 
                     "search": SEARCH.get(r["key"], ""),
                 }
             )
+    if first not in {r["key"] for r in out}:  # (the car's own system was left out above)
+        first = out[0]["key"] if out else ""
     return out, first
 
 

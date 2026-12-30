@@ -7,7 +7,7 @@
       <small class="muted">{{ facts|select|join(' · ') }}</small>
       {% if o.attribution %}<small class="muted">{{ o.attribution }}</small>{% endif %}
       {% if o.id == 'tankerkoenig' and o.has_key and o.key_checked and not stn.electric %}<small class="muted">{{ _('fs.tk_checked', when=fdatetime(o.key_checked)) }}</small>{% endif %}
-      {% if o.needs_key and not limited %}
+      {% if o.needs_key and is_admin %}
       <form method="post" action="{{ base }}/settings/fuelkey" class="fs-key">
         <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
         <input type="password" name="api_key" autocomplete="off" maxlength="200" aria-label="{{ o.name }}" placeholder="{{ _('settings.tk_set') if o.has_key else _('settings.tk_key') }}">
@@ -48,12 +48,14 @@
   {% if stn.electric %}<div class="sub-card">
     {{ sub_h('lightning-bolt', _('chg.home_title')) }}
     <p class="hint">{{ icon('info', 14) }} {{ _('chg.home_hint') }}</p>
+    {% if view_only %}<p class="hint">{{ icon('info', 14) }} {{ _('chg.home_price') }}: {{ (fnum(home_price, 3) ~ ' ' ~ units.cur ~ '/kWh') if home_price else '–' }}</p>{% else %}
     <form method="post" action="{{ base }}/v/{{ v.slug or v.id }}/home-price" data-live class="grid">
       <label>{{ _('chg.home_price') }} ({{ units.cur }}/kWh)<input name="price" inputmode="decimal" maxlength="6" placeholder="0,30" value="{{ fnum(home_price, 3) if home_price else '' }}" autocomplete="off"></label>
     </form>
+    {% endif %}
   </div>{% endif %}
 
-  {% if not limited %}
+  {% if is_admin %}
   <div class="sub-card">
     {{ sub_h('cog', _('fs.start_with')) }}
     {# data-reload: the card of the search above follows the choice (waiting for a key / open) - the page is drawn again once it is saved #}

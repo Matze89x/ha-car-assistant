@@ -36,7 +36,7 @@
     <li><b>{{ _('dpf.o_ash') }}</b><span>{% if d.ash_max %}{{ _('dpf.o_grams', n=fnum(d.ash_max)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</span></li>
     <li><b>{{ _('dpf.o_regen') }}</b><span>{% if d.own_every %}{{ fnum(units.d(d.own_every), 0) }} {{ units.dist_unit }}{% else %}{{ _('dpf.o_learn') }}{% endif %}</span></li>
   </ul>
-  <p class="hint">{{ icon('info', 14) }} <span>{% if d.from_car %}{{ _('dpf.page.from_car') }} {% endif %}{{ _('dpf.page.limits') }}</span></p>
+  {% if d.from_car or not limited %}<p class="hint">{{ icon('info', 14) }} <span>{% if d.from_car %}{{ _('dpf.page.from_car') }} {% endif %}{% if not limited %}{{ _('dpf.page.limits') }}{% endif %}</span></p>{% endif %}
 </section>
 <section class="card">
   <h2>{{ icon('info') }} {{ _('dpf.page.h_what') }}</h2>

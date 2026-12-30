@@ -4,6 +4,10 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.22 Beta
+- **Without *Rights management* everybody may do everything:** there are no administrators and no users any more, and no roles are shown. Before, an account from outside that was no administrator could not change the settings of the app. **Please check after updating:** if somebody with an account of their own should not be able to do everything, switch *Rights management* on (*Settings > System*) and make them a user under *User management* (the first time it is switched on, everybody who has an account starts as an administrator). Without a sign-in nobody gets in from outside, as before.
+- **Without administrator rights** (with *Rights management*): buttons, notes and pages the server refuses are no longer offered. Who may only look sees nothing to add, change or delete and keeps every export and download.
+
 ## 0.9.21 Beta
 - **Widget settings window:** only the settings scroll; the x above and *Cancel* / *Save* below stay where they are. A choice shows on the tile at once and is kept with *Save*; the x, *Cancel*, Escape and a tap beside the window put everything back, and a tap inside the window no longer closes it. The buttons *All* and *Automatic* are gone.
 - **Fixed:** a refresh of live values waits while a window is open.

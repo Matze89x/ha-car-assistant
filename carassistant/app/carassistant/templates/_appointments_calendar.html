@@ -27,5 +27,5 @@
     {% for it in cal.day['items'] %}<a class="cal-it {{ it.status }}" href="{{ vurl }}?edit={{ it.id }}"><i></i><span>{{ it.title }}</span><small>{{ _('kind.' ~ it.kind) }}</small></a>
     {% else %}<div class="empty-state es-in">{{ icon('calendar', 20) }}<p>{{ _('cal.no_appt') }}</p></div>{% endfor %}
   </div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('cal.hint') }}</p>{% endif %}
+  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('cal.hint_view' if view_only else 'cal.hint') }}</p>{% endif %}
 </section>

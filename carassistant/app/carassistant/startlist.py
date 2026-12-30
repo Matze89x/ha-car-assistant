@@ -56,6 +56,8 @@ GUIDE = Row("guide", "home.start_guide", "book-open-page", "c7", help="user-guid
 
 # by key: where the address of a row leads (the passport has two texts but one page)
 ROWS = {row.key: row for row in (ODOMETER, PASSPORT, FUEL, SERVICE, APPOINTMENT, CONNECT, PLUGIN_AI, GUIDE)}
+# the area a person must be able to edit to take a step; connecting the car is for administrators
+AREA_OF = {"odometer": "overview", "passport": "passport", "fuel": "fuel", "service": "service", "appointment": "appointments"}
 MORE = (PLUGIN_AI, GUIDE)  # the two ways to learn more: they stand under the steps and never keep the list alive
 
 
@@ -150,9 +152,16 @@ def open_steps(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], sc
     return todo
 
 
+def _theirs(conn: sqlite3.Connection, vehicle_id: int, row: Row) -> bool:
+    """Whether the person who looks can take this step (away from any request: yes)."""
+    if row.key == CONNECT.key:
+        return rights.admin_now()
+    return rights.may_now(conn, vehicle_id, AREA_OF[row.key], "edit")
+
+
 def rows(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
     """What the list shows: the open steps that were not opened yet and, under them, the two ways to learn more that were not opened yet - or nothing at all
     when no step is left."""
     opened = seen(conn, vehicle_id)
-    todo = [row for row in open_steps(conn, vehicle_id, pages_on, scan_on) if row.key not in opened]
+    todo = [row for row in open_steps(conn, vehicle_id, pages_on, scan_on) if row.key not in opened and _theirs(conn, vehicle_id, row)]
     return [*todo, *(row for row in MORE if row.key not in opened)] if todo else []

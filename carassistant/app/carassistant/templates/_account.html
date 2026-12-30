@@ -6,7 +6,7 @@
   {# THIS person's own account and nobody else's; all accounts are managed under Settings -> System (_users_card.html). ONE list of rows with the same field in every row -
      before there is a password and afterwards - and one button that saves #}
   {% macro row(label) %}{% set inner = caller() %}<div class="mk-field"><span class="mk-fl">{{ label }}</span>{% call field_box() %}{{ inner }}{% endcall %}</div>{% endmacro %}
-  {% macro role_row(admin) %}{% call row(_('users.rights')) %}<input type="text" value="{{ _('account.role_admin') if admin else _('account.user') }}" disabled aria-label="{{ _('users.rights') }}">{% endcall %}{% endmacro %}
+  {% macro role_row(admin) %}{% if acct_rights_on %}{% call row(_('users.rights')) %}<input type="text" value="{{ _('account.role_admin') if admin else _('account.user') }}" disabled aria-label="{{ _('users.rights') }}">{% endcall %}{% endif %}{% endmacro %}
   {% macro new_pw_rows(label, name, name2, short=False) %}{# short: the password may be one that exists already (the server still checks a new one) #}
     {% call row(label) %}<input type="password" name="{{ name }}" autocomplete="new-password"{% if not short %} minlength="{{ pwmin }}"{% endif %} maxlength="128" required aria-label="{{ label }}">{% endcall %}
     {% call row(_('login.new_pw2')) %}<input type="password" name="{{ name2 }}" autocomplete="new-password"{% if not short %} minlength="{{ pwmin }}"{% endif %} maxlength="128" required aria-label="{{ _('login.new_pw2') }}">{% endcall %}
@@ -33,7 +33,7 @@
         <div class="acct-who"><b>{{ acct_me.display_name or acct_me.username }}</b>{% if acct_me.ha_id %}<small>{{ _('users.badge_ha') }}{% if acct_me.ha_name %}: {{ acct_me.ha_name }}{% endif %}</small>{% endif %}</div>
       </div>
       {% if not acct_me.has_password %}
-        {% if acct_me.is_admin and acct_manages %}
+        {% if acct_manages and (acct_me.is_admin or not acct_rights_on) %}
           {{ first_access(acct_me.username, True, _('users.pw_create')) }}
         {% else %}
           <p class="hint">{{ icon('info', 14) }} {{ _('users.pw_own_hint') }}</p>

@@ -21,7 +21,7 @@ def _page(uid: int) -> str:
 
 def _admin(request: Request, conn: sqlite3.Connection):
     """The own account of the administrator who asks (None: they have none yet)."""
-    if not rights.manages(conn, request):
+    if not rights.is_admin(request):
         raise rights.Denied()
     return auth_web.own_account(request, conn)
 
@@ -100,7 +100,7 @@ async def user_access(request: Request, uid: int):
             user = accounts.get_user(conn, uid)
             if user is None:
                 raise accounts.AccountError("acct.no_user")
-            if user["ha_owner"] and (me is None or me["id"] != uid):
+            if rights.enabled(conn) and user["ha_owner"] and (me is None or me["id"] != uid):
                 raise accounts.AccountError("acct.owner_fixed")
             linked = user["ha_id"] or ""
             if "ha" in form and form["ha"] != linked and form["ha"] != form.get("was_ha"):
@@ -111,7 +111,7 @@ async def user_access(request: Request, uid: int):
                     raise accounts.AccountError("acct.own_link")
                 hausers.link(conn, uid, new or None, by=rights.ha_user_id(request))
             # (a switch is only in the form where it can be moved. ``was_*`` = how the page showed it: a page that is out of date moves nothing it did not touch)
-            if "admin_shown" in form and _moved(form, "admin", bool(user["app_admin"])):
+            if "admin_shown" in form and rights.enabled(conn) and _moved(form, "admin", bool(user["app_admin"])):
                 accounts.set_admin(conn, uid, "admin" in form)
             if "outside_shown" in form and _moved(form, "outside", bool(user["outside"])):
                 accounts.set_outside(conn, uid, "outside" in form)
@@ -198,7 +198,7 @@ async def rights_switch(request: Request):
                         raise accounts.AccountError("acct.ha_inside")
                 if not told and not hausers.known(conn):
                     raise accounts.AccountError("acct.ha_list")
-                if ha_id and not (hausers.person(conn, ha_id) or {}).get("admin"):
+                if ha_id and hausers.person(conn, ha_id) is None:
                     raise accounts.AccountError("acct.ha_list")
             if on and ha_id and hausers.person(conn, ha_id) is not None:
                 mine = hausers.of_account(conn, ha_id)
@@ -218,8 +218,12 @@ async def rights_switch(request: Request):
                     )  # (the first switch-on: the user they made before is not left behind unasked)
             if on:
                 hausers.seed(conn)  # (the first time: everybody who is there starts as an administrator)
-            switcher = hausers.of_account(conn, ha_id) if on and ha_id else None
-            if switcher is not None and not switcher["is_admin"]:  # (else they would stand in front of a locked door the moment it is on)
+            switcher = (
+                None  # (whoever switches it on is an administrator: else they would stand in front of a locked door the moment it is on)
+            )
+            if on:
+                switcher = hausers.of_account(conn, ha_id) if ha_id else auth_web.own_account(request, conn)
+            if switcher is not None and not switcher["is_admin"]:
                 accounts.set_admin(conn, switcher["id"], True)
             db.set_setting(conn, rights.SWITCH, "1" if on else None)
     except accounts.AccountError as exc:

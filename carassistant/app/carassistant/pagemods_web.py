@@ -369,7 +369,9 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 shown.sort(key=_by, reverse=desc)
                 shown.sort(key=lambda r: order.index(r["group"]))
             row_buttons = []
-            if page.get("row_buttons"):  # buttons of the package (or of another package of this car), the ones that show right now
+            if page.get("row_buttons") and rights.is_admin(
+                request
+            ):  # buttons of the package (or of another package of this car), the ones that show right now
                 from . import pluginsvc
 
                 every = addons.list_for(conn, vid)
@@ -438,7 +440,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                         "url": f"{request.state.base}/v/{vehicle['slug']}/{sw_owner['kind']}s/{sw_owner['id']}/rowswitch",
                         "ask": switch.get("confirm") or ("" if not switch.get("confirm_off") else "-"),
                     }
-                    if switch and sw_owner and sw_settings
+                    if switch and sw_owner and sw_settings and rights.is_admin(request)
                     else None
                 ),
                 has_icons=bool(icon_key),
@@ -465,6 +467,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 byid = {b["id"]: b for b in (row["m"].get("buttons", []) if row else []) if b.get("shown", True) and b["id"]}
                 blocks = [{**b, "btn": byid.get(b["button"])} if b.get("button") else b for b in blocks]
                 blocks = [b for b in blocks if not b.get("button") or b.get("btn")]
+            if not rights.is_admin(request):  # (only a button that opens a page stays: the others call the package or its set-up)
+                blocks = [b for b in blocks if not b.get("button") or (b.get("btn") or {}).get("page")]
             return render(
                 request,
                 "text_page.html",

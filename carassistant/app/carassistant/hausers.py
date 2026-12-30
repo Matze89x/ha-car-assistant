@@ -231,7 +231,12 @@ def link(conn: sqlite3.Connection, uid: int, ha_id: str | None, by: str = "", cl
     if user["ha_owner"]:
         raise accounts.AccountError("acct.owner_fixed")
     if not ha_id:
-        if user["is_admin"] and not accounts.may_enter(conn, uid) and not accounts.usable_admins(conn, without=uid):
+        if (
+            accounts.roles_on(conn)
+            and user["is_admin"]
+            and not accounts.may_enter(conn, uid)
+            and not accounts.usable_admins(conn, without=uid)
+        ):
             raise accounts.AccountError("acct.last_admin")
         conn.execute("UPDATE users SET ha_was = ha_id, ha_id = NULL, ha_admin = 0, ha_name = NULL WHERE id = ?", (int(uid),))
         return

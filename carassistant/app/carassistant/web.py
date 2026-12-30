@@ -12,7 +12,7 @@ import sqlite3
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlparse, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -453,6 +453,7 @@ async def guard(request: Request, call_next):
         with db.tx() as conn:
             have_users = accounts.has_users(conn)
             user = accounts.session_user(conn, request.cookies.get(auth_web.COOKIE)) if have_users else None
+            roles = rights.enabled(conn)
         safe_method = request.method in ("GET", "HEAD", "OPTIONS")
         if have_users:
             request.state.user = user
@@ -476,7 +477,7 @@ async def guard(request: Request, call_next):
                     target = path + (f"?{request.url.query}" if request.url.query else "")
                     return RedirectResponse(f"/login?next={quote(target)}", status_code=303)
                 return Response("Authentication required.", status_code=401)
-            if user is not None and not user["is_admin"] and auth_web.admin_only(path):
+            if user is not None and roles and not user["is_admin"] and auth_web.admin_only(path):
                 return Response("Only an administrator may do this.", status_code=403)
             if not safe_method and not _same_origin(request):
                 return Response("Forbidden – cross-site request.", status_code=403)
@@ -850,6 +851,17 @@ def forget_home_assistant_address(request: Request) -> bool:
 
 
 def render(request: Request, name: str, status: int = 200, **ctx):
+    # (not the start page: its ?edit=1 is widgets.js)
+    if (
+        request.method in ("GET", "HEAD")
+        and "edit" in request.query_params
+        and getattr(request.scope.get("route"), "path", "") != "/v/{vid}"
+    ):
+        with db.tx() as conn:
+            only_looks = rights.view_only(conn, request)
+        if only_looks:  # a link to edit something (a notification, the calendar) leads who may only look to the page itself: the form it means is not there for them
+            rest = urlencode([(k, v) for k, v in request.query_params.multi_items() if k != "edit"])
+            return go(request, request.url.path + (f"?{rest}" if rest else ""))
     page_lang = ctx.pop("force_lang", None) or config.language()  # the first-start language choice is always English
     regional.apply()  # the process follows the time zone of the system (summer / winter time included)
     t = i18n.translator(page_lang)
@@ -877,6 +889,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx.setdefault("external_url", config.external_url())
         ctx["view_only"] = rights.view_only(conn, request)
         ctx["limited"] = rights.limited_now()
+        ctx["is_admin"] = rights.is_admin(
+            request
+        )  # what belongs to the whole app (updates, packages, the server's facts) is shown to administrators only
         ctx["may_edit"] = rights.editable_areas(conn, ctx["v"]["id"] if ctx.get("v") else None)
         ctx["may_packages"] = rights.editable_packages(conn, ctx["v"]["id"] if ctx.get("v") else None)
         ctx["may_odo"] = ctx["may_edit"] is None or "overview" in ctx["may_edit"]  # (the odometer is typed on several pages)
@@ -1037,7 +1052,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ftime=regional.ftime,
         fdatetime=regional.fdatetime,
         flog=regional.flog,
-        update_pending=appupdate.pending(),
+        update_pending=appupdate.pending()
+        if rights.is_admin(request)
+        else {},  # (the notes of the side bar lead to pages of administrators)
         field_value=regional.field_value,
         date_placeholder=regional.placeholder,
         fnum=fnum,

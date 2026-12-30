@@ -59,8 +59,8 @@
     <div class="pm-body">
       {% set long_facts = r.facts|selectattr('kind', 'equalto', 'textarea')|list %}
       {% set short_facts = r.facts|rejectattr('kind', 'equalto', 'textarea')|list %}
-      {% if short_facts %}<dl class="pm-facts">{% for f in short_facts %}<div><dt>{{ f.label }}</dt><dd {{ 'class=mono' if f.kind in ('hex', 'secret') }}>{% if f.kind == 'date' %}{{ fdate(f.value) }}{% else %}{{ f.value }}{% endif %}{% if f.kind == 'secret' %} <a class="ghost-btn small" rel="nofollow" href="{{ base }}{{ base_url }}{{ '' if reveal == r.id else '?reveal=' ~ r.id }}">{{ icon('lock' if reveal == r.id else 'eye', 14) }}<span>{{ _('pm.hide') if reveal == r.id else _('pm.show') }}</span></a>{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
-      {% for f in long_facts %}{% if f.key != 'notes' %}<div class="pm-note"><small>{{ f.label }}</small>{{ f.value }}</div>{% endif %}{% endfor %}
+      {% if short_facts %}<dl class="pm-facts">{% for f in short_facts %}<div><dt>{{ f.label }}</dt><dd {{ 'class=mono' if f.kind in ('hex', 'secret') }}>{% if f.kind == 'date' %}{{ fdate(f.value) }}{% else %}{{ f.value }}{% endif %}{% if f.kind == 'secret' and not limited %} <a class="ghost-btn small" rel="nofollow" href="{{ base }}{{ base_url }}{{ '' if reveal == r.id else '?reveal=' ~ r.id }}">{{ icon('lock' if reveal == r.id else 'eye', 14) }}<span>{{ _('pm.hide') if reveal == r.id else _('pm.show') }}</span></a>{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
+      {% for f in long_facts %}{% if f.key != 'notes' or view_only %}{# (the notes stand in the form, which is not there for who only looks) #}<div class="pm-note"><small>{{ f.label }}</small>{{ f.value }}</div>{% endif %}{% endfor %}
       {% for d in r.diffs %}
       <div class="pm-code">
         <div class="pm-tag">{{ d.old_label }}</div>
@@ -122,7 +122,7 @@
   {% endfor %}
 </div>
 {% else %}
-<div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('pm.empty') }}</p></div>
+<div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ (not view_only and page.empty) or _('pm.empty') }}</p></div>
 {% endif %}
 {% if importers %}{% include "_coding_import.html" %}{% endif %}
 {% endblock %}

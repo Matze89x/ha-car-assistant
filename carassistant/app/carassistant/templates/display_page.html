@@ -30,7 +30,7 @@
       {% if d.line %}<div class="dsp-line">{{ d.line|safe }}</div>{% endif %}
       <small class="dsp-a">{% if d.text is none %}{{ _('dsp.none') }}{% elif live %}{{ _('dsp.live') }}{% else %}{{ d.own or (d.ago if not stand else '') }}{% endif %}</small>
     </div>
-      {% if d.adjust %}<button type="button" class="dsp-cfg" data-open="dsp-dlg-{{ d.id }}" aria-label="{{ _('dsp.limits') }}" title="{{ _('dsp.limits') }}">{{ icon('equalizer', 18) }}</button>
+      {% if d.adjust %}<button type="button" class="dsp-cfg adm" data-open="dsp-dlg-{{ d.id }}" aria-label="{{ _('dsp.limits') }}" title="{{ _('dsp.limits') }}">{{ icon('equalizer', 18) }}</button>
       <dialog id="dsp-dlg-{{ d.id }}" class="vsw addon-dlg" aria-label="{{ d.label }}">
         <div class="vsw-head"><h2>{{ icon('equalizer', 20) }} {{ d.label }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
         <div class="addon-dlg-body">

@@ -15,7 +15,7 @@
         {% if ex.get('vendor') %}<div><dt>{{ _('inv.f_vendor') }}</dt><dd>{{ ex.vendor }}</dd></div>{% endif %}
         {% if ex.get('kind') %}<div><dt>{{ _('inv.f_looks') }}</dt><dd>{{ kn[ex.kind] }}</dd></div>{% endif %}
       </dl>
-      <div class="rec-actions doc-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/invoices/{{ d.id }}">{{ icon('check', 16) }}<span>{{ _('inv.check') }}</span></a></div>
+      <div class="rec-actions doc-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/invoices/{{ d.id }}">{{ icon('eye' if view_only else 'check', 16) }}<span>{{ _('btn.view' if view_only else 'inv.check') }}</span></a></div>
     </article>
   {% endfor %}
 </div>

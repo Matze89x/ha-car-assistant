@@ -359,6 +359,7 @@ def test_only_people_who_may_update_ask_how_far_it_is(client, offered, monkeypat
     with db.tx() as conn:
         admin = accounts.create_session(conn, accounts.create_user(conn, "owner", "a-long-pass-123", "Owner", True))
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
+        db.set_setting(conn, "rights.on", "1")  # (roles exist only with rights per person)
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)  # somebody from outside is not the Home Assistant gateway
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
     url = f"/v/{offered.vid}/plugins/demo-one/update-progress"

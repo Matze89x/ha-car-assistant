@@ -1,7 +1,7 @@
 {% from "_macros.html" import icon, sub_h, help_link with context %}
 {# The first tile of each area adds a picture to THAT area (what it may be stands on it); the pictures of the car follow. #}
 {% macro media_add(target, label, types, accept) %}
-<form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/media" class="media-item media-add">
+<form method="post"{{ ' data-own-right'|safe if may_edit is none or 'passport' in may_edit }} enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/media" class="media-item media-add">
   <input type="hidden" name="back" value="{{ media_back }}"><input type="hidden" name="for" value="{{ target }}">
   <label class="media-new">{{ icon('upload', 24) }}<b>{{ label }}</b><small>{{ types }}</small><span class="media-busy" role="status">{{ _('media.uploading') }}</span>
     <input type="file" name="file" accept="{{ accept }}" aria-label="{{ label }}" required data-autosubmit data-poster data-shrink></label>
@@ -29,7 +29,7 @@
 </div>
 {% endmacro %}
 
-<form method="post" action="{{ base }}/v/{{ v.slug }}/media/choose" id="mediasel" class="mediasel"><input type="hidden" name="back" value="{{ media_back }}"></form>
+<form method="post"{{ ' data-own-right'|safe if may_edit is none or 'passport' in may_edit }} action="{{ base }}/v/{{ v.slug }}/media/choose" id="mediasel" class="mediasel"><input type="hidden" name="back" value="{{ media_back }}"></form>
 <div class="sub-card"{% if media_back == 'car' %} id="media"{% endif %}>
 {{ sub_h('view-dashboard', _('media.home_title'), help='car-media') }}
 <p class="hint">{{ icon('info', 14) }} {{ _('media.home_hint') }}</p>
@@ -47,7 +47,7 @@
 <section class="sub-card">
   {{ sub_h('play', _('media.bg')) }}
   <p class="hint">{{ icon('info', 14) }} {{ _('media.bg_hint') }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/media/kind" class="adm season-pick" data-live>
+  <form method="post"{{ ' data-own-right'|safe if may_edit is none or 'passport' in may_edit }} action="{{ base }}/v/{{ v.slug }}/media/kind" class="adm season-pick" data-live>
     <input type="hidden" name="back" value="{{ media_back }}">
     {% for k, ic, name, hint in ((kinds[0], 'view-dashboard', _('media.kind_adapt'), _('media.kind_adapt_hint')), (kinds[1], 'car', _('media.kind_black'), _('media.kind_black_hint')), (kinds[2], 'camera', _('media.kind_alpha'), _('media.kind_alpha_hint'))) %}<label class="sp"><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if kind == k }}><span>{{ icon(ic, 22) }}<b>{{ name }}</b><small>{{ hint }}</small></span></label>{% endfor %}
   </form>

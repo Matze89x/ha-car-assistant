@@ -22,7 +22,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import config, tripnames
+from . import config, db, tripnames
 
 PBKDF2_ITER = 600_000
 SESSION_DAYS = 400
@@ -225,6 +225,11 @@ def usable_admins(conn: sqlite3.Connection, without: int | None = None) -> int:
     ).fetchone()[0]
 
 
+def roles_on(conn: sqlite3.Connection) -> bool:
+    """Rights per person are switched on (``rights.enabled``; ``rights`` imports this module): only then are there administrators to keep."""
+    return db.get_setting(conn, "rights.on", "") == "1"
+
+
 def set_admin(conn: sqlite3.Connection, uid: int, admin: bool) -> None:
     """Make an account an administrator, or an ordinary user. One administrator always stays; the owner of Home Assistant stays one for good."""
     user = get_user(conn, uid)
@@ -330,7 +335,7 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
         raise AccountError("acct.no_self_delete")
     if user["ha_owner"]:
         raise AccountError("acct.owner_fixed")
-    if user["is_admin"] and not usable_admins(conn, without=uid):
+    if roles_on(conn) and user["is_admin"] and not usable_admins(conn, without=uid):
         raise AccountError("acct.no_admin_delete")
     remove_user(conn, user)
 
@@ -396,7 +401,7 @@ def set_outside(conn: sqlite3.Connection, uid: int, on: bool) -> None:
     user = get_user(conn, uid)
     if user is None:
         raise AccountError("acct.no_user")
-    if not on and user["is_admin"] and user["ha_id"] is None and not usable_admins(conn, without=uid):
+    if not on and roles_on(conn) and user["is_admin"] and user["ha_id"] is None and not usable_admins(conn, without=uid):
         raise AccountError("acct.last_admin")
     conn.execute("UPDATE users SET outside = ? WHERE id = ?", (1 if on else 0, int(uid)))
     if not on:

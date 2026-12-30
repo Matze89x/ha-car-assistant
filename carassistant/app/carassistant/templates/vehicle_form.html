@@ -11,7 +11,7 @@
 {% endmacro %}
 {% if setup_flow %}{{ steps(3) }}{% endif %}
 {# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
-{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add'), help='vehicle-data', about=_('ph.vehicle_new')) %}{% if reg_scan_on and vehicle %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
+{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add'), help='vehicle-data', about=_('ph.vehicle_new')) %}{% if reg_scan_on and vehicle and not view_only %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 {% if energy_open %}<p class="flash warn">{{ _('energy.open_notice') }}</p>{% endif %}
 {% set editing = vehicle is not none %}
@@ -22,7 +22,7 @@
   <img src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt="">
   <div><h2>{{ _('vf.hero_title') }}</h2><p>{{ _('vf.hero_text') }}</p></div>
 </section>
-{% if demo_offered %}<form method="post" action="{{ base }}/vehicles/demo" class="card vf-demo">
+{% if demo_offered and is_admin %}<form method="post" action="{{ base }}/vehicles/demo" class="card vf-demo">
   <div class="vf-demo-head">
     <span class="mi-ic c3">{{ icon('flask', 17) }}</span>
     <div><b>{{ _('vf.demo_title') }}</b><p class="muted">{{ _('vf.demo_text') }}</p></div>
@@ -33,7 +33,7 @@
     <button type="submit" name="kind" value="hybrid" class="sp"><span>{{ icon(energy_icon('electric', 'second'), 22) }}<b>{{ _('vf.demo_btn_phev') }}</b></span></button>
   </div>
 </form>{% endif %}
-{% if source_vehicles %}
+{% if source_vehicles and is_admin %}
 <section class="card" id="vsource">
   <h2>{{ icon('download', 20) }} {{ _('vb.from_sources') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('vb.from_sources_hint') }}</p>
@@ -48,7 +48,7 @@
   </div>
 </section>
 {% endif %}
-{{ restore_vehicle(base) }}
+{% if is_admin %}{{ restore_vehicle(base) }}{% endif %}
 {% endif %}
 
 

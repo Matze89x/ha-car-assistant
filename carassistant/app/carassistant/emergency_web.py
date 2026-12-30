@@ -7,7 +7,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from fastapi.responses import Response
 
-from . import addonurl, config, db, emergency, i18n, navigation, pagemods
+from . import addonurl, config, db, emergency, i18n, navigation, pagemods, rights
 from .web import Request, app, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -37,7 +37,9 @@ def show(request: Request, conn, vehicle, mod: dict, page: dict, tabs: list[dict
         "chosen": chosen,
         "tel": emergency.tel,
         "pages_base": f"/v/{vehicle['slug']}/pages/{mod['addon_id']}",
-        "settings_href": addonurl.path("integration", vehicle["slug"], chosen["pk"], "/settings") if chosen["pk"] else "",
+        "settings_href": addonurl.path("integration", vehicle["slug"], chosen["pk"], "/settings")
+        if chosen["pk"] and rights.is_admin(request)
+        else "",  # (the settings of an integration are an administrator's)
     }
     if page["kind"] == "emergency":
         return render(

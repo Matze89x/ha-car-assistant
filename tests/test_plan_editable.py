@@ -465,3 +465,31 @@ def test_a_refuel_of_the_second_fuel_does_not_move_a_plan_on_and_asks_nothing(cl
     _refuel(vid, _the_future(3), 1800)  # a PETROL refuel is a step
     petrol = _status(vid)
     assert petrol["plan"]["current"] == 1 and len(petrol["plan"]["hist"]) == 1 and petrol["plan"]["hist"][0]["odometer"] == 1800
+
+
+def test_who_only_looks_still_reads_the_plan(client, monkeypatch):
+    """The three windows of the plan are forms: for who only looks they stay (a page one may only look at hides forms), with nothing to press in them."""
+    from carassistant import rights
+
+    vid, slug = _car(client)
+    _install(vid)
+    _save(vid)
+    url = f"/v/{slug}/pages/plan-edit/plan"
+    mine = client.get(url).text
+    assert mine.count("data-win-edit") == 3 and 'form="plan-set" name="step"' in mine and "data-own-right" not in mine
+    monkeypatch.setattr(rights, "view_only", lambda conn, request: True)
+    monkeypatch.setattr(rights, "limited_now", lambda: True)
+    theirs = client.get(url).text
+    assert theirs.count("data-win-form data-own-right") == 3 and "Alpha" in theirs
+    assert "data-win-edit" not in theirs and 'form="plan-set" name="step"' not in theirs
+    assert theirs.count('<span class="pl-view">') == 4  # every stop of the round is still there
+
+
+def test_the_reminder_of_a_plan_is_changed_by_an_administrator(client, monkeypatch):
+    """Who may change the plan but not the app's reminders gets no Edit on the reminder: the server drops what that window would send."""
+    from carassistant import rights
+
+    vid, slug = _car(client)
+    _install(vid)
+    monkeypatch.setattr(rights, "limited_now", lambda: True)
+    assert client.get(f"/v/{slug}/pages/plan-edit/plan").text.count("data-win-edit") == 2

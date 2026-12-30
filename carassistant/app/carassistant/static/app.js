@@ -2285,13 +2285,15 @@ document.addEventListener("input", function (e) {
   Array.prototype.forEach.call(document.querySelectorAll("form[data-trip-check]"), check);
 })();
 
-// A page one may only look at (rights.py): a button that opens a window with something to send has nothing to do there.
+// A page one may only look at (rights.py): a button that opens a window, a fold or a panel with something to send has nothing to do there. A panel that
+// also holds an export keeps its button (the export is reading; its import form is hidden by the stylesheet).
 (function () {
   function mark() {
     if (!document.body.hasAttribute("data-view-only")) { return; }
-    Array.prototype.forEach.call(document.querySelectorAll("main [data-open]"), function (button) {
-      var target = document.getElementById(button.getAttribute("data-open"));
-      if (target && target.querySelector('form[method="post" i]')) { button.setAttribute("data-opens-form", ""); }
+    Array.prototype.forEach.call(document.querySelectorAll("main [data-open], main [data-add-toggle], main [data-toggle-panel]"), function (button) {
+      var id = button.getAttribute("data-open") || button.getAttribute("data-add-toggle"), panel = button.getAttribute("data-toggle-panel");
+      var target = id ? document.getElementById(id) : panel && document.querySelector(panel);
+      if (target && target.querySelector('form[method="post" i]') && !(panel && target.querySelector('a[href*="export"], [formaction*="export"]'))) { button.setAttribute("data-opens-form", ""); }
     });
   }
   mark();  // (softnav.js runs this file again after a change of page)

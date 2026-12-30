@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from carassistant import addons, db, pagemods
 
 PKG = {
@@ -490,7 +492,7 @@ def test_history_page_is_sorted_by_date_and_validates_dates(client):
 
 
 def test_an_access_code_is_hidden_until_shown_and_never_leaves(client):
-    from carassistant import connectors
+    from carassistant import connectors, rights
 
     vid, slug = _car(client)
     _install(client, vid, HISTORY_PKG)
@@ -500,6 +502,10 @@ def test_an_access_code_is_hidden_until_shown_and_never_leaves(client):
         row = conn.execute("SELECT id FROM module_rows WHERE page = 'units'").fetchone()
     page = client.get(url)
     assert "12345-X" not in page.text and "••••••" in page.text and f"?reveal={row['id']}" in page.text
+    with pytest.MonkeyPatch.context() as who:  # somebody who may not see it is not offered to
+        who.setattr(rights, "limited_now", lambda: True)
+        theirs = client.get(url).text
+        assert "••••••" in theirs and "?reveal=" not in theirs
     assert "data-q" in page.text and "12345-x" not in page.text.lower()  # not in the search text either
     shown = client.get(f"{url}?reveal={row['id']}")
     assert "12345-X" in shown.text and shown.headers["cache-control"] == "no-store"

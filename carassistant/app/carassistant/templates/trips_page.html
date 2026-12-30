@@ -52,6 +52,7 @@
     <div class="eq-two fx-custom"><label>{{ _('exp.from') }}{% call date_box() %}<input type="date" name="start" value="{{ range_from }}">{% endcall %}</label><label>{{ _('exp.to') }}{% call date_box() %}<input type="date" name="end" value="{{ range_to }}">{% endcall %}</label></div>
     <div class="eq-acts fx-acts"><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.pdf">{{ icon('download', 16) }} <span>PDF</span></button><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.csv">{{ icon('download', 16) }} <span>CSV</span></button></div>
   </form>
+  {% if not view_only %}
   <hr class="tp-io-hr">
   <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('trips.import_gpx_btn') }}</b> {{ _('trips.io_import') }}</span></p>
   <form method="post" enctype="multipart/form-data" class="eq-edit tp-form" action="{{ base }}/v/{{ v.slug }}/trips-import">
@@ -62,6 +63,7 @@
   <hr class="tp-io-hr">
   <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('trips.import_csv') }}</b> {{ _('trips.io_csv') }}</span></p>
   <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips-csv">{{ icon('upload', 16) }} <span>{{ _('trips.import_csv') }}</span></a></div>
+  {% endif %}
 </div>
 
 <section class="tp-sec" id="trips">
@@ -78,7 +80,7 @@
     {% set mins = trip_minutes(r['start_time'], r['end_time'], r['date'], r['end_date']) %}
     {% set over = trip_days_over(r['date'], r['start_time'], r['end_time'], r['end_date']) %}
     <article class="rec trip-card"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %}>
-      <a class="trip-pen" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-when" aria-label="{{ _('trips.edit_trip') }}" title="{{ _('trips.edit_trip') }}">{{ icon('pencil', 16) }}</a>
+      {% if not view_only %}<a class="trip-pen" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-when" aria-label="{{ _('trips.edit_trip') }}" title="{{ _('trips.edit_trip') }}">{{ icon('pencil', 16) }}</a>{% endif %}
       <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
         <summary class="trip-sum">
           {% set own = (own_names or {}).get(r['id'], {}) %}
@@ -124,7 +126,7 @@
             {% set from = [r['start_street'], r['start_place']]|select|join(', ') %}{% set to = [r['end_street'], r['end_place']]|select|join(', ') %}
             {% if from or to %}<div class="ad-tile"><dt>{{ _('trips.address') }}</dt><dd><span>{{ from or '–' }}</span><span>{{ to or '–' }}</span></dd></div>{% endif %}
           </dl>
-          {% if r['id'] in has_points %}<div class="trip-foot"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-names">{{ icon('map-marker-radius', 16) }} <span>{{ _('trips.alias_btn') }}</span></a><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>GPX</span></a></div>{% endif %}
+          {% if r['id'] in has_points or view_only %}<div class="trip-foot">{% if view_only %}<a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ icon('eye', 16) }} <span>{{ _('btn.view') }}</span></a>{% else %}<a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}#trip-names">{{ icon('map-marker-radius', 16) }} <span>{{ _('trips.alias_btn') }}</span></a>{% endif %}{% if r['id'] in has_points %}<a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>GPX</span></a>{% endif %}</div>{% endif %}
         </div>
       </details>
     </article>
@@ -253,6 +255,8 @@
       <dl class="rec-facts">
         <div><dt>{{ _('f.start_date') }}</dt><dd>{{ fdate(c['start_date']) }}</dd></div>
         <div><dt>{{ _('f.end_date') }}</dt><dd>{% if c['end_date'] %}{{ fdate(c['end_date']) }}{% else %}–{% endif %}</dd></div>
+        {% if view_only and c['start_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(c['start_km']), 0) }}{% if c['end_km'] is not none %} → {{ fnum(units.d(c['end_km']), 0) }}{% endif %} {{ units.dist_unit }}</dd></div>{% endif %}
+        {% if view_only and c['notes'] %}<div><dt>{{ _('f.notes') }}</dt><dd>{{ c['notes'] }}</dd></div>{% endif %}
       </dl>
       <details class="rec-edit"><summary class="ghost-btn small">{{ icon('pencil', 16) }} <span>{{ _('btn.edit') }}</span></summary>{{ counterform(c, cu ~ '/' ~ c['id'], true) }}</details>
     </article>

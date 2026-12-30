@@ -4,7 +4,7 @@
 {% block scripts %}<script src="{{ base }}/static/widgets.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if odo_scan_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% if place and map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4"></script><script src="{{ base }}/static/map.js?v={{ asset_v }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% set tk = tabs|map(attribute='key')|list %}{# (the quick entry offers only what the car has on) #}
-{% if energy_open %}<div class="notice-slot"><div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span>{{ _('energy.open_home') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form#energy-choice">{{ _('energy.open_link') }}</a></span></div></div>{% endif %}
+{% if energy_open and (may_edit is none or 'passport' in may_edit) %}<div class="notice-slot"><div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span>{{ _('energy.open_home') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form#energy-choice">{{ _('energy.open_link') }}</a></span></div></div>{% endif %}
 <p class="wd-edit wd-edit-top"><button type="button" class="button" id="wd-done-top">{{ icon('check', 16) }} <span class="lbl">{{ _('wd.done') }}</span></button></p>
 <div class="wgrid" id="wgrid" data-save="{{ base }}/v/{{ v.slug }}/widgets" data-edit="{{ _('wd.edit') }}" data-done="{{ _('wd.done') }}" data-labels="{{ WD_LABELS|tojson|forceescape }}">
 {% set shown = [] %}
@@ -35,7 +35,7 @@
   </div>
 </section>
 {% endif %}
-<a class="wd wd-addtile" href="{{ base }}/v/{{ v.slug }}/integrations">{{ icon('plus', 22) }}<span>{{ _('wd.add') }}</span><small>{{ _('wd.add_hint') }}</small></a>
+<a class="wd wd-addtile adm" href="{{ base }}/v/{{ v.slug }}/integrations">{{ icon('plus', 22) }}<span>{{ _('wd.add') }}</span><small>{{ _('wd.add_hint') }}</small></a>
 </div>
 <template id="wd-tpl">
   <div class="wd-ctl">
@@ -56,7 +56,7 @@
   <div class="vsw-head"><h2>{{ icon('pencil', 20) }} <span id="wbopt-t">{{ _('wbar.title') }}</span></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="pe-body" id="wbopt-body">
     <p class="hint" data-wbopt-hint="nochan" hidden>{{ icon('info', 14) }} {{ _('wbar.nochan') }}</p>
-    <p class="hint" data-wbopt-hint="energy" hidden>{{ icon('info', 14) }} {{ _('wbar.energy_hint') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form&amp;open=energy">{{ _('wbar.energy_link') }}</a></p>
+    <p class="hint" data-wbopt-hint="energy" hidden>{{ icon('info', 14) }} {{ _('wbar.energy_hint') }} {% if (may_edit is none or 'passport' in may_edit) %}<a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form&amp;open=energy">{{ _('wbar.energy_link') }}</a>{% endif %}</p>
     <p class="hint" data-wbopt-hint="dpf" hidden>{{ icon('info', 14) }} {{ _('wbar.limits_hint') }}</p>
     <form class="adm" method="post" action="{{ base }}/v/{{ v.slug }}/warnbar/field" data-wbar-switch>
       <input type="hidden" name="id" value=""><input type="hidden" name="on" value="0">
@@ -70,11 +70,12 @@
   </div>
 </dialog>
 {% endif %}
+{% if may_edit is none or 'passport' in may_edit %}{# the car's picture is a thing of the passport #}
 <dialog id="pe" class="vsw pe" aria-label="{{ _('wd.edit') }}">
   <div class="vsw-head"><h2>{{ icon('camera', 20) }} {{ _('pe.picture') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="pe-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('media.intro', n=media_keep) }}</p>
     {% with library=media_library, photos=media_photos, videos=media_videos, keep=media_keep, kinds=media_kinds, kind=media_kind, media_back='home' %}{% include "_media_panel.html" %}{% endwith %}
   </div>
-</dialog>
+</dialog>{% endif %}
 {% endblock %}

@@ -12,8 +12,8 @@
 {# Every value stands once: what a tile at the top says (power, displacement or battery, gearbox, drive, body, energy, the plate) has no row below. #}
 {% set has_ccm_tile = v.fuel_type != 'electric' and v.displacement_ccm %}
 {% set year = v.year or vin_year %}
-{% call page_head('car', _('vd.title'), help='vehicle-data') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form" title="{{ _('btn.edit') }}" aria-label="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endcall %}
-{% if energy_open %}<p class="flash warn">{{ _('energy.open_notice') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form#energy-choice">{{ _('energy.open_link') }}</a></p>{% endif %}
+{% call page_head('car', _('vd.title'), help='vehicle-data') %}{% if (may_edit is none or 'passport' in may_edit) %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form" title="{{ _('btn.edit') }}" aria-label="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endif %}{% endcall %}
+{% if energy_open and (may_edit is none or 'passport' in may_edit) %}<p class="flash warn">{{ _('energy.open_notice') }} <a href="{{ base }}/v/{{ v.slug }}/vehicle?mode=form#energy-choice">{{ _('energy.open_link') }}</a></p>{% endif %}
 <div class="vd">
   {# The data sheet of the car: who it is, its picture, the figures that are known - a figure that is not there is simply not there (no "unknown"), the row closes up. #}
   {% set km_year = (odometer / car_age) if odometer and car_age and car_age >= 1 else None %}

@@ -2,7 +2,7 @@
    the switch "rights per person" (users_web.py). #}
 {% from "_macros.html" import icon, switch_row with context %}
 {% macro person(u, own=False) %}<li>
-    <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ (u.display_name or u.username)[:1]|upper }}</i><span class="ar-v"><b>{{ u.display_name or u.username }}</b>{% if own %} <span class="badge ok">{{ _('users.you') }}</span>{% endif %}{% if u.is_admin %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
+    <div class="ar-line"><i class="acct-av s" aria-hidden="true">{{ (u.display_name or u.username)[:1]|upper }}</i><span class="ar-v"><b>{{ u.display_name or u.username }}</b>{% if own %} <span class="badge ok">{{ _('users.you') }}</span>{% endif %}{% if u.is_admin and acct_rights_on %} <span class="badge">{{ _('account.admin') }}</span>{% endif %}
       <small class="muted">{% if u.ha_id %}{{ _('users.badge_ha') }}{% if u.id in acct_ha_gone %}: {{ _('users.ha_gone') }}{% elif u.ha_name and u.ha_name != (u.display_name or u.username) %}: {{ u.ha_name }}{% endif %}{% endif %}{% if u.outside and u.has_password %}{{ ' · ' if u.ha_id }}{{ _('users.badge_outside') }}{% endif %}{% if u.passkeys %} · {{ icon('key-variant', 12) }} {{ u.passkeys }}{% endif %}{% if u.last_login %} · {{ u.last_login[:10] }}{% endif %}</small></span>
       <div class="ar-edit"><a class="button small" href="{{ base }}{{ '/settings/user#account' if own else '/settings/users/%d' % u.id }}" aria-label="{{ _('account.manage') }}: {{ u.username }}">{{ icon('pencil', 16) }}<span>{{ _('account.manage') }}</span></a></div></div></li>{% endmacro %}
 {% macro ha_person(p) %}<li>

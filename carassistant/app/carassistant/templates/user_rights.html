@@ -14,8 +14,8 @@
   <form method="post" action="{{ base }}/account/users/{{ person.id }}/access" class="acct-form" data-live data-reload{% if (person.ha_id or person.ha_was) and not person.ha_owner %} data-ask="{{ _('users.ha_change_confirm') }}" data-ask-when="ha" data-ask-not="{{ person.ha_id or person.ha_was }}"{% elif person.has_password and not person.ha_id %} data-ask="{{ _('users.ha_give_confirm') }}" data-ask-when="ha" data-ask-not="{{ my_ha_id }}"{% endif %}>
     {# what the page showed (was_*): only what the person moved is written. All hidden fields stand at the start of the form, never between two rows #}
     <input type="hidden" name="was_ha" value="{{ person.ha_id or '' }}">
-    {% if not ha_gone and not person.ha_owner %}<input type="hidden" name="was_admin" value="{{ '1' if person.app_admin else '0' }}"><input type="hidden" name="admin_shown" value="1">{% endif %}
-    {% if not ha_gone and not person.ha_owner and person.has_password %}<input type="hidden" name="was_outside" value="{{ '1' if person.outside else '0' }}"><input type="hidden" name="outside_shown" value="1">{% endif %}
+    {% if rights_on and not ha_gone and not person.ha_owner %}<input type="hidden" name="was_admin" value="{{ '1' if person.app_admin else '0' }}"><input type="hidden" name="admin_shown" value="1">{% endif %}
+    {% if not ha_gone and not (person.ha_owner and rights_on) and person.has_password %}<input type="hidden" name="was_outside" value="{{ '1' if person.outside else '0' }}"><input type="hidden" name="outside_shown" value="1">{% endif %}
     <p class="hint">{{ icon('info', 14) }} {{ _('login.username') }}: {{ person.username }}</p>
     {% if ha_free or person.ha_id %}<label>{{ _('users.ha') }}<select name="ha"{{ ' disabled' if person.ha_owner }}>
       <option value="">{{ _('users.ha_none') }}</option>
@@ -24,13 +24,13 @@
     </select></label>{% endif %}
     {% if ha_gone %}<p class="hint">{{ icon('info', 14) }} {{ _('users.ha_gone_hint') }}</p>
     {% else %}
-    {% if person.ha_owner %}<p class="hint">{{ icon('info', 14) }} {{ _('users.is_admin_ha') }}</p>
-    {% else %}{{ switch_row('admin', _('users.is_admin'), person.app_admin) }}{% endif %}
-    {% if person.ha_owner %}{% elif person.has_password %}{{ switch_row('outside', _('users.outside'), person.outside) }}
+    {% if rights_on %}{% if person.ha_owner %}<p class="hint">{{ icon('info', 14) }} {{ _('users.is_admin_ha') }}</p>
+    {% else %}{{ switch_row('admin', _('users.is_admin'), person.app_admin) }}{% endif %}{% endif %}
+    {% if person.ha_owner and rights_on %}{% elif person.has_password %}{{ switch_row('outside', _('users.outside'), person.outside) }}
     {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('users.outside_needs_pw') }}</p>{% endif %}
     {% endif %}
   </form>
-  {% if not person.ha_owner %}
+  {% if not (person.ha_owner and rights_on) %}
   <div class="sub-card">
     {{ sub_h('lock', _('account.pw')) }}
     <form method="post" action="{{ base }}/account/users/{{ person.id }}/password" class="acct-form">
@@ -40,15 +40,15 @@
     </form>
   </div>
   <form method="post" action="{{ base }}/account/users/{{ person.id }}/passkeys/clear" id="uk" hidden></form>
-  <form method="post" action="{{ base }}/account/users/{{ person.id }}/delete" id="ud" data-confirm="{{ _('confirm.delete') }}" hidden></form>
-  <div class="form-bar">{% if passkeys %}<button type="submit" form="uk">{{ icon('key-variant', 18) }}<span>{{ _('account.passkeys_clear') }}</span></button>{% endif %}<button type="submit" form="ud" class="danger">{{ icon('delete', 18) }}<span>{{ _('users.delete') }}</span></button></div>
+  {% if not person.ha_owner %}<form method="post" action="{{ base }}/account/users/{{ person.id }}/delete" id="ud" data-confirm="{{ _('confirm.delete') }}" hidden></form>{% endif %}
+  <div class="form-bar">{% if passkeys %}<button type="submit" form="uk">{{ icon('key-variant', 18) }}<span>{{ _('account.passkeys_clear') }}</span></button>{% endif %}{% if not person.ha_owner %}<button type="submit" form="ud" class="danger">{{ icon('delete', 18) }}<span>{{ _('users.delete') }}</span></button>{% endif %}</div>
   {% endif %}
 </section>
 </div>
 <div class="sys-col">
 <section class="card" id="rights">
   <h2>{{ icon('lock') }} {{ _('users.rights') }}</h2>
-  {% if person.is_admin %}<p class="hint">{{ icon('info', 14) }} {{ _('users.rights_admin') }}</p>
+  {% if person.is_admin and rights_on %}<p class="hint">{{ icon('info', 14) }} {{ _('users.rights_admin') }}</p>
   {% else %}
   {% if not rights_on %}<p class="hint">{{ icon('info', 14) }} {{ _('users.rights_off') }}</p>{% endif %}
   <form method="post" action="{{ base }}/account/users/{{ person.id }}/rights" class="acct-form" data-live>

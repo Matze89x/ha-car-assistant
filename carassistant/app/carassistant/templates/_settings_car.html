@@ -33,7 +33,7 @@
 
 </div>
 <div class="sys-col">
-<section class="card" id="plugin-data">
+{% if is_admin %}<section class="card" id="plugin-data">
   <h2>{{ icon('plug', 20) }} {{ _('car.data_title') }}{{ help_link('logs') }}</h2>
   <div class="sub-card" id="interval">
   {{ sub_h('timer-outline', _('dbg.interval')) }}
@@ -52,13 +52,13 @@
     </div>
   </form>
   </div>
-</section>
+</section>{% endif %}
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
-  <div class="sub-card">
+  {% if is_admin %}<div class="sub-card">
     {{ sub_h('download', _('vb.row_backup'), help='backup-vehicle') }}
     <div class="form-bar"><button type="button" class="small" data-open="vbackup-dlg" aria-haspopup="dialog">{{ icon('download', 16) }}<span>{{ _('vb.open') }}</span></button></div>
-  </div>
+  </div>{% endif %}
   <div class="sub-card">
     {{ sub_h('archive', _('vehicle.archive'), help='archive-delete') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('vehicle.archive_hint') }}</p>

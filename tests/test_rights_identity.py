@@ -64,14 +64,31 @@ def _create(panel, ha_id, name="chief"):
     return panel.as_person(ha_id, "POST", "/account/create", data={"username": name, "password": PW, "password2": PW})
 
 
-def test_switched_off_only_an_administrator_of_home_assistant_makes_an_own_account(panel):
-    assert "need_admin" in _create(panel, GUEST).headers["location"]
-    assert _rows("SELECT count(*) AS n FROM users")[0]["n"] == 0
-    assert panel.as_person(GUEST, "GET", "/settings/system").status_code == 200  # (the panel is as before: the switch is off)
+def test_switched_off_anybody_makes_an_own_account_and_the_role_follows_home_assistant(panel):
     assert "m=acct_created" in _create(panel, BOSS).headers["location"]
-    assert _rows("SELECT is_admin, ha_id, outside FROM users") == [{"is_admin": 1, "ha_id": BOSS, "outside": 1}]
-    assert 'id="users"' in panel.as_person(BOSS, "GET", "/settings/system").text
-    assert 'id="users"' not in panel.as_person(GUEST, "GET", "/settings/system").text  # no list of people for who is no administrator
+    data = {"username": "second", "password": PW, "password2": PW, "outside_shown": "1", "outside": "1"}
+    assert "m=acct_created" in panel.as_person(GUEST, "POST", "/account/create", data=data).headers["location"]
+    assert _rows("SELECT is_admin, outside FROM users WHERE ha_id = ?", GUEST) == [
+        {"is_admin": 0, "outside": 1}
+    ]  # (counts once rights are on)
+    assert 'id="users"' in panel.as_person(GUEST, "GET", "/settings/system").text
+
+
+@pytest.mark.parametrize("first_way", ["switched_on_and_off", "account_with_the_way_from_outside_closed"])
+def test_switched_off_an_account_made_beside_an_administrator_stores_no_role(panel, first_way):
+    """Nobody can sign in from outside yet - but an administrator is there: the next account is not stored as one, so it is none when the rights come on."""
+    if first_way == "switched_on_and_off":
+        panel.as_person(BOSS, "POST", "/account/rights", data={"on": "1"})
+        panel.as_person(BOSS, "POST", "/account/rights", data={})
+    else:
+        data = {"username": "chief", "password": PW, "password2": PW, "outside_shown": "1"}
+        panel.as_person(BOSS, "POST", "/account/create", data=data)
+    assert _rows("SELECT is_admin, outside FROM users WHERE ha_id = ?", BOSS)[0]["is_admin"] == 1
+    assert "m=acct_created" in _create(panel, GUEST, "second").headers["location"]
+    assert _rows("SELECT is_admin FROM users WHERE ha_id = ?", GUEST) == [{"is_admin": 0}]
+    if first_way == "switched_on_and_off":  # (the very first switch-on makes everybody there an administrator, whatever is stored)
+        panel.as_person(BOSS, "POST", "/account/rights", data={"on": "1"})
+        assert panel.as_person(GUEST, "GET", "/settings/backup.zip").status_code == 403
 
 
 def test_a_new_person_of_home_assistant_gets_an_account_with_nothing(panel, outside):
@@ -221,6 +238,7 @@ def test_one_administrator_always_stays(env):
     from carassistant import accounts, db
 
     with db.tx() as conn:
+        db.set_setting(conn, "rights.on", "1")  # (roles exist only with rights per person)
         first = accounts.create_user(conn, "first", PW, admin=True)
         second = accounts.create_user(conn, "second", PW)
         with pytest.raises(accounts.AccountError):
@@ -385,7 +403,7 @@ def test_a_person_with_a_way_of_their_own_is_still_checked_every_minute_with_the
 
 
 def test_a_person_home_assistant_added_a_moment_ago_cannot_change_an_account(panel, outside, monkeypatch):
-    """Rights off, an administrator user linked to nobody, and a user Home Assistant added after its list was last asked for: they are no administrator
+    """Rights on, an administrator user linked to nobody, and a user Home Assistant added after its list was last asked for: they are no administrator
     there, so they manage nobody - whatever the old list says."""
     import time
 
@@ -394,6 +412,7 @@ def test_a_person_home_assistant_added_a_moment_ago_cannot_change_an_account(pan
     with db.tx() as conn:
         hausers.apply(conn, _people())
         accounts.create_user(conn, "chief", PW, admin=True)
+        db.set_setting(conn, "rights.on", "1")  # (roles exist only with rights per person)
     uid = _rows("SELECT id FROM users")[0]["id"]
     kid = "c" * 32
     more = [*_people(), {"id": kid, "name": "Kid Example", "username": "kid", "admin": False, "owner": False, "active": True}]
@@ -412,3 +431,20 @@ def _with(call):
 
     with db.tx() as conn:
         return call(conn)
+
+
+def test_without_rights_per_person_no_account_is_kept_for_being_an_administrator(env):
+    from carassistant import accounts, db
+
+    with db.tx() as conn:
+        boss = accounts.create_user(conn, "boss", PW, admin=True, outside=True)
+        other = accounts.create_user(conn, "other", PW)
+        db.set_setting(conn, "rights.on", "1")
+        with pytest.raises(accounts.AccountError):  # (with them one administrator who can get in stays)
+            accounts.set_outside(conn, boss, False)
+        with pytest.raises(accounts.AccountError):
+            accounts.delete_user(conn, boss, other)
+        db.set_setting(conn, "rights.on", None)
+        accounts.set_outside(conn, boss, False)
+        accounts.delete_user(conn, boss, other)
+        assert accounts.get_user(conn, boss) is None

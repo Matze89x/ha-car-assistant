@@ -9,8 +9,8 @@
 {% elif module_off %}
 <section class="card empty">
   <h2>{{ icon('plug', 28) }}<br>{{ _('err.module_off') }}</h2>
-  <p>{{ _('err.module_off_hint') }}</p>
-  <p><a class="button primary" href="{{ base }}{{ module_car and ('/v/' ~ module_car ~ '/integrations') or '/integrations' }}">{{ icon('plug') }} {{ _('nav.integrations') }}</a></p>
+  <p>{{ _('err.module_off_hint' if not limited else 'err.module_off_user') }}</p>
+  {% if not limited %}<p><a class="button primary" href="{{ base }}{{ module_car and ('/v/' ~ module_car ~ '/integrations') or '/integrations' }}">{{ icon('plug') }} {{ _('nav.integrations') }}</a></p>{% endif %}
 </section>
 {% else %}
 <section class="nf" aria-labelledby="nf-t">

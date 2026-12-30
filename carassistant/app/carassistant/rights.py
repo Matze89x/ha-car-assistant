@@ -64,9 +64,11 @@ def identify(conn: sqlite3.Connection, external: bool, user, ha_id: str) -> Who:
     if external:
         if user is None:
             return Who(external=True, on=on)
-        return Who(uid=user["id"], admin=bool(user["is_admin"]), external=True, on=on)
+        return Who(
+            uid=user["id"], admin=not on or bool(user["is_admin"]), external=True, on=on
+        )  # (off: no roles, every signed-in person may everything)
     first = accounts.admin_id(conn)
-    if not on:  # everybody in the panel is an administrator - and reads and saves THEIR OWN settings when an account is linked to them
+    if not on:  # no roles: everybody in the panel may everything - and reads and saves THEIR OWN settings when an account is linked to them
         mine = hausers.of_account(conn, ha_id) if ha_id else None
         return Who(uid=mine["id"] if mine else first, admin=True)
     if not ha_id and config.dev_mode():  # a developer's machine: there is no Home Assistant that could name anybody
@@ -75,19 +77,6 @@ def identify(conn: sqlite3.Connection, external: bool, user, ha_id: str) -> Who:
     if account is None:
         return Who(ha_id=ha_id, on=True)
     return Who(uid=account["id"], admin=bool(account["is_admin"]), ha_id=ha_id, on=True)
-
-
-def manages(conn: sqlite3.Connection, request: Request) -> bool:
-    """May this request see and change OTHER people? An administrator may. While the rights are switched off everybody in the panel counts as one - but not
-    for this: who Home Assistant knows as no administrator sees no list of people."""
-    person = who(request)
-    if not person.admin:
-        return False
-    if person.external or person.on:
-        return True
-    ha_id = ha_user_id(request)  # (``who`` names nobody while the switch is off)
-    there = hausers.person(conn, ha_id) if ha_id else None
-    return there is None or bool(there["admin"])
 
 
 RESET_DONE = "rights.reset_done"
@@ -251,7 +240,8 @@ def account(conn: sqlite3.Connection, uid: int) -> Who:
     user = accounts.get_user(conn, uid)
     if user is None:
         return Who(on=enabled(conn))
-    return Who(uid=uid, admin=bool(user["is_admin"]), on=enabled(conn))
+    on = enabled(conn)
+    return Who(uid=uid, admin=not on or bool(user["is_admin"]), on=on)
 
 
 # ------------------------------------------------------------------ for the pages: what is not there for the person who looks
@@ -368,10 +358,10 @@ def _area(conn: sqlite3.Connection, request: Request, vid: int, area: str) -> st
 def view_only(conn: sqlite3.Connection, request: Request) -> bool:
     """Is the page being drawn one this person may only look at? Then nothing to enter, change or delete is shown on it (one rule for every page:
     ``body[data-view-only]``). The same table as ``require``, which refuses the sending anyway."""
+    path = getattr(request.scope.get("route"), "path", "")
     person = _limited()
     if person is None:
         return False
-    path = getattr(request.scope.get("route"), "path", "")
     if path == "/vehicles":  # (adding, archiving and deleting cars are for administrators)
         return True
     area, _, level = rights_table.RULES.get(("GET", path), "").partition(":")
@@ -391,6 +381,12 @@ def editable_areas(conn: sqlite3.Connection, vid: int | None) -> set[str] | None
         return None
     given = grants(conn, person.uid)
     return {a for a in AREAS if area_level(given, vid, a) == "edit"}
+
+
+def admin_now() -> bool:
+    """The request being answered comes from an administrator (True away from any request, where nothing is left out)."""
+    person = _current.get()
+    return person is None or person.admin
 
 
 def limited_now() -> bool:

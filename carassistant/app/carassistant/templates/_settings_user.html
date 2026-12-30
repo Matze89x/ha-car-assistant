@@ -37,15 +37,17 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('webapp.text') }}</p>
   {% if app_car %}<p class="acct-warn">{{ icon('alert', 14) }} <span>{{ _('webapp.only', name=app_car.name) }} <a href="{{ base }}/app-all">{{ _('webapp.all') }}</a></span></p>{% endif %}
   {% set ext = external_url.rstrip('/') if external_url else '' %}
+  {% if ext or is_admin %}
   <div class="sub-card wa-own">
     {{ sub_h('globe', _('webapp.own_title')) }}
-    {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a class="adm" href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
+    {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
     <div class="wa-list">
       {% for car in vehicle_rows if not car.archived and car.slug %}
       <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
         {% set url = ext ~ '/app/' ~ car.slug %}{% call field_box(acts=[field_act('content-copy', _('btn.copy'), copy=url), field_act('open-in-new', _('addon.open'), href=url, blank=true)]) %}<input readonly data-select value="{{ url }}" aria-label="{{ car.name }}">{% endcall %}</div>{% endfor %}
     </div>{% endif %}
   </div>
+  {% endif %}
 </section>
 </div>
 <div class="sys-col">

@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from tests.test_habridge import install
 from tests.test_web import create_vehicle
 
-from carassistant import accounts, auth_web, db, ha, habridge, wallbox_control, web
+from carassistant import accounts, auth_web, db, ha, habridge, rights, wallbox_control, web
 
 BASE = {
     "e.charge_state": "sensor.wallbox_status",
@@ -332,11 +332,13 @@ def test_only_administrators_press_the_buttons(client, home, monkeypatch):
     with db.tx() as conn:
         admin = accounts.create_session(conn, accounts.create_user(conn, "owner", "a-long-pass-123", "Owner", True))
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
+        conn.execute("UPDATE users SET all_cars = 'edit' WHERE username = 'guest'")
+        db.set_setting(conn, rights.SWITCH, "1")  # (roles exist only with rights per person)
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
     n = len(home.fake.calls)
     refused = outside.post(f"/v/{vid}/wallbox/start", cookies={auth_web.COOKIE: guest})
-    assert refused.status_code == 303 and "acct.need_admin" in refused.headers["location"] and len(home.fake.calls) == n
+    assert (refused.status_code == 403 or "acct.need_admin" in refused.headers["location"]) and len(home.fake.calls) == n
     anon = outside.post(f"/v/{vid}/wallbox/start")
     assert anon.status_code in (303, 401, 403) and len(home.fake.calls) == n
     allowed = outside.post(f"/v/{vid}/wallbox/start", cookies={auth_web.COOKIE: admin})
@@ -368,3 +370,19 @@ def test_a_command_row_delivers_nothing_to_the_plugin_api(client, home):
         values = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
         held = {r["field"] for r in conn.execute("SELECT field FROM field_claims WHERE vehicle_id = ?", (vid,))}
     assert not any(key.startswith("wb_") for key in values) and "" not in held and not any(field.startswith("wb_") for field in held)
+
+
+def test_who_may_not_steer_the_wallbox_still_reads_what_is_set(client, home, monkeypatch):
+    from carassistant import rights
+
+    _vid, slug, _pk = car(client, home)
+    home.box.plug_in()
+    home.box.wait()
+    tick(home, 1000.0)
+    monkeypatch.setattr(rights, "is_admin", lambda request: False)
+    html = card(client, slug)
+    assert "Max current" in html and "16 A" in html and ("Solar" in html or "Fast" in html)  # the limit and the mode stay to read
+    assert "<form" not in html and "<select" not in html and "wallbox/" not in html  # nothing to press
+    home.box.unplug()
+    tick(home, 1100.0)
+    assert "16 A" in card(client, slug)

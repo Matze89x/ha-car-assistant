@@ -919,7 +919,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 ### Create the first account
 
 1. *Settings → User → Account & login*: type a **username**, a **password** and the password once more, then press *Create account*.
-2. This first account is the **administrator**; it cannot be deleted. The badge now says *Login active*, and the direct address asks for the name and the password.
+2. The badge now says *Login active*, and the direct address asks for the name and the password. You cannot delete the account you are signed in with.
 
 **The rules.** A username has 3 to 32 characters - letters, digits, dot, underscore or hyphen - and starts with a letter or a digit. A password has at least 10 characters and does not start or end with a space. As soon as the app can be reached **from outside** (an https address is saved under *Settings → System*), strict rules apply: at least 12 characters, at least three of the four kinds (small letters, capital letters, digits, symbols) and nothing simple - no common word, not your name, not just a few different characters. The page tells you what is wrong.
 
@@ -927,7 +927,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 
 The pencils beside *Username* and *Password* open a small window. A new password asks for the old one; from outside a new name asks for the password, too. *Sign out other devices* ends every other sign-in of yours and keeps this one; *Sign out* ends this one.
 
-**Forgot the password?** An administrator sets a new one (*Settings → System → User management → Manage*); at the next sign-in from outside the person chooses their own. For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
+**Forgot the password?** Open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. A new password for somebody else is set under *Settings → System → User management → Manage* (with *Rights management* on only by an administrator); at the next sign-in from outside the person chooses their own. The login page says the same.
 
 ### Passkeys
 
@@ -953,22 +953,22 @@ The passcode belongs to you and to the device. It exists only when you are signe
 
 ### Users and the administrator
 
-**Your own account** stands on top, under *Account & login*. The user name is filled in from Home Assistant and *Rights* shows what you are - *Administrator* or *User*. You only type a password (twice). It belongs to Car Assistant, **not** to Home Assistant, and is needed only for the app's own address from outside. The switch *Sign in from outside* is beside it. Afterwards name and password are changed with the pencil. *User in Home Assistant* says which person the account belongs to; if it passes to another person, its password, passkeys and sign-ins are removed (also when it stood without a person in between). With *Rights management* on, another administrator changes this for your own account. The account of the owner of Home Assistant keeps its person.
+**Your own account** stands on top, under *Account & login*. The user name is filled in from Home Assistant and with *Rights management* on *Rights* shows what you are - *Administrator* or *User*. You only type a password (twice). It belongs to Car Assistant, **not** to Home Assistant, and is needed only for the app's own address from outside. The switch *Sign in from outside* is beside it. Afterwards name and password are changed with the pencil. *User in Home Assistant* says which person the account belongs to; if it passes to another person, its password, passkeys and sign-ins are removed (also when it stood without a person in between). With *Rights management* on, another administrator changes this for your own account. The account of the owner of Home Assistant keeps its person.
 
-**Everybody** is listed under *Settings → System → User management*, which only administrators see: in front the users of the app, your own account first (*You*); people of Home Assistant who are no user here yet are folded under *Not added as users*; the users of Home Assistant are in it also while *Rights management* is off. The app keeps that list up to date - about once a minute and when you open *Settings → User*: a new name shows beside the account, and somebody deleted or switched off in Home Assistant is marked.
+**Everybody** is listed under *Settings → System → User management*, which with *Rights management* on only administrators see: in front the users of the app, your own account first (*You*); people of Home Assistant who are no user here yet are folded under *Not added as users*; the users of Home Assistant are in it also while *Rights management* is off. The app keeps that list up to date - about once a minute and when you open *Settings → User*: a new name shows beside the account, and somebody deleted or switched off in Home Assistant is marked.
 
 1. *Create user* (for people without Home Assistant): a name and a first password, with *Rights management* on also their rights. You can create them once your own account has a password. *Sign in from outside* is off until you switch it on. Tell the person - at their first sign-in from outside they have to choose a password of their own.
-2. *Manage* beside a person opens their page: the account, the user of Home Assistant that belongs to it, the administrator switch, the switch *Sign in from outside*, a new password (every sign-in of that person ends), remove the passkeys or delete the person, and below it their rights.
+2. *Manage* beside a person opens their page: the account, the user of Home Assistant that belongs to it, with *Rights management* on the administrator switch, the switch *Sign in from outside*, a new password (every sign-in of that person ends), remove the passkeys or delete the person, and below it their rights.
 
-**Sign in from outside** can only be set by an administrator. Without it, or without an own password, there is no way in from outside - not by password, passkey or passcode.
+**Sign in from outside** is a switch. For somebody you add it is off until it is switched on; on your own account it is already on when you create it (change it before you save if you do not want that). With *Rights management* on, only an administrator switches it on. With the switch off, or without an own password, there is no way in from outside - not by password, passkey or passcode.
 
-**The owner of Home Assistant** is always an administrator. Nobody else can delete that account, make it a user or set its password.
+**The owner of Home Assistant** is, with *Rights management* on, always an administrator. Nobody else can delete that account, make it a user or set its password.
 
 ### Rights management
 
-Without the switch *Rights management* everything stays as it was: whoever opens the panel inside Home Assistant has the administrator's rights, and a user signed in from outside works with all cars.
+Without the switch *Rights management* there are **no administrators and no users**: whoever opens the panel inside Home Assistant and everybody signed in from outside may see and change **everything** - all cars, the settings of the app, plugins, backups and accounts, deleting included. Give a sign-in from outside only to people you trust with all of it; without a sign-in nobody gets in.
 
-**Switching it on** (*Settings → System → User management*, at the bottom): Home Assistant tells the app who is who, so it has to be done **inside Home Assistant** by an administrator of Home Assistant.
+**Switching it on** (*Settings → System → User management*, at the bottom): Home Assistant tells the app who is who, so it has to be done **inside Home Assistant** (from outside only with a user that belongs to a person of Home Assistant). Whoever switches it on is an administrator.
 
 - **The first time, every user added here is an administrator.** People of Home Assistant who are not added stay that way: they see no car until you add them and give one. Then make those who should be into users: on their page, switch *Administrator* off. Several people can be administrators; one always remains.
 - A user keeps the cars they had until you change them under *Rights*.
@@ -1097,7 +1097,7 @@ The pages stay at 100 %: pinching with two fingers and tapping twice do not zoom
 - The maps keep their own zoom buttons.
 
 ## The System tab, card by card
-*Settings → System* holds what is the same for **every car and every person**. Inside Home Assistant everybody who opens the app may change it; with direct access (a port or an address of your own) only the administrator. A card saves at once - there is no *Save* - unless it has a button of its own.
+*Settings → System* holds what is the same for **every car and every person**. Inside Home Assistant everybody who opens the app may change it, with direct access (a port or an address of your own) whoever is signed in - with *Rights management* on, only an administrator, in both ways. A card saves at once - there is no *Save* - unless it has a button of its own.
 
 - **System** (the tiles on top), **Region**, **Updates**, **Sensors in Home Assistant**, **Navigation app**, **Online services** and **Reinstall the system** - below.
 - **Design** - the colours of the whole app. A car may have its own (*Settings → Car*), and with a port every person may (*Settings → User → Personal settings*); *Like the system* follows this one.

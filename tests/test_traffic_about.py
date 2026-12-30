@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 from tests.test_addons import upload
-from tests.test_auth import PW, chose_own_password, ext, ing, make_admin  # noqa: F401
+from tests.test_auth import PW, chose_own_password, ext, ing, make_admin, rights_on  # noqa: F401
 from tests.test_backup_complete import _restore
 from tests.test_web import create_vehicle
 
@@ -158,8 +158,9 @@ def test_the_switch_and_clear_are_for_administrators(ing, ext):  # noqa: F811
     make_admin(ing)
     ing.post("/account/users/add", data={"username": "guest", "password": PW, "outside": "1"})
     chose_own_password()
+    rights_on()
     ext.post("/login", data={"username": "guest", "password": PW, "next": "/"})
-    assert ext.get("/about/data?tab=requests").status_code == 200  # reading is fine
+    assert ext.get("/about/data?tab=requests").status_code == 403  # with rights per person the pages of the app are the administrators'
     assert ext.post("/about/data/log", data={"on": "1"}).status_code == 403
     assert ext.post("/about/data/log/clear").status_code == 403
     assert 'action="/about/data/log"' not in ext.get("/about/data?tab=requests").text  # (no switch for a person who may not use it)

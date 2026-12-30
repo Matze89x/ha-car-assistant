@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from carassistant import accounts, addons, auth_web, changelog, config, db, pluginsvc, sources, web
+from carassistant import accounts, addons, auth_web, changelog, config, db, pluginsvc, rights, sources, web
 
 REPO = {
     "integrations/index.json": json.dumps({"packages": []}),
@@ -300,6 +300,7 @@ def test_only_people_who_may_update_read_it(client, offered, monkeypatch):
     with db.tx() as conn:
         admin = accounts.create_session(conn, accounts.create_user(conn, "owner", "a-long-pass-123", "Owner", True))
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
+        db.set_setting(conn, rights.SWITCH, "1")  # (roles exist only with rights per person)
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)  # somebody from outside is not the Home Assistant gateway
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
     url = f"/v/{offered.vid}/plugins/demo-one/changelog"
@@ -443,3 +444,15 @@ def test_the_checker_names_what_the_update_window_will_lack(tmp_path):
     (folder / "CHANGELOG.fr.md").write_text("## 1.2.0\n- x\n")
     (folder / "CHANGELOG.txt").write_text("not a changelog file of the app")
     assert changelog_notes(folder, "1.2.0") == []
+
+
+def test_who_may_not_install_still_reads_what_is_new(client, offered, monkeypatch):
+    from carassistant import rights
+
+    monkeypatch.setattr(rights, "is_admin", lambda request: False)
+    page = client.get(f"/v/{offered.vid}/plugins", follow_redirects=True).text
+    assert f'data-open="upd-{offered.pk}"' in page and "data-changelog=" in _window(page, offered.pk)
+    assert "<form" not in _window(page, offered.pk) and f"/plugins/{offered.pk}/active" not in page
+    assert (
+        f'class="primary" data-open="upd-{offered.pk}"' not in page
+    )  # the Update button is the administrator's, the line that tells of it is not

@@ -64,6 +64,7 @@ ADMIN_ONLY = frozenset(
         "/settings/cleanup",  # removes rubbish of every car and compacts the database
         "/settings/cleanup-auto",
         "/settings/external-url",
+        "/settings/external-url/ack",  # (the note about a removed address goes away for everybody)
         "/settings/map",
         "/settings/geocoder",
         "/settings/fuel-defaults",
@@ -208,7 +209,7 @@ def own_account(request: Request, conn: sqlite3.Connection):
     linked = hausers.of_account(conn, ha_id)
     if linked is not None:
         return linked
-    if not rights.manages(conn, request):
+    if not rights.is_admin(request):
         return None
     if hausers.person(conn, ha_id) is not None and hausers.unclaimed(conn, ha_id):
         return hausers.sure(conn, ha_id)
@@ -386,7 +387,7 @@ def account_context(request: Request, conn: sqlite3.Connection) -> dict:
     me = own_account(request, conn)
     external = _is_external(request)
     admin = rights.is_admin(request)
-    manages = rights.manages(conn, request)  # (the other people: the list, their pages, the switch)
+    manages = admin  # (the other people: the list, their pages, the switch)
     ha_id = rights.ha_user_id(request)
     person = hausers.person(conn, ha_id) if ha_id else None
     people = hausers.known(conn) if manages else []  # what Home Assistant said last
@@ -596,15 +597,17 @@ def _people(request: Request, msg: str) -> RedirectResponse:
 
 
 def _need_admin(request: Request, conn: sqlite3.Connection):
-    """The own account of who is about to do something with OTHER people."""
+    """The own account of who is about to do something with OTHER people. Without rights per person anybody may, also who has none yet (None)."""
     me = own_account(request, conn)
-    if me is None or not rights.manages(conn, request):
+    if not rights.is_admin(request) or (me is None and rights.enabled(conn)):
         raise accounts.AccountError("acct.need_admin")
     return me
 
 
 def _not_the_owners(conn: sqlite3.Connection, uid: int, me_id: int) -> None:
-    """The account of the owner of Home Assistant is nobody else's to change."""
+    """With rights per person: the account of the owner of Home Assistant is nobody else's to change."""
+    if not rights.enabled(conn):
+        return
     user = accounts.get_user(conn, uid)
     if user is not None and user["ha_owner"] and uid != me_id:
         raise accounts.AccountError("acct.owner_fixed")
@@ -619,7 +622,7 @@ async def _know_the_person(request: Request) -> None:
 def claim_user(request: Request, conn: sqlite3.Connection, username: str, password: str) -> int | None:
     """An administrator says "this user is me": the name and password of a user that belongs to nobody (``hausers.claim``). None: no such user waits."""
     ha_id = rights.ha_user_id(request)
-    if not (ha_id and rights.manages(conn, request) and hausers.person(conn, ha_id) is not None):
+    if not (ha_id and rights.is_admin(request) and hausers.person(conn, ha_id) is not None):
         return None
     name = username.strip().casefold()
     theirs = next((a for a in hausers.unclaimed(conn, ha_id) if a["username"].casefold() == name), None)
@@ -642,16 +645,18 @@ def give_access(request: Request, conn: sqlite3.Connection, username: str, passw
         return
     me = own_account(request, conn)
     if me is not None:
-        # an ordinary user - also one of Home Assistant who is an administrator here only while the rights are off (or since they were reset): the way
-        # in from outside is an administrator's to switch on
-        if me["has_password"] or not me["is_admin"] or not rights.manages(conn, request):
+        # with rights per person the way in from outside is an administrator's to switch on; without them there are no roles
+        if me["has_password"] or (rights.enabled(conn) and not me["is_admin"]) or not rights.is_admin(request):
             raise accounts.AccountError("acct.need_admin")
         accounts.own_access(conn, me["id"], username, password, outside)
         return
-    if not rights.manages(conn, request) or (not ha_id and accounts.has_users(conn)):
+    if not rights.is_admin(request) or (not ha_id and accounts.has_users(conn)):
         raise accounts.AccountError("acct.need_admin")
-    uid = accounts.create_user(conn, username, password, admin=True, outside=outside)
-    conn.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (uid,))
+    there = hausers.person(conn, ha_id) if ha_id else None
+    # (the role counts once rights per person are on: who Home Assistant knows as no administrator stores none - unless no administrator is stored at all)
+    admin = not ha_id or accounts.admin_id(conn) is None or bool(there and there["admin"])
+    uid = accounts.create_user(conn, username, password, admin=admin, outside=outside)
+    conn.execute("UPDATE users SET is_admin = ? WHERE id = ?", (1 if admin else 0, uid))
     if ha_id and hausers.person(conn, ha_id) is not None:
         hausers.link(conn, uid, ha_id, by=ha_id)
 
@@ -737,7 +742,7 @@ async def account_user_add(request: Request):
     try:
         with db.tx() as conn:
             me = _need_admin(request, conn)
-            if not me["has_password"]:  # (the own way in first: else the other person would be the only one who can sign in)
+            if me is None or not me["has_password"]:  # (the own way in first: else the other person would be the only one who can sign in)
                 raise accounts.AccountError("acct.own_first")
             told_apart = rights.enabled(conn)  # (then a new person starts with nothing: no car)
             uid = accounts.create_user(
@@ -764,7 +769,7 @@ def account_user_delete(request: Request, uid: int):
     try:
         with db.tx() as conn:
             me = _need_admin(request, conn)
-            accounts.delete_user(conn, uid, me["id"])
+            accounts.delete_user(conn, uid, me["id"] if me else None)
     except accounts.AccountError as exc:
         return _people(request, exc.key)
     return _people(request, "user_deleted")
@@ -776,8 +781,9 @@ async def account_user_password(request: Request, uid: int):
     try:
         with db.tx() as conn:
             me = _need_admin(request, conn)
-            _not_the_owners(conn, uid, me["id"])
-            accounts.admin_set_password(conn, uid, str(form.get("new") or ""), must_change=uid != me["id"])
+            mine = me["id"] if me else None
+            _not_the_owners(conn, uid, mine)
+            accounts.admin_set_password(conn, uid, str(form.get("new") or ""), must_change=uid != mine)
     except accounts.AccountError as exc:
         return go(request, f"/settings/users/{uid}", exc.key)
     return go(request, f"/settings/users/{uid}", "pw_changed")
@@ -787,7 +793,8 @@ async def account_user_password(request: Request, uid: int):
 def account_user_passkeys_clear(request: Request, uid: int):
     try:
         with db.tx() as conn:
-            _not_the_owners(conn, uid, _need_admin(request, conn)["id"])
+            me = _need_admin(request, conn)
+            _not_the_owners(conn, uid, me["id"] if me else None)
             accounts.passkeys_clear(conn, uid)
     except accounts.AccountError as exc:
         return _people(request, exc.key)

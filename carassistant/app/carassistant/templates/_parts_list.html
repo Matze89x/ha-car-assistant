@@ -5,6 +5,7 @@
   <article class="rec rcpt{{ ' editing' if edit_id == r['id'] }}" data-rec-edit>
     <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['shop'] or '' }}</span></div>
     <div class="rcpt-line"><h3>{{ r['name'] }}</h3>{% if r['cost'] is not none %}<span class="rcpt-price">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</div>
+    {% if view_only and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}
     <div class="rcpt-foot">
       <div class="rcpt-chips">
         {% if r['part_number'] %}<span>{{ icon('identifier', 14) }}{{ r['part_number'] }}</span>{% endif %}

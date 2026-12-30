@@ -76,9 +76,10 @@ def test_switching_on_needs_the_list_of_home_assistant(panel, monkeypatch):
     assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == []
 
 
-def test_an_ordinary_person_of_home_assistant_cannot_switch_on(panel):
-    assert post(panel, "/account/rights", {"on": "1"}, headers=OTHER).status_code == 403
-    assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == []
+def test_without_rights_per_person_anybody_switches_them_on_and_is_then_an_administrator(panel):
+    assert post(panel, "/account/rights", {"on": "1"}, headers=OTHER).status_code == 303
+    assert _rows("SELECT value FROM settings WHERE key = 'rights.on'") == [{"value": "1"}]
+    assert _rows("SELECT is_admin FROM users WHERE ha_id = ?", GUEST) == [{"is_admin": 1}]  # (nobody locks themselves out)
 
 
 def test_switching_on_needs_to_know_who_switches(panel):

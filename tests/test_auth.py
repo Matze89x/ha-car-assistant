@@ -39,6 +39,14 @@ def chose_own_password():
         conn.execute("UPDATE users SET must_change = 0")
 
 
+def rights_on():
+    """Roles exist only with rights per person switched on: without them every signed-in account may everything."""
+    from carassistant import db, rights
+
+    with db.tx() as conn:
+        db.set_setting(conn, rights.SWITCH, "1")
+
+
 def make_admin(ing, name="admin"):
     r = ing.post("/account/create", data={"username": name, "password": PW, "password2": PW})
     assert r.status_code == 303
@@ -197,6 +205,7 @@ def test_a_normal_user_never_sees_who_is_blocked(ing, ext):
     make_admin(ing)
     with db.tx() as conn:
         accounts.create_user(conn, "plain.user", PW)
+    rights_on()
     for _ in range(auth_web.lock_after()):
         ext.post("/login", data={"username": "somebody.else", "password": "wrong-wrong-wrong"})
     auth_web._failures.clear()
@@ -407,6 +416,7 @@ def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
     make_admin(ing)
     ing.post("/account/users/add", data={"username": "guest", "password": PW, "outside": "1"})
     chose_own_password()
+    rights_on()
     ext.post("/login", data={"username": "guest", "password": PW, "next": "/"})
     assert ext.get("/").status_code == 200  # signed in as a normal user
     for path in ("/settings/backup.zip", "/settings/pre-update.db"):
@@ -431,7 +441,7 @@ def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
         ("/integrations/homeassistant", {}),
     ):
         assert ext.post(path, data=data).status_code == 403, path
-    assert ext.get("/settings/design").status_code == 200  # reading the page is fine
+    assert ext.get("/settings/design").status_code == 403  # with rights per person the pages of the app are the administrators'
     ext.post("/logout")
     ext.post("/login", data={"username": "admin", "password": PW, "next": "/"})
     assert ext.get("/settings/backup.zip").status_code == 200  # the administrator can

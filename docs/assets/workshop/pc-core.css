@@ -4056,6 +4056,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
   .rec-edit > .eq-edit > .form-bar .primary { padding-inline: 8px; }
 }
 .rec-grid.doc-grid { grid-template-columns: minmax(0, 1fr); }
+.rec-grid.doc-grid { margin-bottom: var(--sp-win); } /* (the entries follow the papers that wait: one window distance, as everywhere) */
 /* Invoices, the third tab of the cost page: the upload card and the page of one invoice */
 /* the window to scan or upload an invoice: the two buttons side by side, like in the scan window of the registration certificate (the forms only carry the files) */
 .invdlg .addon-dlg-body > .hint { margin: 0; }
@@ -6465,8 +6466,10 @@ input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb
 /* rights per person (rights.py; the server refuses the sending anyway): a page one may only look at has nothing to enter, change or delete (app.js hides the
    buttons that would open such a window), and who is no administrator sees nothing of what is theirs (.adm, arranging the start page) */
 body[data-view-only] main .add-card, body[data-view-only] main form[method="post" i]:not(.fx-list, [data-own-right]), body[data-view-only] main button[form], body[data-view-only] main [data-rec-open],
-body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="],
+body[data-view-only] main .rec-edit, body[data-view-only] main .hero-edit, body[data-view-only] main [data-eqe], body[data-view-only] main a[href*="?edit="]:not(.cal-it, .cal-chip),
+body[data-view-only] main .za-acts, body[data-view-only] main .eq-actions, body[data-view-only] main .pm-gmake, body[data-view-only] main a[href*="add=1"],
 body[data-view-only] main [data-opens-form], body[data-limited] .adm, body[data-limited] .wd-edit, body[data-limited] .wd-edit-btn { display: none !important; }
+body[data-view-only] main a.cal-it, body[data-view-only] main a.cal-chip { pointer-events: none; } /* (an appointment of a tapped day stays readable; it only leads nowhere) */
 
 /* ===== Home tiles (docs/design.md, "Tile layout"): no height is ever set - a tile is as high as what it holds. Small head, one figure, one line, the graph at the
    foot (neighbours of a row share its height, so their graphs stand on one line). A tile with a list, or with every row asked for, takes the whole row and uses

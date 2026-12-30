@@ -370,13 +370,14 @@ def test_only_an_administrator_sees_the_secret_address(env, monkeypatch):
         calendar_feed.switch(conn, True)
         secret = calendar_feed.token(conn)
         db.set_setting(conn, "ext.url", HOST)
+        db.set_setting(conn, "rights.on", "1")  # (roles exist only with rights per person)
     config.forget_external()
     owner = _direct(monkeypatch, admin)
     page = owner.get("/settings/system").text
     assert f"{HOST}/calendar/{secret}.ics" in page
     plain = _direct(monkeypatch, member)
     page = plain.get("/settings/system")
-    assert page.status_code == 200 and secret not in page.text and 'id="calendar"' not in page.text  # a member sees no card and no address
+    assert secret not in page.text and 'id="calendar"' not in page.text  # a member sees no card and no address
     assert plain.post("/settings/calendar-feed", data={}).status_code == 403
     assert plain.post("/settings/calendar-feed/renew").status_code == 403
     with db.tx() as conn:

@@ -52,6 +52,14 @@ def panel(env, monkeypatch):
     return client
 
 
+def _rights_on():
+    """Roles exist only with rights per person switched on."""
+    from carassistant import db, rights
+
+    with db.tx() as conn:
+        db.set_setting(conn, rights.SWITCH, "1")
+
+
 def _boss(panel):
     panel.post_as(BOSS, "/account/create", {"username": "chief", "password": PW, "password2": PW})
     return _rows("SELECT id FROM users WHERE ha_id = ?", BOSS)[0]["id"]
@@ -80,6 +88,7 @@ def test_an_account_that_stood_alone_in_between_still_loses_its_ways_in_at_the_n
 def test_a_page_that_is_out_of_date_moves_nothing_it_did_not_touch(panel):
     _boss(panel)
     uid = _add(panel, "walker")
+    _rights_on()  # (a role is moved only where roles exist)
     _run("UPDATE users SET outside = 0 WHERE id = ?", uid)  # switched off meanwhile, by somebody else
     old = {"admin_shown": "1", "was_admin": "0", "outside_shown": "1", "was_outside": "1", "outside": "1", "admin": "1"}
     panel.post_as(BOSS, f"/account/users/{uid}/access", old)
@@ -94,7 +103,7 @@ def test_a_car_right_that_was_not_touched_is_not_written(panel):
     assert _rows("SELECT all_cars FROM users WHERE id = ?", uid) == [{"all_cars": "edit"}]
 
 
-def test_after_the_reset_no_ordinary_person_of_home_assistant_opens_a_way_in_for_themselves(panel, monkeypatch):
+def test_after_the_reset_there_are_no_roles_and_the_panel_may_open_a_way_in(panel, monkeypatch):
     from carassistant import db, rights
 
     _boss(panel)
@@ -102,9 +111,9 @@ def test_after_the_reset_no_ordinary_person_of_home_assistant_opens_a_way_in_for
     monkeypatch.setenv("CARASSISTANT_RIGHTS_RESET", "true")
     with db.tx() as conn:
         assert rights.reset_from_option(conn)
-    data = {"username": "sneaky", "password": PW, "password2": PW, "outside_shown": "1", "outside": "1"}
-    assert "need_admin" in panel.post_as(GUEST, "/account/create", data).headers["location"]
-    assert _rows("SELECT outside, pw_hash IS NOT NULL AS pw FROM users WHERE ha_id = ?", GUEST) == [{"outside": 0, "pw": 0}]
+    data = {"username": "second", "password": PW, "password2": PW, "outside_shown": "1", "outside": "1"}
+    assert "acct_created" in panel.post_as(GUEST, "/account/create", data).headers["location"]
+    assert _rows("SELECT outside, pw_hash IS NOT NULL AS pw FROM users WHERE ha_id = ?", GUEST) == [{"outside": 1, "pw": 1}]
 
 
 def test_who_switches_the_rights_on_stays_an_administrator(panel):
@@ -216,10 +225,21 @@ def test_nobody_moves_themselves_from_their_account_onto_another_one(panel):
     assert held
 
 
-def test_the_page_of_the_owner_offers_nothing_that_cannot_be_saved(panel):
+def test_the_page_of_the_owner_offers_exactly_what_can_be_saved(panel):
+    from carassistant import db
+
     me = _boss(panel)
     panel.post_as(BOSS, "/account/users/ha", {"ha": THIRD})
-    page = panel.as_person(THIRD, "GET", f"/settings/users/{me}").text
+    page = panel.as_person(THIRD, "GET", f"/settings/users/{me}").text  # (no rights per person: no roles - the way in is offered and saved)
+    assert 'name="outside"' in page and 'name="admin"' not in page
+    r = panel.post_as(THIRD, f"/account/users/{me}/access", {"outside_shown": "1", "was_outside": "1"})
+    assert "m=saved" in r.headers["location"] and _rows("SELECT outside FROM users WHERE id = ?", me) == [{"outside": 0}]
+    _rights_on()
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET is_admin = 1 WHERE ha_id = ?", (THIRD,))
+    page = panel.as_person(
+        THIRD, "GET", f"/settings/users/{me}"
+    ).text  # (with them the owner of Home Assistant keeps their account to themselves)
     assert 'name="outside"' not in page and 'name="admin"' not in page
 
 
@@ -295,7 +315,9 @@ def test_a_user_is_claimed_with_its_name_and_password(panel):
 def test_an_ordinary_person_of_home_assistant_claims_nothing(panel):
     uid = _hand("walker")
     _asked_home_assistant(panel)
-    assert "m=acct.need_admin" in _claim(panel, GUEST, "walker")
+    _rights_on()
+    r = panel.post_as(GUEST, "/account/create", {"username": "walker", "password": PW, "password2": PW})
+    assert r.status_code == 403 or "m=acct.need_admin" in r.headers["location"]
     assert _account(uid)["ha_id"] is None
 
 
@@ -379,5 +401,24 @@ def test_claiming_closes_the_way_in_when_asked_and_never_opens_one(panel):
 def test_an_ordinary_person_takes_over_nobody(panel):
     hand = _hand("walker")
     _asked_home_assistant(panel)
+    _rights_on()
     r = panel.post_as(GUEST, "/account/claim", {"username": "walker", "password": PW})
     assert _account(hand)["ha_id"] is None and ("m=acct.claim_pw" in r.headers.get("location", "") or r.status_code == 403)
+
+
+def test_without_rights_per_person_somebody_with_no_account_looks_after_the_others(panel):
+    me = _boss(panel)
+    _add(panel, "walker")
+    other = _rows("SELECT id FROM users WHERE username = 'walker'")[0]["id"]
+    r = panel.post_as(GUEST, f"/account/users/{other}/password", {"new": "another long pass phrase 77"})
+    assert "m=pw_changed" in r.headers["location"]
+    assert "m=user_deleted" in panel.post_as(GUEST, f"/account/users/{other}/delete").headers["location"]
+    page = panel.as_person(GUEST, "GET", f"/settings/users/{me}").text
+    assert 'id="ud"' not in page and "/delete" not in page.split("<main", 1)[1]  # (the owner's account is deleted by nobody: not offered)
+
+
+def test_a_role_nobody_is_shown_is_not_changed_without_rights_per_person(panel):
+    _boss(panel)
+    hand = _hand("walker")
+    panel.post_as(BOSS, f"/account/users/{hand}/access", {"admin_shown": "1", "was_admin": "1"})
+    assert _rows("SELECT is_admin FROM users WHERE id = ?", hand) == [{"is_admin": 1}]

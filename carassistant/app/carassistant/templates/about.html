@@ -17,6 +17,7 @@
   </div>
 </section>
 
+{% if is_admin %}{# the server's figures #}
 <h2 class="vd-group-h">{{ _('about.glance') }}</h2>
 <section class="card about-glance">
   <div class="about-stats">
@@ -25,6 +26,8 @@
     {% endfor %}
   </div>
 </section>
+
+{% endif %}
 
 <h2 class="vd-group-h">{{ _('about.built_with') }}</h2>
 <section class="card">
@@ -36,6 +39,8 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('about.license') }}</p>
 </section>
 
+{% if not is_admin %}{# without what is installed the page is split here, so that it still stands in two columns #}</div>
+<div class="ab-col">{% endif %}
 <h2 class="vd-group-h">{{ _('about.thanks') }}</h2>
 <section class="card about-thanks">
   <p class="hint">{{ icon('info', 14) }} {{ _('about.thanks_text') }}</p>
@@ -78,7 +83,7 @@
   </div>
 </section>
 </div>
-<div class="ab-col">
+{% if is_admin %}<div class="ab-col">
 {# ONE window for what is installed, with a SUB-WINDOW (header band, like the settings) per car - its plugins and integrations - and one for the services of the app; nothing above it, so it starts on the line of the first window of the other column #}
 <section class="card about-inst">
   <p class="hint">{{ icon('info', 14) }} {{ _('about.installed_hint') }}</p>
@@ -112,7 +117,7 @@
   </div>
 </section>
 
-{% if not limited %}{# the data of all cars and what every plugin sends: for administrators #}
+{# the data of all cars and what every plugin sends #}
 <h2 class="vd-group-h">{{ _('abt.title') }}</h2>
 {# the data that passes the app: today and 30 days as figures, a small chart, the biggest consumers; the window behind the button has everything (docs/design.md, About) #}
 <section class="card about-data">
@@ -142,7 +147,6 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('abt.scope') }}</p>
   <div class="form-bar"><a class="button" href="{{ base }}/about/data" aria-label="{{ _('abt.details') }}">{{ icon('chart', 18) }}<span>{{ _('abt.details') }}</span></a></div>
 </section>
-{% endif %}
-</div>
+</div>{% endif %}
 </div></div>
 {% endblock %}

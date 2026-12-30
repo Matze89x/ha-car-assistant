@@ -66,7 +66,7 @@
 {% if not booking %}{# (the third step of a paper shows its form and nothing else: no cards before it, no stats and list after it) #}
 {% for rs in reminders or [] if rs.mode == 'plan' and rs.plan.ask %}{{ plan_ask(rs, 'fuel') }}{% endfor %}
 {% set est_of = {} %}{% for it in refuel_todo %}{% if it.litres %}{% set _x = est_of.update({it.id: it.litres}) %}{% endif %}{% endfor %}
-{% for it in refuel_todo %}
+{% for it in refuel_todo if not view_only %}{# (the card asks to complete the entry) #}
 {% call msg_card('plug' if it.charge else 'gas-station', _('fuel.todo_charge_title' if it.charge else 'fuel.todo_title'), _('fuel.todo_charge_text' if it.charge else ('fuel.todo_text' if it.rise else 'fuel.todo_text_plain'), pct=it.rise or '', litres=(' (~' ~ it.litres ~ ' ' ~ it.unit ~ ')') if it.litres else ''), small=fdate(it.date)) %}<a class="button primary" href="{{ fu }}?{{ 'kind=second&' if view.query }}edit={{ it.id }}#fuel-{{ it.id }}">{{ icon('pencil', 16) }}<span>{{ _('fuel.todo_btn') }}</span></a>{% endcall %}
 {% endfor %}
 {% if wallbox %}{% include "_wallbox_card.html" %}{% endif %}
@@ -120,11 +120,12 @@
       <div class="eq-acts fx-acts"><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/fuel-export.csv">{{ icon('download', 16) }} <span>CSV</span></button><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/fuel-export.pdf">{{ icon('download', 16) }} <span>PDF</span></button></div>
     </form>
     </div>
-    <div class="sub-card">
+    {% if not view_only %}<div class="sub-card">
     {{ sub_h('upload', _('fx.import_h')) }}
     <p class="hint">{{ icon('info', 14) }} {{ _('fx.import_hint') }}</p>
     <div class="nm-actions"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/fuel/import">{{ icon('upload', 16) }}<span>{{ _('fx.import_btn') }}</span></a></div>
     </div>
+{% endif %}
   </div>
   {% if not booking and view.two and energy_stats and energy_stats.fills and not (view.electric and charge_stats) %}{# a car with two energies: what the open one adds up to (with charges it is part of the figures above) #}
   <section class="card fuel-stats{{ ' fuel-second' if view.kind == 'second' }}">
@@ -149,6 +150,7 @@
       <div class="rcpt-line"><h3>{% if draft %}{{ _('fuel.todo_charge_title' if r['auto_kind'] == 'charge' else 'fuel.todo_title') }}{% else %}{{ fnum(units.v(r['amount'], ru), 1) if r['amount'] is not none else '–' }} {{ units.vol_unit(ru) }}{% endif %}</h3>
         {% if r['price_total'] is not none %}<span class="rcpt-price">{{ fnum(r['price_total'], 2) }} {{ units.cur }}{% if r['paid_cur'] and r['paid_total'] is not none %} <small class="muted">({{ fnum(r['paid_total'], 2) }} {{ money_label(r['paid_cur']) }})</small>{% endif %}</span>{% elif draft %}<span class="badge soon">{{ _('fuel.to_complete') }}</span>{% endif %}</div>
       {% set cs = charge_of.get(r['id']) %}
+      {% if view_only and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}
       <div class="rcpt-foot">
         <div class="rcpt-chips">
           {% if r['price_per_unit'] is not none %}<span>{{ icon('cash', 14) }}{{ fnum(units.price_vol(r['price_per_unit'], ru), 3) }} {{ units.cur }}/{{ units.vol_unit(ru) }}</span>{% endif %}

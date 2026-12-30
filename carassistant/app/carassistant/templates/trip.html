@@ -26,16 +26,17 @@
     <dt>{{ _('f.category') }}</dt><dd>{{ cat_names.get(trip.category, trip.category) }}</dd>
     {% if trip.driver %}<dt>{{ _('f.driver') }}</dt><dd>{{ trip.driver }}</dd>{% endif %}
     {% if trip.purpose %}<dt>{{ _('f.purpose') }}</dt><dd>{{ trip.purpose }}</dd>{% endif %}
+    {% if view_only and trip.start_km is not none and trip.end_km is not none %}<dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(trip.start_km), 0) }} → {{ fnum(units.d(trip.end_km), 0) }} {{ units.dist_unit }}</dd>{% endif %}
     <dt>{{ _('trips.source') }}</dt><dd>{{ (trip_via(trip.via) if trip.via else _('trips.src_track')) if trip.source == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(trip.source, _('trips.src_manual')) }}</dd>
   </dl>
 </section>
-<section class="card" id="trip-when">
+{% if not view_only %}<section class="card" id="trip-when">
   <h2>{{ icon('pencil', 16) }} {{ _('trips.edit_trip') }}{{ help_link('trips') }}</h2>
   {% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
   {{ tripform(trip, tu ~ '/' ~ trip.id) }}
-</section>
+</section>{% endif %}
 {{ names_window('category') }}{{ names_window('driver') }}
-{% if spots %}<section class="card" id="trip-names">
+{% if spots and not view_only %}<section class="card" id="trip-names">
   <h2>{{ icon('map-marker-radius', 16) }} {{ _('trips.names_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('trips.names_hint') }}</p>
   {% for side, label, address, street in (('start', 'f.start_place', trip.start_place, trip.start_street), ('end', 'f.end_place', trip.end_place, trip.end_street)) if side in spots %}

@@ -13,10 +13,17 @@ from fastapi.testclient import TestClient
 from tests.test_car_setup_step import official  # noqa: F401  (the fixture: the official source as a dict)
 from tests.test_web import create_vehicle
 
-from carassistant import accounts, addons, auth_web, connectors, db, modules, pluginsvc, proxy, web
+from carassistant import accounts, addons, auth_web, connectors, db, pluginsvc, proxy, web
 from carassistant.proxy import PluginProxy
 
 HOME_ASSISTANT = "172.30.32.2"
+
+
+def _rights_on() -> None:
+    """Roles exist only with rights per person: without them every signed-in account may everything."""
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET all_cars = 'edit'")
+        db.set_setting(conn, "rights.on", "1")
 
 
 def _people() -> dict[str, tuple[int, str]]:
@@ -50,28 +57,19 @@ def _installed(slug: str) -> set[str]:
     return {r["addon_id"] for r in rows}
 
 
-def test_a_guest_sets_up_a_car_without_the_packages_part(client, official, monkeypatch):  # noqa: F811
+def test_without_rights_per_person_a_guest_sets_up_a_car_like_anybody_with_the_packages(client, official, monkeypatch):  # noqa: F811
     create_vehicle(client, "First Car")
     who = _people()
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
     outside, guest = _outside(), _as(who["guest"][1])
     r = outside.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Second Car"}, headers=guest)
-    assert r.status_code == 303 and r.headers["location"].endswith("/v/second-car/setup")  # the step itself stays
+    assert r.status_code == 303 and r.headers["location"].endswith("/v/second-car/setup")
     page = outside.get("/v/second-car/setup", headers=guest)
-    assert page.status_code == 200 and 'name="on" value="tires" checked' in page.text  # the functions can be chosen
-    assert 'name="pkg"' not in page.text and "Extras" not in page.text
-    assert official["seen"] == []  # (nothing is asked online for a list the guest is not shown)
-    for slug in ("second-car", "first-car"):  # the guest's new car and the administrator's: the same form, sent by hand
-        r = outside.post(f"/v/{slug}/setup", data={"on": ["fuel"], "pkg": ["integration:emergency"]}, headers=guest)
-        assert r.status_code == 303 and r.headers["location"].endswith(f"/v/{slug}?m=acct.need_admin"), slug
-        assert _installed(slug) == set(), slug
-    assert official["seen"] == []
-    with db.tx() as conn:
-        vid = conn.execute("SELECT id FROM vehicles WHERE slug = 'second-car'").fetchone()["id"]
-        off = modules.vehicle_off(conn, vid)
-    assert "tires" in off and "fuel" not in off  # what the guest chose about the functions is applied
-    r = outside.post("/v/second-car/setup", data={"on": ["fuel"]}, headers=guest)
-    assert r.headers["location"].endswith("/v/second-car?m=saved")  # without a package: nothing to refuse
+    assert page.status_code == 200 and 'name="on" value="tires" checked' in page.text
+    assert 'name="pkg"' in page.text and "Extras" in page.text
+    _rights_on()  # (with them a car is added by an administrator only)
+    r = outside.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Third Car"}, headers=guest)
+    assert r.status_code == 403
 
 
 def test_the_administrator_from_outside_and_home_assistant_still_add_packages_there(client, official, monkeypatch):  # noqa: F811
@@ -249,23 +247,23 @@ SECRETS = ("RAW-POINT-VALUE", "RAW-SIGNAL-VALUE", "RAW-BODY-VALUE")
 CONTROLS = ("points.txt", "traffic.txt", "logs.txt", "/points/clear", "/traffic/clear", "/wipe", "/debug/clear")
 
 
-def test_a_guest_sees_names_but_no_values_no_downloads_and_no_clear_buttons(client, monkeypatch):
+def test_a_guest_sees_a_plugins_pages_only_without_rights_per_person(client, monkeypatch):
     vid = create_vehicle(client, "First Car")
     _plugin_with_data(vid)
     who = _people()
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
     outside, guest = _outside(), _as(who["guest"][1])
     log = "/v/first-car/log/demo-plug"
-    for path in (log, f"{log}?part=log", f"{log}?level=problems", f"/v/{vid}/log"):
-        r = outside.get(path, headers=guest)
-        assert r.status_code == 200, path
-        assert [s for s in SECRETS if s in r.text] == [], path
-        assert [c for c in CONTROLS if c in r.text] == [], path
+    pages = (log, f"{log}?part=log", f"{log}?level=problems", f"/v/{vid}/log")
+    for path in pages:  # (no roles: like anybody)
+        assert outside.get(path, headers=guest).status_code == 200, path
     page = outside.get(log, headers=guest).text
-    assert "planted_point" in page and "a line of the log" in page and "/api/v1/vehicles/1/data" in page  # names and times stay
-    assert "Values are shown to administrators only." in page
-    debug = outside.get(f"/v/{vid}/log", headers=guest).text
-    assert "planted_signal" in debug and "Values are shown to administrators only." in debug
+    assert "planted_point" in page and "Values are shown to administrators only." not in page
+    _rights_on()  # (with rights per person these pages are the administrators')
+    for path in pages:
+        r = outside.get(path, headers=guest)
+        assert r.status_code == 403, path
+        assert [s for s in SECRETS if s in r.text] == [], path
 
 
 @pytest.mark.parametrize("who_asks", ["owner", "panel"])
@@ -318,5 +316,8 @@ def test_what_a_plugin_sent_is_in_its_raw_data_boxes_only_for_the_administrator(
         assert r.status_code == 200, page
         text = r.text.replace("\xa0", " ")  # (a value and its unit are held together on the page)
         boxes = re.findall(r'class="raw-val raw-(?:in-v|made)">([^<]*)<', text)  # "Input" and "Output"
-        assert boxes == (["137", "137 km/h"] if who_asks == "owner" else ["–", "–"]), page
-        assert ("137 km/h" in text) == (who_asks == "owner"), page
+        assert boxes == ["137", "137 km/h"], page  # (no rights per person: no roles, everybody reads it)
+    _rights_on()
+    r = outside.get("/v/first-car/plugins/demo-rows/settings", headers=headers)
+    assert r.status_code == (200 if who_asks == "owner" else 403)
+    assert ("137 km/h" in r.text.replace("\xa0", " ")) == (who_asks == "owner")
