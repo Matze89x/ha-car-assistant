@@ -178,6 +178,10 @@ def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh, kind
         ),
     )
     conn.execute("UPDATE charge_sessions SET fuel_id = ? WHERE id = ?", (cur.lastrowid, session["id"]))
+    waits = "an entry waits for its receipt" if not cost else "entered with the price at home"
+    from . import connectors
+
+    connectors.write_logs(conn, vehicle_id, None, [(connectors._now(), "info", "app", f"A charge was noticed: {waits}.")])
     return True
 
 

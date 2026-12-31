@@ -1,7 +1,7 @@
 ---
 # https://developers.home-assistant.io/docs/apps/configuration
 name: Car Assistant
-version: "0.9.22"
+version: "0.9.23"
 slug: carassistant
 image: "ghcr.io/matze89x/carassistant"  # pulled ready-made, not built on the device (.github/workflows/release-image.yml; docs/maintaining.md)
 description: Beta · Drive · Log · Go – vehicle logbook for Home Assistant – fuel, service, parts, documents, appointments, trips, km counters. One or many cars.
@@ -31,11 +31,9 @@ map:
   - type: share
 options:
   log_level: warning
-  mqtt_sensors: true
   rights_reset: false
 schema:
   log_level: list(debug|info|warning|error)
-  mqtt_sensors: bool
   rights_reset: bool
   mqtt_host: str?
   mqtt_port: port?

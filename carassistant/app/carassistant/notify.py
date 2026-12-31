@@ -101,6 +101,8 @@ EVENT_AREA = {  # which area of a car a message is about (rights.py); what is no
     "tyre_pressure": "tires",
 }
 DEFAULT_EVENTS = ("alarm",)  # what a person has before any choice of their own: on by default
+# what a drive or a refuel may have brought up, told right away and in ONE message (the worker): the question of a plan ("was it added?") is about the refuel
+AT_ONCE = frozenset({"trip_end", "refuel", "car_message", "plan"})
 
 
 def _readable_place(place: str | None) -> str:
@@ -471,8 +473,6 @@ def send(conn: sqlite3.Connection, title: str, message: str, service: str, url: 
     if target:
         payload["data"] = {"url": target, "clickAction": target}
     ok, error = ha.call_service("notify", service, payload)
-    conn.execute("INSERT INTO notify_log(title, message, ok, error) VALUES(?,?,?,?)", (title, message, int(ok), error or None))
-    conn.execute("DELETE FROM notify_log WHERE id NOT IN (SELECT id FROM notify_log ORDER BY id DESC LIMIT 100)")
     return ok, error
 
 
@@ -504,14 +504,19 @@ def link_for(vehicle, pages: set[str]) -> str:
 
 
 def _lines_for(
-    conn: sqlite3.Connection, vehicle, events: set[str], now: datetime, user_key: str, t, user_id: int | None = None
+    conn: sqlite3.Connection, vehicle, events: set[str], now: datetime, user_key: str, t, user_id: int | None = None, at_once: bool = False
 ) -> tuple[list[str], list[str], set[str]]:
     """The lines one user gets for one vehicle (only what they asked for and was not told in the last days), the keys to remember
     and the pages the lines are about. ``user_id`` is the person (their own range for a refuel plan and their own lead time for dates and jobs); the sensor of
-    Home Assistant has none. A date or a job is told in stages, each once (``due_stage``)."""
+    Home Assistant has none. A date or a job is told in stages, each once (``due_stage``). ``at_once``: the message right after a drive or a refuel
+    (:data:`AT_ONCE`) - what a plan wants *ready* waits for the regular check then, the range may still be the one from before the fill."""
     from . import mqtt_ha, reminders
 
     lines, keys, pages = [], [], set()
+    questions: list[
+        str
+    ] = []  # "was it added?": about the refuel, so it is said right after it (and the refuel's page shows the question, too)
+    question_pages: set[str] = set()
     lang = config.language()
     vid = vehicle["id"]
     hidden = rights.hidden_packages(conn, vid, rights.account(conn, user_id)) if user_id else set()  # (not theirs to hear about)
@@ -567,11 +572,11 @@ def _lines_for(
                 key = f"{user_key}:plan:{vid}:{r['key']}:ask:{asked.get('fuel_id') or asked.get('at') or asked['date']}"
                 if not _recently_sent(conn, key, now):
                     keys.append(key)
-                    lines.append(t("plan.ask_title", name=r["title"]))
-                    pages.add(f"/pages/{r['addon_id']}")
-            elif plan["next"][
-                "dose"
-            ]:  # an additive is next: told ONCE for this refuel, when the range falls under the person's value (empty = the plan's own)
+                    questions.append(t("plan.ask_title", name=r["title"]))
+                    question_pages.add(f"/pages/{r['addon_id']}")
+            elif (
+                not at_once and plan["next"]["dose"]
+            ):  # an additive is next: told ONCE for this refuel, when the range falls under the person's value (empty = the plan's own)
                 own = plan_threshold(conn, user_id, vehicle) if user_id is not None else None
                 limit = plan["range_km"] if own is None else own
                 reach = plan["range_now"]
@@ -654,11 +659,13 @@ def _lines_for(
         from . import refuel_detect
 
         fresh: list[int] = []
+        kinds: set[str] = set()
         for item in refuel_detect.todo(conn, vid):
             key = f"{user_key}:refuel:{vid}:{item['id']}"
             if not _recently_sent(conn, key, now):
                 keys.append(key)
                 fresh.append(item["id"])
+                kinds.add(item["kind"])
                 lines.append(
                     t(
                         "notify.charge" if item["charge"] else ("notify.refuel" if item["rise"] else "notify.refuel_plain"),
@@ -668,7 +675,9 @@ def _lines_for(
                 )
         if fresh:  # one refuel to complete: the tap opens its card (with the scan buttons); several: the list
             pages.add(f"{PAGE_OF['refuel']}?edit={fresh[0]}#fuel-{fresh[0]}" if len(fresh) == 1 else PAGE_OF["refuel"])
-    return lines, keys, pages
+            if len(fresh) > 1 or kinds == {"main"}:  # (the card of the other energy does not show the question: then the car's overview)
+                question_pages = set()
+    return lines + questions, keys, pages | question_pages
 
 
 # ---- low tank / battery: told once, right with the reading, again only after the level was back above the threshold by a margin
@@ -872,7 +881,15 @@ def _check_energy(conn: sqlite3.Connection, vehicle_ids: set[int] | None, now: d
                     _set_energy_fired(conn, uid, vehicle["id"], False, now)
                 elif what == "fire":
                     ok, error = _deliver(
-                        conn, uid, row["service"], vehicle["name"], _energy_text(vehicle, pct, km, t), link[0], vehicle["id"], link[1]
+                        conn,
+                        uid,
+                        row["service"],
+                        vehicle["name"],
+                        _energy_text(vehicle, pct, km, t),
+                        link[0],
+                        vehicle["id"],
+                        link[1],
+                        about="low_energy",
                     )
                     if ok:
                         sent += 1
@@ -887,7 +904,15 @@ def _check_energy(conn: sqlite3.Connection, vehicle_ids: set[int] | None, now: d
                     _set_energy_fired(conn, uid, vehicle["id"], False, now, True)
                 elif what == "fire":
                     ok, error = _deliver(
-                        conn, uid, row["service"], vehicle["name"], _energy2_text(vehicle, level2, t), link2[0], vehicle["id"], link2[1]
+                        conn,
+                        uid,
+                        row["service"],
+                        vehicle["name"],
+                        _energy2_text(vehicle, level2, t),
+                        link2[0],
+                        vehicle["id"],
+                        link2[1],
+                        about="low_energy2",
                     )
                     if ok:
                         sent += 1
@@ -931,6 +956,39 @@ _run_lock = threading.Lock()  # one check at a time: a trip that ends while the 
 SAME_MESSAGE_SECONDS = 180
 
 
+def _say(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    user_id: int,
+    service: str,
+    about: str,
+    title: str,
+    words: str,
+    path: str,
+    ok: bool,
+    error: str,
+) -> None:
+    """A message in the log of the car (*More -> Log data*), with all of it: what became of it, about what, to which devices, its words (the place
+    too) and where a tap leads. Not in the log of the add-on: that one holds problems. A failure is a warning of its own without the words (warnings
+    go into the diagnosis report); the rest is only counted there."""
+    to = ", ".join(push.results) if push_mode() else f"Home Assistant notify.{service} {'accepted' if ok else 'FAILED'}" if service else ""
+    why = "" if ok else error[:200]
+    head = " · ".join(p for p in ("Notification " + ("SENT" if ok else "NOT SENT"), about, f"user {user_id}", to, why) if p)
+    text = " / ".join(words.split("\n"))[:1500]
+    rest = f"{title}: {text}" + (f" · opens {path}" if path else "")
+    if ok:
+        _note(conn, vehicle_id, "info", f"{head} · {rest}")
+    else:
+        _note(conn, vehicle_id, "warn", head)
+        _note(conn, vehicle_id, "info", rest)
+
+
+def _note(conn: sqlite3.Connection, vehicle_id: int, level: str, text: str) -> None:
+    from . import connectors
+
+    connectors.write_logs(conn, vehicle_id, None, [(connectors._now(), level, "app", text)])  # (not ``own``: see :func:`_say`)
+
+
 def _deliver(
     conn: sqlite3.Connection,
     user_id: int,
@@ -941,6 +999,7 @@ def _deliver(
     vehicle_id: int | None = None,
     path: str = "",
     again: bool = False,
+    about: str = "",
 ) -> tuple[bool, str]:
     """One message to one person: web push with a port, the Home Assistant service without. ``url`` is the full address a tap opens (the Home Assistant
     app needs one); ``path`` the same page as a path of the app itself - a web push takes that, so it needs no saved address. The same words to the same
@@ -955,12 +1014,14 @@ def _deliver(
         conn.commit()  # (sending takes seconds: the write lock is not held meanwhile, and the marks "already sent" stay whatever comes)
     ok = False
     try:
+        push.results.clear()
         if push_mode():
             ok = bool(push.send(conn, user_id, title, message, path or url, vehicle_id))
             error = "" if ok else "no device"
-            conn.execute("INSERT INTO notify_log(title, message, ok, error) VALUES(?,?,?,?)", (title, message, int(ok), error or None))
         else:
             ok, error = send(conn, title, message, service, url)
+        if vehicle_id is not None:
+            _say(conn, vehicle_id, user_id, service, about, title, message, path or url, ok, error)
     finally:
         if not ok:
             _recent.pop((user_id, title, message), None)  # not sent: the next look tries again
@@ -1039,7 +1100,7 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
                 wanted -= DATE_EVENTS
             if not wanted:
                 continue
-            lines, keys, pages = _lines_for(conn, vehicle, wanted, now, f"u{row['user_id']}", t, row["user_id"])
+            lines, keys, pages = _lines_for(conn, vehicle, wanted, now, f"u{row['user_id']}", t, row["user_id"], only == AT_ONCE)
             if not lines:
                 continue
             ok, error = _deliver(
@@ -1051,6 +1112,7 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
                 link_for(vehicle, pages),
                 vehicle["id"],
                 link_path(vehicle, pages),
+                about=_about(keys),
             )
             if ok:
                 sent += 1
@@ -1081,6 +1143,11 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
     return sent
 
 
+def _about(keys: list[str]) -> str:
+    """What a message was about: the kinds of its marks (``u1:refuel:2:7`` -> ``refuel``)."""
+    return ", ".join(sorted({k.split(":")[1] for k in keys}))
+
+
 def _feed_home_assistant(conn: sqlite3.Connection, now: datetime, t, only: set[str] | None, scheduled: bool = False) -> int:
     """Home Assistant is one more recipient that needs no person to sign up: whatever the app announces for a car - every kind of message - is put
     on the car's sensor *Last notification* (MQTT), so an automation there can pass it on. Nothing is remembered while MQTT is not connected: the
@@ -1094,10 +1161,11 @@ def _feed_home_assistant(conn: sqlite3.Connection, now: datetime, t, only: set[s
         wanted -= DATE_EVENTS
     sent = 0
     for vehicle in conn.execute("SELECT * FROM vehicles WHERE archived = 0").fetchall():
-        lines, keys, _pages = _lines_for(conn, vehicle, wanted, now, "ha", t)
+        lines, keys, _pages = _lines_for(conn, vehicle, wanted, now, "ha", t, at_once=only == AT_ONCE)
         if not lines:
             continue
         mqtt_ha.add_notice(conn, vehicle["id"], lines, now)
+        _note(conn, vehicle["id"], "info", f"Put on the sensor for Home Assistant · {_about(keys)} · {' / '.join(lines)}")
         _remember(conn, keys, now)
         mqtt_ha.publisher.publish_vehicle(conn, vehicle)
         sent += 1

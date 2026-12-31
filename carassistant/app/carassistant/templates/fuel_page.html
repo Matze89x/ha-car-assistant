@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import date_box, icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar, scan_prog_t with context %}
-{% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/fuelsum.js?v={{ asset_v }}" defer></script>{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ (v.slug or v.id) ~ '/fuel' %}
 {% set fu = vurl %}
@@ -24,7 +24,7 @@
   {% set eg_price = fnum(eg.price|float, eg.price.partition('.')[2]|length) if eg else fnum(1.679, 3) %}
   {% set eg_total = fnum(eg.total|float, 2) if eg else fnum(70, 2) %}
   {# one form for a new refuel and for the card of an entry: the scan row above the fields, the bar of every other list below (close, delete, save) #}
-  <form class="fuel-form tp-form" method="post" action="{{ url }}">
+  <form class="fuel-form tp-form" method="post" action="{{ url }}" data-dec="{{ fnum(0.5, 1)[1] }}" data-calc-sent="{{ sent.get('calc', '') }}">{# (the decimal sign a worked-out number is written with) #}
     {% if booking and not r %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% set bk = booking and not r %}{% set mk = booking.marks if bk else {} %}{# a paper is being booked: the fields that were read from it are framed #}
     {% if receipt_on and not bk %}

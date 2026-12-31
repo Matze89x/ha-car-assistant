@@ -31,11 +31,9 @@ map:
   - type: share
 options:
   log_level: warning
-  mqtt_sensors: true
   rights_reset: false
 schema:
   log_level: list(debug|info|warning|error)
-  mqtt_sensors: bool
   rights_reset: bool
   mqtt_host: str?
   mqtt_port: port?

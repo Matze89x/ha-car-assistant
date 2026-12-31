@@ -227,3 +227,19 @@ def test_a_new_fill_up_starts_with_todays_date(client):
     vid = create_vehicle(client, "Today Car")
     panel = client.get(f"/v/{slug(vid)}/fuel").text.split('id="fuel-add"')[1].split("</form>")[0]
     assert f'name="date" value="{date.today().isoformat()}"' in panel
+
+
+def test_two_of_amount_price_and_total_give_the_third(client):
+    vid = create_vehicle(client, "Sum Car")
+    base = f"/v/{slug(vid)}/fuel"
+    for sent, want in (
+        ({"price_per_unit": "1,600", "price_total": "64,00"}, (40.0, 1.6, 64.0)),
+        ({"amount": "40", "price_total": "64"}, (40.0, 1.6, 64.0)),
+        ({"amount": "40", "price_per_unit": "1,6"}, (40.0, 1.6, 64.0)),
+        ({"amount": "39", "price_per_unit": "1,6", "price_total": "64"}, (39.0, 1.6, 64.0)),  # all three typed: they stay as typed
+        ({"price_total": "64"}, (None, None, 64.0)),
+    ):
+        assert client.post(base, data={"date": "2026-12-01", **sent}).status_code == 303
+        with db.tx() as conn:
+            row = conn.execute("SELECT * FROM fuel WHERE vehicle_id = ? ORDER BY id DESC LIMIT 1", (vid,)).fetchone()
+        assert (row["amount"], row["price_per_unit"], row["price_total"]) == want, sent

@@ -26,10 +26,11 @@
       if (!el || !v) return;
       if (Object.prototype.hasOwnProperty.call(mem.placed, name)) { if (el.value !== mem.placed[name]) return; } /* the person changed what the scan wrote: theirs stays */
       else {
-        if (el.value !== mem.before[name]) return; /* typed while the scan runs: theirs stays */
+        if (el.value !== mem.before[name] && !el.dataset.calc) return; /* typed while the scan runs: theirs stays (a worked-out number is nobody's: fuelsum.js) */
         if ((name === 'notes' || name === 'odometer_km') && el.value) return; /* never overwrite what somebody typed - or what the car's own reading gave */
       }
       if (el.value !== v) el.value = v;
+      if (d.derived && d.derived.indexOf(name) >= 0) el.dataset.calc = '1'; else delete el.dataset.calc; /* (worked out by the reader: it follows a correction) */
       mem.placed[name] = v;
       el.classList.add('scan-hit');
       el.addEventListener('input', function () { el.classList.remove('scan-hit'); }, { once: true });
@@ -98,6 +99,7 @@
     unwrite(d, form);
     if (choose(d, form, note, root)) return;
     var hits = put(form, d, mem, true);
+    form.dispatchEvent(new CustomEvent('ca:filled', { bubbles: true })); /* (two of amount, price and total: the third, fuelsum.js) */
     if (!hits && !Object.keys(mem.placed).length) { show(note, t('none'), 'warn'); return; }
     if ('plausible' in d) { show(note, checked(d, root, t), d.plausible ? 'ok' : 'warn'); return; } /* the odometer */
     var sure = d.checked && !(d.derived && d.derived.length), station = form.elements.station && d.station_ok === false && t('station'); /* a station that was only half read: the person completes it */
@@ -148,11 +150,13 @@
             if (!el || !v) return;
             if ((name === 'notes' || name === 'odometer_km') && el.value) return; /* never overwrite what somebody typed - or what the car's own reading gave */
             el.value = v;
+            if (d.derived && d.derived.indexOf(name) >= 0) el.dataset.calc = '1'; else delete el.dataset.calc;
             el.classList.add('scan-hit');
             el.addEventListener('input', function () { el.classList.remove('scan-hit'); }, { once: true });
             hits++;
           });
           if (!hits) { if (!choose(d, form, note, root)) show(note, t('none'), 'warn'); return; }
+          form.dispatchEvent(new CustomEvent('ca:filled', { bubbles: true }));
           if ('plausible' in d) { show(note, checked(d, root, t), d.plausible ? 'ok' : 'warn'); return; } /* the odometer */
           var sure = d.checked && !(d.derived && d.derived.length), station = form.elements.station && d.station_ok === false && t('station'); /* a station that was only half read: the person completes it */
           show(note, t('ok') + ' ' + (d.amount && d.price_per_unit && d.price_total ? (d.derived && d.derived.length ? (t('derived_' + d.derived[0]) || t('derived')) : (d.checked ? t('fit') : t('nofit'))) : '') + (station ? ' ' + station : ''), sure && !station ? 'ok' : 'warn');

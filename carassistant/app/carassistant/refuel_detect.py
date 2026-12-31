@@ -92,6 +92,11 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new, at=None) 
         "VALUES(?,?,?,?,?,?,?,?,?,1,?)",
         (vehicle_id, day, km, None, None, 1 if after >= 95 else 0, "tank", round(after - before), now.strftime(STAMP), kind),
     )
+    from . import connectors
+
+    connectors.write_logs(
+        conn, vehicle_id, None, [(connectors._now(), "info", "app", "A refuel was noticed: an entry waits for its receipt.")]
+    )
     return True
 
 
@@ -127,8 +132,13 @@ def todo(conn: sqlite3.Connection, vehicle_id: int, limit: int = 3) -> list[dict
     out: list[dict] = []
     for r in conn.execute(
         "SELECT id, date, odometer_km, auto_kind, auto_rise, auto_at, fuel_kind FROM fuel WHERE vehicle_id = ? AND auto_open = 1 "
-        "AND (amount IS NULL OR price_total IS NULL) ORDER BY date DESC, id DESC LIMIT 20",
-        (vehicle_id,),
+        "AND (amount IS NULL OR price_total IS NULL) AND (auto_at IS NULL OR auto_at >= ?) "
+        # added by hand (or from a bill) instead of through the card: the same day, energy and stop, with its numbers - nothing is left to do
+        "AND NOT EXISTS (SELECT 1 FROM fuel d WHERE d.vehicle_id = fuel.vehicle_id AND d.id > fuel.id AND d.date = fuel.date AND d.auto_kind IS NULL "
+        "AND COALESCE(d.fuel_kind, 'main') = COALESCE(fuel.fuel_kind, 'main') AND d.amount IS NOT NULL AND d.price_total IS NOT NULL "
+        "AND (d.odometer_km IS NULL OR fuel.odometer_km IS NULL OR ABS(d.odometer_km - fuel.odometer_km) <= 5)) "
+        "ORDER BY date DESC, id DESC LIMIT 20",
+        (vehicle_id, (datetime.now() - timedelta(days=LAPSE_DAYS)).strftime(STAMP)),
     ):
         if lapsed(conn, vehicle_id, r["auto_at"]):
             continue

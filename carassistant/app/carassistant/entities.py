@@ -211,12 +211,14 @@ def parse_form(entity: Entity, form: dict[str, str], units=None, base: str = "L"
 
 
 def _fuel_prepare(values: dict) -> dict:
-    """Derive the missing one of price per unit / total price."""
+    """Amount x price = total: two of them give the third (the form does the same while it is filled in, static/fuelsum.js)."""
     amount, unit, total = values.get("amount"), values.get("price_per_unit"), values.get("price_total")
     if amount and unit and not total:
         values["price_total"] = round(amount * unit, 2)
     elif amount and total and not unit:
         values["price_per_unit"] = round(total / amount, 3)
+    elif unit and total and not amount and unit > 0 and total > 0:
+        values["amount"] = round(total / unit, 2)
     return values
 
 

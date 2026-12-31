@@ -1,10 +1,7 @@
 configuration:
   log_level:
     name: Log-Ausführlichkeit
-    description: "Wie viel die App in ihr Protokoll schreibt. error = nur Probleme (Standard). info oder debug nur, um ein Problem zu finden."
-  mqtt_sensors:
-    name: Sensoren in Home Assistant (MQTT) - nicht mehr nötig
-    description: "Hier muss nichts mehr eingestellt werden: Die Sensoren in Home Assistant sind standardmäßig an, sobald ein Broker (zum Beispiel die Mosquitto-App) gefunden wird, und werden in der App geschaltet (Einstellungen > System). Die Option bleibt nur, damit bestehende Konfigurationen gültig bleiben."
+    description: "Wie viel die App in ihr Protokoll schreibt. warning = nur Probleme (Standard). info oder debug nur, um ein Problem zu finden."
   mqtt_host:
     name: Eigener MQTT-Broker - Adresse
     description: "Nur wenn du die Mosquitto-App nicht nutzt: Adresse deines eigenen Brokers. Leer lassen = Broker von Home Assistant."

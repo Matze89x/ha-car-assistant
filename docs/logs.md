@@ -17,6 +17,8 @@ The page reads itself again every few seconds; the **Live** switch at the top ri
 
 *More → Log data* (one page per car) holds the logs: *Everything* together, or one tab per plugin and integration with its debug switch, lines, data points and traffic. *Everything* also shows the raw signals of the car (with *Download* and *Clear*) and, at the foot, *Clear all logs*. Each list says how many lines there are of how many are kept; how many lines per plugin and for how many days is chosen under *Settings → Car → Log data settings* (for each car on its own). The raw data of a plugin stands on its settings page. How often the plugins report is chosen once per car (*Settings → Car*); a plugin can be given an own one on its settings page.
 
+The app writes its messages there, too (tab *Everything*): for every notification about the car whether it was sent, about what, to which devices and with which result, the whole text (places included) and where a tap leads; also when a refuel or a charge was noticed. Everybody who may see the log of the car reads them. The add-on log in Home Assistant holds problems, not messages.
+
 ## The levels of the add-on log
 
 | `log_level` | What you see |

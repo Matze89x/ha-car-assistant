@@ -5,6 +5,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from carassistant import receipt
 
 TODAY = date(2026, 11, 23)
@@ -681,6 +683,289 @@ def test_the_first_line_is_the_station_only_when_it_names_a_business():
     assert receipt.parse(person, LATER)["station"] == ""
     business = person.replace("Max Mustermann", "Autohof Example")
     assert receipt.parse(business, LATER)["station"] == "Autohof Example"
+
+
+# the slip of a card payment: no litres and no price on it; a company prints the address of its head office above the line of the station
+CARD_SLIP = """
+Orlen Example sp. z o.o.
+al. Example 5, 42-200 Czestochowa
+Stacja Paliw nr 12 - Radom
+26-600 Radom, ul. Example 7
+## NIEFISKALNY ##
+POKWITOWANIE
+DOSTEPNE SRODKI: 412,10 PLN
+SPRZEDAZ:            187,40 PLN
+KOD AUTORYZACJI: 000000
+DATA: 2026-11-27 GODZINA: 12:00:00
+"""
+
+
+def test_a_card_slip_gives_the_sum_of_the_sale_and_the_station_that_sold_the_fuel():
+    got = receipt.parse(CARD_SLIP, LATER)
+    assert (got["price_total"], got["date"]) == (187.40, "2026-11-27")  # the sale, not the balance printed before it
+    assert (got["amount"], got["price_per_unit"]) == (None, None)  # they are not on the slip: nothing is made up
+    assert (got["station"], got["station_ok"]) == ("Orlen Radom", True)  # not the town of the head office
+
+
+def test_the_head_office_is_never_taken_for_a_station_whose_town_cannot_be_read():
+    unread = CARD_SLIP.replace("- Radom", "- Xq zzk").replace("26-600 Radom", "2/600 Xqzzk")
+    got = receipt.parse(unread, LATER)
+    assert (got["station"], got["station_ok"]) == ("Orlen", False)  # the person completes it
+    one_address = "Orlen Example sp. z o.o.\nul. Example 7\n26-600 Radom\nDiesel 40,00 l\n6,000 PLN/l\nSUMA 240,00 PLN"
+    assert receipt.parse(one_address, LATER)["station"] == "Orlen Radom"  # one address only: that is the station
+
+
+def test_a_town_cut_off_at_the_end_is_completed_and_a_shorter_real_name_stays():
+    assert receipt._town("Czestochow") == "Częstochowa"  # the last letter was not read
+    assert receipt._town("Bad Homburg") == "Bad Homburg"  # the whole first words of a longer name
+    broken = CARD_SLIP.replace("- Radom", "- Czestocho! wa ae").replace("26-600 Radom", "2/600 Xqzzk")
+    assert receipt.parse(broken, LATER)["station"] == "Orlen Częstochowa"  # broken apart on the line of the station
+
+
+def test_a_value_that_only_another_view_of_the_photo_found_is_kept(monkeypatch):
+    """A shadow across the receipt: one view reads the head, another one only the sum - both belong to the form."""
+    head = "Orlen Example\nStacja Paliw nr 12 - Radom\nDiesel\nDATA: 2026-11-27"
+    photo = _fake_reader(monkeypatch, [head, "SPRZEDAZ: 187,40 PLN", "nothing"])
+    got = receipt.scan(photo, LATER)
+    assert (got["price_total"], got["station"], got["date"]) == (187.40, "Orlen Radom", "2026-11-27")
+    assert "price_total" in got["found"]
+
+
+def test_a_line_in_litres_and_a_sum_before_the_discount_are_not_the_sum_paid():
+    litres = receipt.parse("Orlen\n26-600 Radom\nSprzedaz: 31,23 L\nDo zaplaty 196,44 PLN", LATER)
+    assert (litres["amount"], litres["price_total"]) == (31.23, 196.44)
+    paid = receipt.parse("Orlen\n26-600 Radom\nSPRZEDAZ: 200,00 PLN\nRABAT: -5,00 PLN\nSUMA PLN 195,00", LATER)
+    assert paid["price_total"] == 195.00
+
+
+@pytest.mark.parametrize("line", ["DOSTEPNE SRODKI: 412,10 PLN", "Saldo 412,10 EUR", "Reszta PLN 12,60", "Rueckgeld EUR 5,00"])
+def test_a_balance_or_the_change_is_never_the_sum(line):
+    assert receipt.parse(f"Orlen\n{line}", LATER)["price_total"] is None
+
+
+@pytest.mark.parametrize(
+    "pump", ["Dystrybutor paliwa nr 3", "Paliwo nr 1", "Stanowisko paliwa nr 2", "Dystrybutor paliw nr 4", "Stacja paliw nr 3"]
+)
+def test_a_pump_line_or_a_station_number_below_the_address_keeps_the_only_address(pump):
+    text = f"Orlen Example sp. z o.o.\n26-600 Radom ul. Example 7\n{pump}\nSUMA PLN 90,00"
+    assert receipt.parse(text, LATER)["station"] == "Orlen Radom"
+
+
+@pytest.mark.parametrize(
+    ("line", "town"),
+    [
+        ("Stacja Paliw nr 12 Polna 7", "Radom"),  # a street, not a town
+        ("Stacja Paliw nr 12 - Terminal 01", "Radom"),
+        ("Stacja Paliw nr 12 MOYA", "Radom"),  # a brand, not a town
+        ("Stacja Paliw nr 12, Kamienna Góra", "Kamienna Góra"),
+        ("Stacja Paliw nr 12 / Nowy Sącz", "Nowy Sącz"),
+        ("Stacja Paliw nr 12 - Nowy Sącz, ul. Example 7", "Nowy Sącz"),
+    ],
+)
+def test_the_line_of_the_station_gives_its_town_and_nothing_else(line, town):
+    assert receipt.parse(f"Orlen\n{line}\n26-600 Radom\nSUMA PLN 120,00", LATER)["station"] == f"Orlen {town}"
+
+
+@pytest.mark.parametrize("short", ["Mińsk Maz", "Ostrów Maz", "Piotrków Tryb", "Steinhör"])
+def test_a_town_that_is_shortened_is_kept_as_written_never_turned_into_another(short):
+    assert receipt._town(f"{short}.") == short
+
+
+def test_a_station_line_that_names_an_unreadable_place_still_rules_out_the_head_office():
+    head = "Orlen Example sp. z o.o.\nal. Example 5, 42-200 Czestochowa\n"
+    slip = head + "Stacja Paliw nr 12 - Xq zzk\n2/600 Xqzzk\nSPRZEDAZ: 187,40 PLN"  # no readable address below it
+    read = receipt.parse(slip, LATER)
+    assert (read["station"], read["station_ok"]) == ("Orlen", False)
+
+
+def test_the_same_picture_read_twice_is_one_view_and_a_weak_sum_needs_two():
+    def view(kind, **values):
+        base = {"amount": None, "price_per_unit": None, "price_total": None, "derived": [], "checked": False, "total_labelled": False}
+        return kind, {**base, **values}
+
+    def best():
+        return view(None)[1]
+
+    one = best()
+    receipt._fill_missing(one, [view(None, amount=24.79), view(None, amount=24.79)])
+    assert one["amount"] is None  # one picture, read with two page layouts
+    receipt._fill_missing(one, [view("bin", price_total=12.60)])
+    assert one["price_total"] is None  # a figure with only a currency beside it, one view
+    receipt._fill_missing(one, [view("bin", price_total=12.60), view("sharp", price_total=12.60)])
+    assert one["price_total"] == 12.60
+    other = best()
+    receipt._fill_missing(other, [view("bin", price_total=5.0), view("bin", price_total=5.0, total_labelled=True)])
+    assert other["price_total"] == 5.0  # labelled as the sum: one view is enough
+    odd = best()
+    receipt._fill_missing(
+        odd,
+        [view("bin", price_total=84.25, total_labelled=True), *[view(k, amount=24.79, price_per_unit=1.969) for k in ("sharp", "left")]],
+    )
+    assert (odd["amount"], odd["price_per_unit"], odd["price_total"]) == (None, None, None)  # they do not fit: none of them
+
+
+@pytest.mark.parametrize(
+    ("line", "total"),
+    [
+        ("SUMME EUR 75,65 Rückgeld EUR 4,35", 75.65),
+        ("SUMA PLN 195,00 RESZTA PLN 5,00", 195.0),
+        ("BAR EUR 63,96 Rueckgeld EUR 0,00", 63.96),
+        ("Betrag EUR 75,65 Saldo 0,00", 75.65),
+        ("SPRZEDAZ: 187,40 PLN SRODKI: 100,00", 187.40),
+    ],
+)
+def test_the_change_or_a_balance_behind_the_sum_does_not_take_the_sum_with_it(line, total):
+    assert receipt.parse(f"Aral Tankstelle\n50667 Köln\n{line}", LATER)["price_total"] == total
+
+
+def test_a_quantity_with_another_unit_and_a_lone_sum_that_is_the_quantity_elsewhere_are_not_the_sum(monkeypatch):
+    assert receipt.parse("Orlen\nSPRZEDAZ: 31,23 dm3", LATER)["price_total"] is None
+    photo = _fake_reader(monkeypatch, ["Orlen\n26-600 Radom\nSprzedaz: 31,23 L", "Sprzedaz: 31,23 I", "nothing"])
+    assert receipt.scan(photo, LATER)["price_total"] is None
+
+
+@pytest.mark.parametrize(
+    ("line", "station"),
+    [("Stacja Paliw nr 1 - MOYA", "Moya Radom"), ("Stacja Paliw nr 12 - ul. Polna 1", "Moya Radom")],
+)
+def test_a_brand_or_a_street_behind_the_number_names_no_other_place(line, station):
+    text = f"Example sp. z o.o.\n26-600 Radom ul. Polna 1\n{line}\nMoya\nSUMA PLN 120,00"
+    assert receipt.parse(text, LATER)["station"] == station
+
+
+def test_a_word_without_a_dash_does_not_override_the_address():
+    text = "Orlen\nStacja Paliw nr 12 Polna\n26-600 Radom\nSUMA PLN 120,00"
+    assert receipt.parse(text, LATER)["station"] == "Orlen Radom"
+
+
+@pytest.mark.parametrize(
+    "line", ["satya Paliw nr 12 - Radom", "fe slaty Paliw nr 12 - Radom", "e Stacja Pally nr 12 - Radom", "stacy Paliw nt 12 - Radom"]
+)
+def test_a_shaken_station_line_is_still_the_station_line_and_never_the_name(line):
+    text = f"Kzr wq sp. z o.o.\nal. Example 5, 42-200 Czestochowa\n{line}\nSPRZEDAZ: 187,40 PLN"
+    read = receipt.parse(text, LATER)
+    assert (read["station"], read["station_ok"]) == ("Radom", False)  # no brand: the town alone, to be completed - no garbled words
+
+
+def _fake_views(monkeypatch, texts):
+    """``scan`` with each view of the photo reading its own text: ``{"c6": the photo as it is, "c4", "sharp", "bin", "left", ...}``; a view not named reads nothing."""
+    import io
+
+    from PIL import Image
+
+    monkeypatch.setattr(receipt, "variant", lambda data, kind: f"V:{kind}".encode())
+    monkeypatch.setattr(
+        receipt, "read_text", lambda data, psm=6, digits=False: texts.get(data[2:].decode() if data[:2] == b"V:" else f"c{psm}", "")
+    )
+    out = io.BytesIO()
+    Image.new("L", (300, 600), 255).save(out, "PNG")
+    return out.getvalue()
+
+
+def test_a_brand_one_view_saw_in_the_noise_loses_to_the_one_more_views_read(monkeypatch):
+    slip = "Stacja Paliw nr 12 - Radom\nSPRZEDAZ: 187,40 PLN"
+    mol = "MOL\nStacja Paliw nr 12 - Radom"
+    got = receipt.scan(_fake_views(monkeypatch, {"c6": f"~ bp ::\n{slip}", "c4": mol, "sharp": mol}), LATER)
+    assert (got["station"], got["station_ok"]) == ("MOL Radom", True)
+    got = receipt.scan(_fake_views(monkeypatch, {"bin": "~ bp ::", "left": "Stacja Paliw nr 12 - Radom"}), LATER)
+    assert got["station"] == "Radom"  # two letters in one of many views are noise
+    got = receipt.scan(_fake_views(monkeypatch, {"c6": "~ bp ::\nStacja Paliw nr 12 - Radom"}), LATER)
+    assert got["station"] == "Radom"  # also when it is the best reading itself that carries the noise
+
+
+@pytest.mark.parametrize(
+    ("line", "station"),
+    [
+        ("BP Tankstelle", "BP Radom"),
+        ("  BP  ", "BP Radom"),
+        ("Stacja BP", "BP Radom"),
+        ("bp buoweI 76", "Radom"),
+        ("BP ZIAOP 81 OPMIO", "Radom"),
+    ],
+)
+def test_two_letters_are_a_brand_only_where_a_receipt_prints_one(monkeypatch, line, station):
+    slip = f"{line}\nStacja Paliw nr 12 - Radom"
+    assert receipt.scan(_fake_views(monkeypatch, {"c6": slip, "c4": slip, "sharp": slip}), LATER)["station"] == station
+
+
+def test_a_sum_that_more_views_read_replaces_a_lone_other_one(monkeypatch):
+    head = "Orlen\nStacja Paliw nr 12 - Radom\nDATA: 2026-11-27"
+    photo = _fake_reader(monkeypatch, [f"{head}\nSPRZEDAZ: 195,40 PLN", "SPRZEDAZ: 187,40 PLN", "SPRZEDAZ: 187,40 PLN", "nothing"])
+    assert receipt.scan(photo, LATER)["price_total"] == 187.40
+
+
+@pytest.mark.parametrize(
+    ("head", "station"),
+    [("Q1 Tankstelle", "Q1 Osnabrück"), ("BP-Tankstelle Muster", "BP Osnabrück"), ("Autohof BP Osnabrück", "BP Osnabrück")],
+)
+def test_a_two_letter_brand_of_a_clean_receipt_stays(monkeypatch, head, station):
+    slip = f"{head}\n49074 Osnabrück\nDiesel 40,00 l x 1,679 EUR/l\nSUMME EUR 67,16"  # no date: the other views are read too
+    views = {name: slip for name in ("c6", "c4", "sharp", "bin", "left", "right", "left2", "right2")}
+    got = receipt.scan(_fake_views(monkeypatch, views), LATER)
+    assert (got["station"], got["station_ok"]) == (station, True)
+
+
+@pytest.mark.parametrize("noise", ["jet", "star", "bp"])
+def test_one_noisy_view_does_not_rename_a_station_without_a_known_brand(monkeypatch, noise):
+    slip = "Freie Tankstelle Meier\n49074 Osnabrück\nDiesel 40,00 l x 1,679 EUR/l\nSUMME EUR 67,16"
+    views = {name: slip for name in ("c6", "c4", "sharp", "left", "right", "left2", "right2")}
+    want = receipt.scan(_fake_views(monkeypatch, views), LATER)["station"]
+    assert want.startswith("Freie Tankstelle Meier")
+    got = receipt.scan(_fake_views(monkeypatch, {**views, "bin": f"~ {noise} ::\n{slip}"}), LATER)
+    assert got["station"] == want
+    got = receipt.scan(_fake_views(monkeypatch, {**views, "bin": f"~ {noise} ::"}), LATER)
+    assert got["station"] == want
+
+
+@pytest.mark.parametrize("other", ["Pfand EUR 5,00", "Sie sparen EUR 4,00"])
+def test_a_sum_named_as_one_is_not_replaced_by_an_unnamed_figure(monkeypatch, other):
+    for head in ("", "Menge 40,00 l\n"):
+        views = {"c6": f"{head}Summe EUR 80,00", "sharp": other, "bin": other}
+        assert receipt.scan(_fake_views(monkeypatch, views), LATER)["price_total"] == 80.0
+
+
+def test_a_company_above_a_numbered_station_line_stays_the_name():
+    text = "PPHU Kowalski sp. z o.o.\nStacja Paliw nr 2\nul. Polna 4\n26-600 Radom\nON 40,00 l x 6,00\nSUMA PLN 240,00"
+    got = receipt.parse(text, LATER)
+    assert (got["station"], got["station_ok"]) == ("PPHU Kowalski sp z oo", True)
+
+
+def test_two_letters_in_a_garbled_line_do_not_make_it_the_name():
+    text = "Be MUL Polska sy 0\nUNbialdZka 50 A ag-2 1) Radom\n- ey oLatya Paliw nr 12 Radom\nSPRZEDAZ: 187,40 PLN"
+    got = receipt.parse(text, LATER)
+    assert (got["station"], got["station_ok"]) == ("Radom", False)
+
+
+@pytest.mark.parametrize("head", ["bp", "BP Connect", "BP Garage", "BP Müller", "bp Zajazd", "bp Autobahnstation"])
+def test_a_line_that_starts_with_bp_and_has_only_words_is_the_brand(monkeypatch, head):
+    slip = f"{head}\n49074 Osnabrück\nDiesel 40,00 l x 1,679 EUR/l\nSUMME EUR 67,16"  # no date: the other views are read too
+    views = {name: slip for name in ("c6", "c4", "sharp", "bin", "left", "right", "left2", "right2")}
+    got = receipt.scan(_fake_views(monkeypatch, views), LATER)
+    assert (got["station"], got["station_ok"]) == ("BP Osnabrück", True)
+
+
+@pytest.mark.parametrize(
+    ("line", "town"),
+    [
+        ("Ostrów Wlkp.", "Ostrów Wielkopolski"),
+        ("Mińsk Maz.", "Mińsk Mazowiecki"),
+        ("Piotrków Tryb.", "Piotrków Trybunalski"),
+        ("Bielsko-B.", "Bielsko-Biala"),
+    ],
+)
+def test_a_town_cut_short_on_the_station_line_is_taken_in_full_from_the_address(line, town):
+    text = (
+        f"ORLEN S.A.\nul. Chemików 7, 09-411 Płock\nStacja Paliw nr 88 - {line}\nul. Długa 1\n63-400 {town}\n"
+        "2026-11-27\nON 40,00 l x 5,130\nSUMA PLN 205,20"
+    )
+    assert receipt.parse(text, LATER)["station"] == f"Orlen {town}"
+
+
+@pytest.mark.parametrize("company", ["PPHU Kowalski sp. z o.o.", "Auchan Polska Sp. z o.o."])
+def test_a_company_keeps_its_name_when_nothing_points_to_another_place(company):
+    text = f"{company}\nul. Polna 4\n26-600 Radom\nNIP 796-000-00-00\nStacja Paliw nr 1\nON 40,00 l x 6,00\nSUMA PLN 240,00"
+    got = receipt.parse(text, LATER)
+    assert got["station"].startswith(company.split()[0]) and got["station_ok"] is True
 
 
 def _reference_outliers(values):

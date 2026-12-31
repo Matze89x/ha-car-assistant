@@ -2990,7 +2990,7 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
         if vehicle is not None and charged
         else None
     )  # the card of the wallbox: only for a car that is charged, and only when something says what the wallbox does
-    todo = refuel_detect.todo(conn, vid)
+    todo = refuel_detect.todo(conn, vid, limit=20)
     return {
         "wallbox": card,
         "charge_of": charge_detect.by_entry(conn, vid, [r["id"] for _head, r in items])
@@ -3003,7 +3003,7 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
         "total_rows": got["total"],
         "q": got["q"],
         "pager": got["pager"],
-        "refuel_todo": [it for it in todo if it["kind"] == view["kind"]] if two else todo,  # each reminder stands on the tab of its energy
+        "refuel_todo": [it for it in todo if not two or it["kind"] == view["kind"]][:3],  # each reminder stands on the tab of its energy
     }
 
 

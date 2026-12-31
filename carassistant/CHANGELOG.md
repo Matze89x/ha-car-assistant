@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.23 Beta
+- **Notifications in the log data** (*More > Log data*): every notification about a car is written down there - sent or not, to which devices and with which result, the whole text with places, and where a tap leads; also when a refuel or a charge was noticed. Everybody who may see the log of the car reads it.
+- **Fill-up form:** enter two of amount, price per unit and total and the third one fills itself; what you type is never overwritten.
+- **Receipt photos:** card payment slips and shaken or dim photos are read better (sum, station); noise no longer becomes a station name.
+- **Noticed refuel:** a red dot on the *Fuel* tab until the receipt is in, and the question about the additive comes in the same message, at once.
+- **Add-on configuration:** the unused switch for the sensors via MQTT is gone (they are switched in the app under *Settings > System*).
+
 ## 0.9.22 Beta
 - **Without *Rights management* everybody may do everything:** there are no administrators and no users any more, and no roles are shown. Before, an account from outside that was no administrator could not change the settings of the app. **Please check after updating:** if somebody with an account of their own should not be able to do everything, switch *Rights management* on (*Settings > System*) and make them a user under *User management* (the first time it is switched on, everybody who has an account starts as an administrator). Without a sign-in nobody gets in from outside, as before.
 - **Without administrator rights** (with *Rights management*): buttons, notes and pages the server refuses are no longer offered. Who may only look sees nothing to add, change or delete and keeps every export and download.

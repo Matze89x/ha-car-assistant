@@ -7,6 +7,7 @@ import json
 import re
 from datetime import UTC, datetime
 
+from tests.test_refuel_complete import _noticed
 from tests.test_web import create_vehicle, slug
 
 from carassistant import db, navigation
@@ -229,3 +230,77 @@ def test_a_module_that_is_switched_off_leaves_no_row_and_no_dot(client):
     html = client.get(f"/v/{slug(vid)}/more").text
     assert not any(href.endswith("/appointments") for href in more_rows(html))
     assert 'data-alert="1"' not in html
+
+
+def test_a_refuel_that_waits_for_its_receipt_marks_the_fuel_tab(client):
+    vid, row = _noticed(client)
+    set_bar(client, vid, ["security", "appointments", "trips", "fuel"])
+    fuel = f"/v/{slug(vid)}/fuel"
+    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {fuel}
+    with db.tx() as conn:
+        conn.execute("UPDATE fuel SET amount = 30, price_total = 50, auto_open = 0 WHERE id = ?", (row["id"],))
+    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == set()  # completed: the dot goes
+    with db.tx() as conn:
+        conn.execute(
+            "UPDATE fuel SET amount = NULL, price_total = NULL, auto_open = 1, auto_at = '2000-01-01T10:00' WHERE id = ?", (row["id"],)
+        )
+        assert navigation.alerts(conn, vid) == set()  # long ago: the reminder has lapsed, and the dot with it
+
+
+def test_no_fuel_dot_for_what_the_tab_cannot_show_or_the_person_cannot_complete(client, monkeypatch):
+    from carassistant import rights
+
+    vid, row = _noticed(client)
+    with db.tx() as conn:
+        assert "fuel" in navigation.alerts(conn, vid)
+        conn.execute("UPDATE fuel SET fuel_kind = 'second' WHERE id = ?", (row["id"],))
+        assert "fuel" not in navigation.alerts(conn, vid)  # the other energy: its card is on the other tab
+        conn.execute("UPDATE fuel SET fuel_kind = NULL WHERE id = ?", (row["id"],))
+        monkeypatch.setattr(rights, "may_now", lambda conn, vid, area, level: level == "view")
+        assert "fuel" not in navigation.alerts(conn, vid)  # who only looks has nothing to do there
+
+
+def test_the_dot_goes_when_the_refuel_was_added_by_hand(client):
+    vid, row = _noticed(client)
+    client.post(f"/v/{slug(vid)}/fuel", data={"date": row["date"], "odometer_km": "50002", "amount": "40", "price_total": "68"})
+    with db.tx() as conn:
+        assert "fuel" not in navigation.alerts(conn, vid)
+
+
+def _open_charge(conn, vid: int, **over) -> int:
+    """A noticed charge as ``charge_detect`` adds it: no amount yet, the car where it stood."""
+    row = {
+        "vehicle_id": vid,
+        "date": datetime.now().date().isoformat(),
+        "odometer_km": 50000,
+        "auto_open": 1,
+        "auto_kind": "charge",
+        "auto_at": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+        **over,
+    }
+    cur = conn.execute(f"INSERT INTO fuel({', '.join(row)}) VALUES({', '.join('?' * len(row))})", list(row.values()))
+    return cur.lastrowid
+
+
+def test_a_second_noticed_charge_of_the_day_does_not_take_the_first_reminder_along(client):
+    from carassistant import refuel_detect
+
+    vid = create_vehicle(client, "Plug Car", fuel="electric")
+    with db.tx() as conn:
+        first, second = _open_charge(conn, vid), _open_charge(conn, vid)
+    today = datetime.now().date().isoformat()
+    client.post(f"/v/{slug(vid)}/fuel/{second}", data={"date": today, "odometer_km": "50000", "amount": "24", "price_total": "12"})
+    with db.tx() as conn:
+        assert [item["id"] for item in refuel_detect.todo(conn, vid)] == [first]
+        _open_charge(conn, vid, auto_open=0, amount=10, price_total=3, odometer_km=50004)  # at home: noticed and complete at once
+        assert [item["id"] for item in refuel_detect.todo(conn, vid)] == [first]
+
+
+def test_the_card_of_the_fuel_tab_is_there_behind_newer_charges(client):
+    vid = create_vehicle(client, "Hybrid Car", fuel="petrol", second="electric")
+    with db.tx() as conn:
+        petrol = _open_charge(conn, vid, auto_kind="tank", fuel_kind=None)
+        for _ in range(3):
+            _open_charge(conn, vid, fuel_kind="second")
+        assert "fuel" in navigation.alerts(conn, vid)
+    assert f"edit={petrol}" in client.get(f"/v/{slug(vid)}/fuel").text

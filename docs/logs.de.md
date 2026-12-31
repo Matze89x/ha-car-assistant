@@ -11,6 +11,8 @@ Car Assistant führt **zwei Protokolle**. Sie sagen Verschiedenes, und in jedem 
 | **Wie viel** | Die Option `log_level` der App (Reiter *Konfiguration*, siehe unten) | Probleme immer; die Zeilen mit Einzelheiten nur, solange bei diesem Plugin *Debug-Protokolle schreiben* an ist (es schaltet sich nach 1, 3 oder 7 Tagen selbst aus) |
 | **Aufbewahrt** | Von Home Assistant | Von der App: bis zu 1.000 Zeilen jedes Plugins, höchstens 7 Tage lang |
 
+Auch die App schreibt ihre Nachrichten dorthin (Reiter *Alles*): zu jeder Benachrichtigung über das Auto, ob sie gesendet wurde, worum es ging, an welche Geräte mit welchem Ergebnis, der ganze Text (samt Orten) und wohin ein Antippen führt; ebenso, wann ein Tanken oder Laden erkannt wurde. Wer das Log des Autos sehen darf, liest sie mit. Das Protokoll des Add-ons in Home Assistant enthält Probleme, keine Nachrichten.
+
 ## Die Seite *Logdaten*
 
 Die Seite liest sich alle paar Sekunden neu; der Schalter **Live** oben rechts hält das an (auf diesem Gerät gemerkt). Der Knopf *Logs* an einem Plugin führt auf dessen Reiter (`/v/<Auto>/log/<Plugin>`).

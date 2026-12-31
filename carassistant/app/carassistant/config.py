@@ -85,7 +85,7 @@ def rights_reset() -> bool:
 
 def mqtt_discovery_enabled() -> bool:
     """The sensors in Home Assistant (MQTT): on unless somebody switched them off in the app (Settings -> System). Without a broker nothing happens and
-    the System page says so; the add-on option ``mqtt_sensors`` is kept only so that old configurations stay valid - one place decides: the app."""
+    the System page says so - one place decides: the app."""
     stored = stored_setting("int.mqtt.enabled")
     return stored != "0" if stored is not None else True
 

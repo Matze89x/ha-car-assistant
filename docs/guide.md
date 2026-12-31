@@ -612,6 +612,7 @@ You can also:
 - The filled fields are marked. Check them and save.
 - The app checks that *amount × price = total*. This finds a misread digit and calculates one missing value - and tells you when it did.
 - Without text recognition on the server the button is not there.
+- *Amount × price = total* also works while you type: with two of the three fields there, the empty third one fills itself and is framed red. What you typed stays; you can type over the worked-out number or delete it.
 - More in [Quick entry](#quick-entry-the-odometer-and-fill-ups).
 
 **An electric car**
@@ -891,7 +892,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 - Move a page and the order is yours. *Reset* brings the standard back.
 - **The standard order** is the same everywhere (in the introduction, in the integrations, in the bar and in *More*): **Trips, Security, Map, Fuel** (*Charging* for an electric car) in the bar. **Workshop, Tyres, Appointments, Costs, Documents** in *More*. A page has the same name everywhere. Integrations and Plugins are always last.
 - A page you switch off disappears from the navigation.
-- A red dot on a page in the bar means that something is open on that page: a job that is due, a date, an open door or window, a message of the car, an alarm that has gone off or a fault code that is there now in its newest diagnostic scan (not older than 30 days). The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
+- A red dot on a page in the bar means that something is open on that page: a job that is due, a date, an open door or window, a message of the car, an alarm that has gone off or a fault code that is there now in its newest diagnostic scan (not older than 30 days), or a refuel the app noticed that still waits for its receipt. The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
 
 **Pages with tabs**
 
@@ -1057,7 +1058,7 @@ Every person sets the threshold for each car on their own.
 **A car with two energies** has **two messages**: *Tank is getting low* and *Battery is getting low* (worded by the energy). Each has its own level and its own state: the fall of the battery does not use up the message about the tank. The message about the second energy is off until you switch it on, and it opens the tab of that energy.
 
 ### Refuel plan
-*Refuel plan* (it appears for a car whose integration has a plan you make yourself, like the additive plan) tells you two things: the question *Was it added?* right after a refuel at which something was planned - and again every few days until you have answered - and, **once for each refuel**, what the next refuel needs when the range falls under your value (*Have it ready for the next refuel*). Under the switch you set that range in km; left empty it is the range the plan itself shows under (the grey number), *0* tells you as soon as an additive is next. A plan that has nothing to add says nothing. Every person sets the range for each car on their own.
+*Refuel plan* (it appears for a car whose integration has a plan you make yourself, like the additive plan) tells you two things: the question *Was it added?* right after a refuel at which something was planned - and again every few days until you have answered (when the app noticed the refuel itself and you are told about that too, both are one message) - and, **once for each refuel**, what the next refuel needs when the range falls under your value (*Have it ready for the next refuel*). Under the switch you set that range in km; left empty it is the range the plan itself shows under (the grey number), *0* tells you as soon as an additive is next. A plan that has nothing to add says nothing. Every person sets the range for each car on their own.
 
 ### General messages
 The window *General* holds what is not about one car. At the moment it has one message: *A new version of an installed plugin or integration is available* (*Example plugin: new version 1.2.0 available*). It comes when the source offers the new version - at the next full hour, not at your hour of the day - and once more after three days as long as you have not updated.

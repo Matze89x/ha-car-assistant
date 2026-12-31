@@ -1,7 +1,7 @@
 # Car Assistant
 
 <!-- release:start -->
-**0.9.22 Beta** - The public test version. Please try it and report what you find.
+**0.9.23 Beta** - The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 **Drive · Log · Go** – the logbook and dashboard of your cars, fully local.
@@ -36,7 +36,6 @@ Open the app (*Settings → Apps → Car Assistant*) and its *Configuration* tab
 |---|---|
 | `log_level` | How much the app writes to its log (the *Log* tab in Home Assistant). `warning` (default) = errors and warnings, `error` = only errors, `info` adds what the app does (start, connections, updates, backups, the lines it writes for plugins), `debug` one line for every page request and every delivery of values - never a value, a token or a name. Use `info` or `debug` only to find a problem, then switch back. [More about the logs](https://matze89x.github.io/ha-car-assistant/logs.html) |
 | `rights_reset` | The way out when the user rights went wrong: switch on and restart. Once, everybody is an administrator again, *Rights management* is off, and from outside only the owner of Home Assistant can still sign in. Off by default; switch it off again afterwards. |
-| `mqtt_sensors` | No longer needed - kept only so that existing configurations stay valid. The sensors in Home Assistant (MQTT) are on by default whenever a broker is found and are switched in the app (*Settings → System*). |
 | `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password` | Only for your own broker. Empty = the broker of Home Assistant (for example the Mosquitto app), found automatically. |
 
 Everything else (language, units, notifications, the external address, fuel prices) is set inside the app under *Settings*.

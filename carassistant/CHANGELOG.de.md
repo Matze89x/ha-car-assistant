@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.23 Beta
+- **Benachrichtigungen in den Log-Daten** (*Mehr > Log-Daten*): Jede Benachrichtigung über ein Auto wird dort festgehalten – gesendet oder nicht, an welche Geräte mit welchem Ergebnis, der ganze Text samt Orten und wohin ein Antippen führt; auch wann ein Tanken oder Laden erkannt wurde. Wer das Log des Autos sehen darf, liest das mit.
+- **Tank-Formular:** Zwei von Menge, Preis je Einheit und Betrag eingeben, die dritte Zahl füllt sich; was du tippst, bleibt stehen.
+- **Belegfotos:** Kartenzettel und verwackelte oder dunkle Fotos werden besser gelesen (Betrag, Tankstelle); Bildrauschen wird nicht mehr zum Stationsnamen.
+- **Erkanntes Tanken:** roter Punkt auf der Seite *Tanken*, bis der Beleg da ist, und die Frage zum Additiv kommt sofort in derselben Nachricht.
+- **Konfiguration des Add-ons:** Der unbenutzte Schalter für die Sensoren über MQTT ist weg (geschaltet werden sie in der App unter *Einstellungen > System*).
+
 ## 0.9.22 Beta
 - **Ohne *Rechteverwaltung* darf jeder alles:** Es gibt keine Administratoren und keine Benutzer mehr, und Rollen werden nicht angezeigt. Bisher konnte ein Konto von außen ohne Admin die Einstellungen der App nicht ändern. **Bitte nach dem Update prüfen:** Soll jemand mit eigenem Konto nicht alles dürfen, schalte die *Rechteverwaltung* ein (*Einstellungen > System*) und mach die Person unter *Benutzerverwaltung* zum Benutzer (beim ersten Einschalten starten alle mit Konto als Administrator). Ohne Anmeldung kommt von außen wie bisher niemand hinein.
 - **Ohne Adminrechte** (mit *Rechteverwaltung*): Knöpfe, Hinweise und Seiten, die der Server ablehnt, werden nicht mehr angeboten. Wer nur ansehen darf, sieht nichts zum Hinzufügen, Ändern oder Löschen und behält alle Exporte und Downloads.

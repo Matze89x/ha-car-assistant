@@ -33,7 +33,7 @@ bashio::log.info() { echo "INFO $*"; }
         {},
         {"OPT_language": "en"},
         {"OPT_language": "de", "OPT_external_url": "https://car.example.com"},
-        {"OPT_mqtt_sensors": "true", "OPT_mqtt_host": "broker.lan", "OPT_mqtt_port": "1883"},
+        {"OPT_mqtt_host": "broker.lan", "OPT_mqtt_port": "1883"},
     ],
 )
 def test_run_sh_starts_with_any_combination_of_optional_options(options, tmp_path):

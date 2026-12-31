@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+from collections import Counter
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date, timedelta
@@ -105,9 +106,14 @@ PRICE_LABEL = re.compile(
     re.I,
 )
 TOTAL_LABEL = re.compile(
-    r"\b(summe|gesamt|gesamtbetrag|betrag|endbetrag|zahlbetrag|zu\s+zahlen|total|brutto|amount|sum|bar|ec|karte|visa|mastercard|razem|suma|do\s+zap[łl]aty|warto[śs][ćc]|nale[żz]no[śs][ćc]|got[óo]wka|karta)\b",
+    r"\b(summe|gesamt|gesamtbetrag|betrag|endbetrag|zahlbetrag|zu\s+zahlen|total|brutto|amount|sum|bar|ec|karte|visa|mastercard|razem|suma|do\s+zap[łl]aty|warto[śs][ćc]|nale[żz]no[śs][ćc]|got[óo]wka|karta|sprzeda[żz](?=\s*:(?!\s*\d+[.,]\d+\s*(?:l|ltr|litr\w*|dm3)\b)))\b",
     re.I,
 )
+SALE_LABEL = re.compile(
+    r"\bsprzeda[żz]\s*:(?!\s*\d+[.,]\d+\s*(?:l|ltr|litr\w*|dm3)\b)", re.I
+)  # the sale of a card slip, not a line in litres
+# a balance or the change: what stands behind the word is not the sum (the sum may stand before it on the same line)
+CHANGE = re.compile(r"\b(?:dost[eę]pn\w*|[śs]rodki|saldo|reszta|r(?:ü|ue?)ckgeld)\b.*", re.I)
 SKIP_LINE = re.compile(
     r"\b(mwst|ust|steuer|netto|tax|vat|tel|fax|kundenkarte|punkte|bonus|iban|bic|kennzeichen|ptu|nip|regon|punkty|lojalno[śs][ćc]|podatek|fiskalny)\b",
     re.I,
@@ -183,6 +189,21 @@ NOT_A_NAME = re.compile(
     r"^(kassenbon|beleg|rechnung|quittung|tankbeleg|tank\s*quittung|kundenbeleg|kundenquittung|tax\s+invoice|receipt|invoice|danke|vielen dank|paragon|faktura|dow[óo]d\s+sprzeda[żz]y|dzi[ęe]kujemy)\b",
     re.I,
 )
+
+
+# the line that numbers the station ("Stacja Paliw nr 12 - Town"): the town on it is where the fuel was bought
+# ("Paliv", "Paliiy": as the recognition reads it; never "paliwa" / "paliwo" - that is a pump line)
+STATION_LINE = re.compile(
+    r"(?:\bstac[jil]a(?:\s+pa[lt]\w{0,3})?|pal(?:iw|iv|iiy|in|ly|li|ie)\b)\s+n[rtec]\b\.?\s*\d+\b[\s\-=:~]*(.*)$", re.I
+)
+PUMP_LINE = re.compile(r"dystr|pistolet|stanowisko", re.I)
+# two letters turn up in the noise of a photo: a brand like that counts in a shaken photo only where a receipt prints it as one
+BRAND_IN_CONTEXT = re.compile(
+    r"^[ \t]*bp(?:[ \t]+[^\W\d_]{2,}){0,3}[ \t]*$|\bbp[\s-]+(?:autohof|tankstelle|station|service|europa|polska|austria|deutschland|schweiz|stacja|shop|express|oil|tank\w*)\b"
+    r"|\b(?:autohof|tankstelle|stacja(?:\s+paliw)?)[\s-]+bp\b",
+    re.I | re.M,
+)
+COMPANY_FORM = re.compile(r"\bsp\.?\s?z\s?o\.?\s?o|\bs\.\s?a\.", re.I)
 
 
 # ------------------------------------------------------------------ the text of a photo
@@ -476,6 +497,82 @@ def _partial(best: dict) -> dict:
     return out
 
 
+MONEY = ("price_total", "amount", "price_per_unit")
+STATION_KEYS = ("station", "station_ok", "station_own", "brand", "brand_clear", "town")
+
+
+def _fill_missing(best: dict, views: list[tuple[str | None, dict]]) -> None:
+    """A number that another view of the same photo read is not thrown away just because that view was worse on the whole (a shadow across a
+    receipt: one view reads its head, another one its sum). ``views`` are ``(which picture, its reading)``: the same picture read twice counts once.
+    What most pictures say wins, a tie says nothing. Two pictures must agree - only a sum behind a word that names it is taken from one (unless a
+    view read that very figure as the quantity). A number the best view has stays, unless it does not fit the others and at least two pictures, and
+    more than for it, read another one. When the three numbers would be there and do not fit (amount x price = total), none of the new ones is taken."""
+    found = {}
+    for key in MONEY:
+        if best[key] and best["checked"]:
+            continue
+        pictures = {(kind, r[key]) for kind, r in views if r[key] and key not in r["derived"]}
+        counted = Counter(value for _kind, value in pictures)
+        votes = counted.most_common(2)
+        if not votes or (len(votes) > 1 and votes[1][1] == votes[0][1]):
+            continue
+        value, count = votes[0]
+        if best[key]:
+            labelled = (
+                key != "price_total" or not best["total_labelled"] or any(r[key] == value and r["total_labelled"] for _kind, r in views)
+            )
+            if value != best[key] and count >= 2 and count > counted.get(best[key], 0) and labelled:
+                found[key] = value
+            continue
+        lone = (
+            key == "price_total"
+            and any(r[key] == value and r["total_labelled"] for _kind, r in views)
+            and not any(r["amount"] == value for _kind, r in views)
+        )
+        if count >= 2 or lone:
+            found[key] = value
+    if not found:
+        return
+    if any(best[k] for k in found):  # a number is replaced: what had been worked out from it goes with it (the form works it out again)
+        for key in best["derived"]:
+            best[key] = None
+        best["derived"] = []
+    trial = {**{k: best[k] for k in MONEY}, **found}
+    if all(trial.values()):
+        if not _fits(trial["amount"], trial["price_per_unit"], trial["price_total"]):
+            return
+        best["checked"] = not best["derived"]
+    best.update(found)
+
+
+def _vote_station(best: dict, views: list[tuple[str | None, dict]]) -> None:
+    """The brand most pictures show and the town from the line of the station (else the town the best reading has). Two letters that stand in no view
+    the way a receipt prints a brand are noise of a shaken photo."""
+    brands = Counter(brand for _kind, brand in {(kind, r["brand"]) for kind, r in views if r["brand"]})
+    if not brands:
+        return
+    brand = max(brands, key=lambda b: (brands[b], b == best["brand"], len(b)))
+    own = Counter(r["town"] for _kind, r in views if r["station_own"] and r["town"])
+    town = own.most_common(1)[0][0] if own else best["town"]
+    noise = brand == "BP" and len(views) > 2 and not any(r["brand"] == brand and r["brand_clear"] for _kind, r in views)
+    if noise and best["brand"] != brand:
+        return
+    if not best["brand"] and best["station"] and best["station_ok"] and brands[brand] < 2:
+        return
+    if noise:
+        brand = ""
+    elif brand == best["brand"] and town == best["town"]:
+        return
+    best["station"] = (f"{brand} {town}" if brand and town and town.lower() not in brand.lower() else brand or town)[:80]
+    best["station_ok"], best["brand"], best["town"] = bool(brand and town), brand, town
+
+
+def _station_rank(result: dict) -> tuple[bool, bool, bool]:
+    """Which of two readings names the station better: the town from the line of the station itself, then a station read in full, then any."""
+    name = bool(result["station"])
+    return result["station_own"], name and result["station_ok"], name
+
+
 def scan(data: bytes, today: date | None = None, progress=None) -> dict:
     """A photo -> the fields of a refuel. ValueError for a file that is no photo; an empty result (``found == []``) when nothing could be read.
 
@@ -523,43 +620,46 @@ def scan(data: bytes, today: date | None = None, progress=None) -> dict:
                     break
         if progress:
             progress("checking", _partial(best))
+        views = [(None, best)]  # (which picture, its reading) of every view: what only one of them found is not lost
         if not _good(best):
             tries = ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6), ("left2", 6), ("right2", 6))
             texts = ahead(  # (the next views are read while this one is judged)
                 tries, lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]), until=deadline
             )
-            for text in texts:
+            for text, (kind, _psm) in zip(texts, tries, strict=False):
                 if time.monotonic() > deadline:
                     break
                 other = note(parse(text, today))
+                views.append((kind, other))
                 better, worse = (other, best) if _score(other) > _score(best) else (best, other)
                 for key in ("date", "notes"):  # what only the other reading found is kept
                     if not better[key] and worse[key]:
                         better[key] = worse[key]
-                if worse["station"] and (not better["station"] or (worse["station_ok"] and not better["station_ok"])):
-                    better["station"], better["station_ok"] = (
-                        worse["station"],
-                        worse["station_ok"],
-                    )  # a station only the other reading found, or one read in full
+                if _station_rank(worse) > _station_rank(better):  # a station only the other reading found, or one read better
+                    better.update({k: worse[k] for k in STATION_KEYS})
                 best = better
                 if progress:
                     progress("checking", _partial(best))
                 if _good(best):
                     break
+        _fill_missing(best, views)
         if not best[
             "station_ok"
         ]:  # the station is only half read (a brand, a word that is no place): a few other views of the photo are tried for it
-            for text in ahead(
-                [("sharp", 6), ("bin", 6), (None, 4)],
-                lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]),
-                until=deadline,
+            again = [("sharp", 6), ("bin", 6), (None, 4)]
+            for text, (kind, _psm) in zip(
+                ahead(again, lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]), until=deadline),
+                again,
+                strict=False,
             ):
                 if time.monotonic() > deadline:
                     break
                 other = parse(text, today)
+                views.append((kind, other))
                 if other["station"] and other["station_ok"]:
-                    best["station"], best["station_ok"] = other["station"], True
+                    best.update({k: other[k] for k in STATION_KEYS})
                     break
+        _vote_station(best, views)
         # one digit wrong in a kilometre figure would go unnoticed (a 0 read as a 9): a figure that was found is read once more in other views, and the
         # digits are voted on position by position; a figure that does not come out the same in at least two readings is not offered
         if seen:
@@ -729,11 +829,12 @@ def _place(words: str) -> str:
         return names[key]
     if len(key) < 8:
         return ""
-    for size in range(
-        len(key) + 1, len(key) + 26
-    ):  # "Bad Homburg" is the beginning of the real name "Bad Homburg vor der Höhe": it stands as it was written
-        if any(k.startswith(key) for k in buckets.get((key[0], size), ())):
-            return words.strip()
+    longer = {
+        names[k] for size in range(len(key) + 1, len(key) + 26) for k in buckets.get((key[0], size), ()) if k.startswith(key)
+    }  # "Bad Homburg" begins "Bad Homburg vor der Höhe", "Mińsk Maz" begins "Mińsk Mazowiecki": it stands as written
+    if longer:
+        only = next(iter(longer)) if len(longer) == 1 else ""
+        return only if only and len(_norm(only)) <= len(key) + 2 else words.strip()  # (only the last letters are missing)
     near = [k for size in range(len(key) - 2, len(key) + 3) for k in buckets.get((key[0], size), ())]
     hits = difflib.get_close_matches(key, near, n=2, cutoff=0.88)
     if len(hits) == 2 and difflib.SequenceMatcher(None, key, hits[0]).ratio() - difflib.SequenceMatcher(None, key, hits[1]).ratio() < 0.03:
@@ -764,10 +865,28 @@ def _town(raw: str) -> str:
     return ""
 
 
-def _station(lines: list[str]) -> tuple[str, bool]:
-    """``(the station, whether it is complete)``: the brand and the town, the town only when it is a real place (or the same word on two lines of the
-    address). A brand without a town is incomplete (``False``: the person is asked to complete it); the first line of a receipt that names no brand is
-    taken as it is."""
+def _joined_town(raw: str) -> str:
+    """A town the recognition broke apart, "Czestocho! wa": the first two or three pieces put together, when that is nearly the name of a place."""
+    words = raw.split()
+    return next((place for size in (2, 3) if len(words) >= size and (place := _place(" ".join(words[:size])))), "")
+
+
+def _station_line_town(rest: str) -> str:
+    """The town behind the number of the station: before a comma or a street, without a brand name; a word with a house number is a street."""
+    rest = re.split(r",|\bul\.", rest.strip(" .,;:/|()-"))[0]
+    for _brand, pattern in (*BRANDS, ("", r"\bpolska\b|\bcaf[eé]\b")):
+        rest = re.sub(pattern, " ", rest, flags=re.I)
+    rest = rest.strip(" .,;:/|()-")
+    if re.search(r"[^\W\d]\.?\s+\d+[A-Za-z]?\b", rest):
+        return ""
+    return _town(rest) or _joined_town(rest)
+
+
+def _station(lines: list[str]) -> tuple[str, bool, bool, str, str]:
+    """``(the station, whether it is complete, whether its town stood on the line of the station, the brand, the town)``: the brand and the town, the town only when it is
+    a real place (or the same word on two lines of the address). A brand without a town is incomplete (``False``: the person is asked to complete it);
+    the first line of a receipt that names no brand is taken as it is. Where a company prints its head office above a numbered station line, the
+    addresses above that line are never taken for the station."""
     head = "\n".join(lines[:14])
     whole = "\n".join(lines)
     name = ""
@@ -780,10 +899,29 @@ def _station(lines: list[str]) -> tuple[str, bool]:
             if re.search(pattern, whole, re.I):
                 name = brand
                 break
+    brand = name
+    at, own, named, dashed, numbered = 0, "", False, False, False
+    for index, line in enumerate(lines[:14]):
+        if (m := STATION_LINE.search(line)) and not PUMP_LINE.search(line):
+            at, own, numbered = index, _station_line_town(m.group(1)), True
+            behind = re.sub(r"^\D*\d+", "", m.group(0))  # what follows the number of the station
+            dashed = bool(re.match(r"\s*[-–=~,/:]\s*[^\W\d_]", behind))
+            for _b, pattern in BRANDS:
+                behind = re.sub(pattern, " ", behind, flags=re.I)
+            behind = re.sub(r"\b(?:ul|al|os)\b\.?.*", "", behind, flags=re.I)
+            named = bool(re.match(r"\s*[-–=~]\s*[^\W\d_]{2}", behind))  # "nr 12 - Town": a place is named, readable or not
+            break
+    # a company form above the numbered station line, and the station's own place or address at or below it: the addresses above are the head office
+    head_office = any(COMPANY_FORM.search(line) for line in lines[:at]) and bool(
+        own
+        or named
+        or any(_ZIP_TOWN.search(line) for line in lines[at:26])
+        or any(re.search(r"\bul\.", line, re.I) for line in lines[at + 1 : 26])
+    )
     known: dict[str, int] = {}  # real places
     plain: dict[str, int] = {}  # words that look like a town and stand on more than one line
     for line in lines[
-        :26
+        at if head_office else 0 : 26
     ]:  # the address of the station is printed more than once: the town that reads best (most often, then the longest) wins
         m = _ZIP_TOWN.search(line)
         if not m:
@@ -795,12 +933,23 @@ def _station(lines: list[str]) -> tuple[str, bool]:
             if len(re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", "", first)) >= 5:
                 plain[first] = plain.get(first, 0) + 1
     towns = known or {t: n for t, n in plain.items() if n >= 2}
-    town = max(towns, key=lambda t: (towns[t], len(t))) if towns else ""
+    if own and not dashed and known and own not in known:
+        own = ""  # a lone word behind the number that is not the town of the address: a street, a remark
+    if own:  # cut short on the line of the station ("Ostrów Wlkp."): the address says it in full
+        own = next((t for t in known if t != own and _norm(t).startswith(_norm(own))), own)
+    town = own or (max(towns, key=lambda t: (towns[t], len(t))) if towns else "")
     if name and town and town.lower() not in name.lower():
-        return f"{name} {town}"[:80], True
+        return f"{name} {town}"[:80], True, bool(own), brand, town
     if name:
-        return name, bool(town)
-    for line in lines[:6]:
+        return name, bool(town), bool(own), brand, town
+    above = lines[: min(at, 6) if numbered else 6]
+    if numbered:
+        # the line of the station was there, a brand was not: only a line above it that clearly names a business is taken (never a garbled one -
+        # two letters like "ag" turn up in noise), and none when an address stands above (the head office); else the town alone, to be completed
+        above = [line for line in above if COMPANY_FORM.search(line) or any(len(m.group(0)) >= 4 for m in BUSINESS_WORD.finditer(line))]
+        if not above or (head_office and any(_ZIP_TOWN.search(line) or re.search(r"\b(?:ul|al)\.", line, re.I) for line in lines[:at])):
+            return town, False, bool(own), "", town
+    for line in above:
         letters = re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ ]", "", line).strip()
         if (
             len(letters) >= 4
@@ -809,8 +958,8 @@ def _station(lines: list[str]) -> tuple[str, bool]:
             and len(letters.split()) <= 5
             and not re.search(r"\d{4,}", line)
         ):
-            return letters[:60], True
-    return "", True
+            return letters[:60], True, False, "", ""
+    return "", True, False, "", ""
 
 
 def _product(lines: list[str]) -> str:
@@ -842,6 +991,7 @@ def _candidates(lines: list[str], price_max: float = 3.6, total_max: float = 500
     for line in lines:
         if SKIP_LINE.search(line) and not LITRE_LABEL.search(line):
             continue
+        line = CHANGE.sub("", line)
         has_litre = bool(LITRE_LABEL.search(line)) or bool(re.search(r"\d\s*(l|ltr|liter|kwh)\b", line, re.I))
         has_price = bool(PRICE_LABEL.search(line))
         has_total = bool(TOTAL_LABEL.search(line)) or bool(re.search(r"(eur|€|pln|\bz[łl]\b)", line, re.I))
@@ -855,19 +1005,24 @@ def _candidates(lines: list[str], price_max: float = 3.6, total_max: float = 500
                     totals.get(value, 0),
                     3
                     if re.search(r"(summe|gesamt|betrag|total|zu\s+zahlen|brutto|razem|suma|do\s+zap[łl]aty)", line, re.I)
-                    else (2 if has_total else 1),
+                    else (2.5 if SALE_LABEL.search(line) else (2 if has_total else 1)),  # (a sale beats a figure with only a currency)
                 )
     order = lambda d: sorted(d.items(), key=lambda kv: -kv[1])[:24]  # noqa: E731
     return order(amounts), order(prices), order(totals)
+
+
+def _fits(amount: float, price: float, total: float) -> bool:
+    """amount x price = total, to a cent or two."""
+    err = abs(amount * price - total)
+    return err <= 0.03 or err <= total * 0.0012
 
 
 def _best_triple(amounts: list, prices: list, totals: list):
     """The amount, price and total that fit together (amount x price = total, to a cent or two); the labelled ones win."""
     best, best_score = None, 0.0
     for (a, wa), (p, wp), (t, wt) in product(amounts, prices, totals):
-        err = abs(a * p - t)
-        if err <= 0.03 or err <= t * 0.0012:
-            score = 10 + wa + wp + wt - err * 20
+        if _fits(a, p, t):
+            score = 10 + wa + wp + wt - abs(a * p - t) * 20
             if score > best_score:
                 best, best_score = (a, p, t), score
     return best
@@ -889,6 +1044,11 @@ def parse(text: str, today: date | None = None) -> dict:
         "price_total": None,
         "station": "",
         "station_ok": True,
+        "station_own": False,  # its town stood on the line of the station itself (not only on an address line)
+        "brand": "",  # the two parts of the station, for the vote over several views
+        "brand_clear": False,  # printed the way a receipt prints its brand (matters for a brand of two letters)
+        "town": "",
+        "total_labelled": False,  # the sum stood behind a word that says it is the sum (or it fits amount x price)
         "notes": "",
         "odometer": None,
         "found": [],
@@ -924,8 +1084,10 @@ def parse(text: str, today: date | None = None) -> dict:
             ):  # ... or the price (its small digits are the first to blur)
                 p, out["derived"] = round(t / a, 3), ["price_per_unit"]
         out["amount"], out["price_per_unit"], out["price_total"] = a, p, t
+    out["total_labelled"] = out["checked"] or any(v == out["price_total"] and weight >= 2.5 for v, weight in totals)
     out["date"] = _dates(lines, today)
-    out["station"], out["station_ok"] = _station(lines)
+    out["station"], out["station_ok"], out["station_own"], out["brand"], out["town"] = _station(lines)
+    out["brand_clear"] = len(out["brand"]) > 2 or bool(out["brand"] and BRAND_IN_CONTEXT.search("\n".join(lines)))
     out["notes"] = _product(lines)
     out["odometer"] = _odometer(lines)
     out["found"] = [k for k in FIELDS if out[k]]

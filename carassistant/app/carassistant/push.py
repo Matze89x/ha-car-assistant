@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from . import config, db, vault
 
 log = logging.getLogger(__name__)
+results: list[str] = []  # how each device took the last message (for the line in the app log, notify.py)
 SUBJECT = "https://github.com"  # push services want a contact address of the sender; the library accepts only a host here (no path), so not the project page
 MAX_DEVICES = 10  # per person
 _ENDPOINT = re.compile(r"^https://[A-Za-z0-9.\-]+(:\d+)?/[\x21-\x7e]{8,1000}$")
@@ -100,7 +101,11 @@ def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str
     much later (Apple's does with a resting iPhone)."""
     from pywebpush import WebPushException, webpush
 
-    rows = conn.execute("SELECT id, endpoint, p256dh, auth FROM push_devices WHERE user_id = ?", (user_id,)).fetchall()
+    rows = conn.execute(
+        "SELECT d.id, d.endpoint, d.p256dh, d.auth, d.label, COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS owner "
+        "FROM push_devices d LEFT JOIN users u ON u.id = d.user_id WHERE d.user_id = ?",
+        (user_id,),
+    ).fetchall()
     if not rows:
         return 0
     own = conn.execute("SELECT urgent FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
@@ -109,6 +114,10 @@ def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str
     tag = hashlib.sha256(f"{title}|{body}".encode()).hexdigest()[:16]  # the same words replace each other on a device instead of piling up
     payload = json.dumps({"title": title[:120], "body": body[:600], "url": url or config.external_url() or "/", "tag": tag})
     sent = 0
+
+    def told(row, how: str) -> None:  # (as the list of the devices calls it: "iPhone Anna")
+        results.append(f"{row['label'] or 'device'} {row['owner'] or ''} #{row['id']} {how}")
+
     for row in rows:
         if conn.in_transaction:
             conn.commit()  # (a removed or failed device opened a transaction: not held while the next one is sent)
@@ -123,13 +132,17 @@ def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str
                 timeout=10,
             )
             sent += 1
+            told(row, "accepted")
         except WebPushException as exc:
             code = getattr(getattr(exc, "response", None), "status_code", None)
             if code in (404, 410):  # the device removed its subscription
                 conn.execute("DELETE FROM push_devices WHERE id = ?", (row["id"],))
+                told(row, "FAILED (gone, removed)")
             else:
+                told(row, f"FAILED ({code})")
                 conn.execute("UPDATE push_devices SET fails = fails + 1 WHERE id = ?", (row["id"],))
                 log.warning("Web push failed (%s): %s", code, exc)
         except Exception as exc:  # network problems must never stop the reminders
+            told(row, f"FAILED ({type(exc).__name__})")
             log.warning("Web push failed: %s", exc)
     return sent

@@ -17,15 +17,12 @@ if [ -n "${mqtt_json:-}" ]; then
     export MQTT_PASSWORD="$(bashio::jq "${mqtt_json:-}" '.data.password // empty')"
 fi
 
-# Add-on configuration (Settings -> Apps -> Car Assistant -> Configuration): the sensors in Home Assistant via MQTT, optionally an own broker
+# Add-on configuration (Settings -> Apps -> Car Assistant -> Configuration): optionally an own MQTT broker for the sensors
 if bashio::config.has_value 'mqtt_host'; then
     export MQTT_HOST="$(bashio::config 'mqtt_host')"
     export MQTT_PORT="$(bashio::config 'mqtt_port')"
     export MQTT_USER="$(bashio::config 'mqtt_user')"
     export MQTT_PASSWORD="$(bashio::config 'mqtt_password')"
-fi
-if [ "$(bashio::config 'mqtt_sensors')" = "true" ]; then
-    export MQTT_SENSORS="1"
 fi
 
 case "$CARASSISTANT_LOG_LEVEL" in debug|info) bashio::log.info "Starting Car Assistant" ;; esac

@@ -612,6 +612,7 @@ Außerdem:
 - Die ausgefüllten Felder sind markiert. Prüfe sie und speichere.
 - Die App prüft, dass *Menge × Preis = Betrag* ergibt. So findet sie eine falsch gelesene Ziffer und rechnet einen fehlenden Wert aus – und sagt dir das.
 - Ohne die Texterkennung auf dem Server gibt es den Knopf nicht.
+- Auch beim Tippen gilt *Menge × Preis = Betrag*: Stehen zwei der drei Felder da, füllt sich das leere dritte von selbst und ist rot umrandet. Was du selbst getippt hast, bleibt; die gerechnete Zahl kannst du überschreiben oder löschen.
 - Mehr unter [Schnell eintragen](#schnell-eintragen-kilometerstand-und-tanken).
 
 **Ein Elektroauto**
@@ -891,7 +892,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 - Verschiebst du eine Seite, gehört die Reihenfolge dir. *Zurücksetzen* bringt den Standard zurück.
 - **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kosten, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
 - Schaltest du eine Seite aus, verschwindet sie aus der Navigation.
-- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin, eine offene Tür oder ein offenes Fenster, eine Meldung des Autos, eine ausgelöste Alarmanlage oder ein Fehlercode, der in seinem neuesten Diagnose-Scan jetzt da ist (nicht älter als 30 Tage). Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
+- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin, eine offene Tür oder ein offenes Fenster, eine Meldung des Autos, eine ausgelöste Alarmanlage oder ein Fehlercode, der in seinem neuesten Diagnose-Scan jetzt da ist (nicht älter als 30 Tage), oder ein erkanntes Tanken, bei dem der Beleg noch fehlt. Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
 
 **Seiten mit Reitern**
 
@@ -1057,7 +1058,7 @@ Jede Person stellt die Schwelle für jedes Auto selbst ein.
 **Ein Auto mit zwei Energien** hat **zwei Meldungen**: *Tank wird knapp* und *Batterie wird knapp* (nach der Energie benannt). Jede hat ihre eigene Stufe und ihren eigenen Stand: Der Abfall des Akkus verbraucht die Meldung über den Tank nicht. Die Meldung über die zweite Energie ist aus, bis du sie einschaltest, und öffnet den Reiter dieser Energie.
 
 ### Tankplan
-*Tankplan* (erscheint bei einem Auto, dessen Integration einen Plan hat, den du selbst machst, wie der Additiv-Plan) meldet zwei Dinge: die Frage *Wurde es eingefüllt?* gleich nach einer Tankung, bei der etwas geplant war – und alle paar Tage wieder, bis du geantwortet hast – und **einmal je Tankung**, was die nächste Tankung braucht, wenn die Reichweite unter deinen Wert fällt (*Zur nächsten Tankung bereithalten*). Unter dem Schalter stellst du diese Reichweite in km ein; leer gilt die Reichweite, bei der der Plan selbst erscheint (die graue Zahl), *0* meldet, sobald ein Additiv als nächstes dran ist. Ein Plan, bei dem nichts zuzugeben ist, sagt nichts. Jede Person stellt die Reichweite für jedes Auto selbst ein.
+*Tankplan* (erscheint bei einem Auto, dessen Integration einen Plan hat, den du selbst machst, wie der Additiv-Plan) meldet zwei Dinge: die Frage *Wurde es eingefüllt?* gleich nach einer Tankung, bei der etwas geplant war – und alle paar Tage wieder, bis du geantwortet hast (hat die App das Tanken selbst erkannt und wird dir auch das gemeldet, ist beides eine Nachricht) – und **einmal je Tankung**, was die nächste Tankung braucht, wenn die Reichweite unter deinen Wert fällt (*Zur nächsten Tankung bereithalten*). Unter dem Schalter stellst du diese Reichweite in km ein; leer gilt die Reichweite, bei der der Plan selbst erscheint (die graue Zahl), *0* meldet, sobald ein Additiv als nächstes dran ist. Ein Plan, bei dem nichts zuzugeben ist, sagt nichts. Jede Person stellt die Reichweite für jedes Auto selbst ein.
 
 ### Allgemeine Meldungen
 Das Fenster *Allgemein* enthält, was zu keinem Auto gehört. Im Moment hat es eine Meldung: *Für ein installiertes Plugin oder eine Integration gibt es eine neue Version* (*Beispiel-Plugin: neue Version 1.2.0 verfügbar*). Sie kommt, wenn die Quelle die neue Version anbietet – zur nächsten vollen Stunde, nicht zu deiner Uhrzeit – und nach drei Tagen noch einmal, solange du nicht aktualisiert hast.

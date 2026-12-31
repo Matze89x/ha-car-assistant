@@ -2,9 +2,6 @@ configuration:
   log_level:
     name: Niveau de détail du journal
     description: "Quantité d'informations écrites dans le journal. error = uniquement les problèmes (par défaut). N'utilisez info ou debug que pour chercher une panne."
-  mqtt_sensors:
-    name: Capteurs dans Home Assistant (MQTT) - plus nécessaire
-    description: "Plus rien à régler ici : les capteurs sont activés par défaut dès qu'un broker (par exemple l'add-on Mosquitto) est trouvé, et se gèrent dans l'application (Réglages > Système). L'option reste seulement pour que les configurations existantes restent valides."
   mqtt_host:
     name: Broker MQTT personnel - hôte
     description: "Seulement si vous n'utilisez pas l'add-on Mosquitto : adresse de votre broker. Laissez vide pour utiliser celui de Home Assistant."

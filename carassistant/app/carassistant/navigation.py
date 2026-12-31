@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from . import db, icons, modules, scans, slugs, status, summary
+from . import db, icons, modules, refuel_detect, rights, scans, slugs, status, summary
 
 SETTING = "nav.slots"
 MAX_SLOTS = 4
@@ -140,7 +140,8 @@ def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[st
     """Every open point (overdue or due soon) of a vehicle with the pages that show a dot for it.
 
     Every kind of point has its own page, and nothing is told twice: a due job of the plan lands on the Workshop (Service book and Maintenance), a due date on
-    Appointments (the inspection too) - and what the car reports on Security (open doors and windows, its messages, the fault codes of the newest scan).
+    Appointments (the inspection too), what the car reports on Security (open doors and windows, its messages, the fault codes of the newest scan) - and a
+    refuel (or a charge) the app noticed that still waits for its receipt on Fuel.
     Disabled modules never raise a dot; a point whose pages are all disabled is dropped.
     """
     if not vehicle_id:
@@ -152,6 +153,12 @@ def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[st
         status.open_closures(live) or status.car_messages(live, lambda key, **kw: key) or scans.has_open(conn, vehicle_id)
     ) and "security" not in off:  # (the fault codes of the newest scan too: they live on the Security page)
         points.append({"security"})
+    if (
+        "fuel" not in off
+        and rights.may_now(conn, vehicle_id, "fuel", "edit")  # who only looks has nothing to complete
+        and any(item["kind"] == "main" for item in refuel_detect.todo(conn, vehicle_id, limit=20))  # the card of the tab the bar opens
+    ):
+        points.append({"fuel"})
     for item in summary.attention_items(conn, vehicle_id):
         pages = ({"service", "tasks"} if item.kind == "task" else {"appointments"}) - off
         if pages:

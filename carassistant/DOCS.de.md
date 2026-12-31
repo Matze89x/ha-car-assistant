@@ -34,7 +34,6 @@ Weitere Autos: *Einstellungen → Fahrzeuge → Fahrzeug hinzufügen*; oben ersc
 |---|---|
 | `log_level` | Wie viel die App in ihr Protokoll schreibt (der Reiter *Protokoll* in Home Assistant). `warning` (Standard) = Fehler und Warnungen, `error` = nur Fehler, `info` dazu, was die App tut (Start, Verbindungen, Updates, Sicherungen, die Zeilen, die sie für Plugins schreibt), `debug` eine Zeile für jede Seitenanfrage und jede Lieferung von Werten - nie ein Wert, ein Token oder ein Name. `info` oder `debug` nur, um ein Problem zu finden, danach zurückstellen. [Mehr zu den Protokollen](https://matze89x.github.io/ha-car-assistant/de/logs.html) |
 | `rights_reset` | Der Ausweg, wenn mit den Benutzerrechten etwas schiefgegangen ist: einschalten und neu starten. Einmalig sind alle wieder Administrator, *Rechteverwaltung* ist aus, und von außen kann sich nur noch der Besitzer von Home Assistant anmelden. Standard: aus; danach wieder ausschalten. |
-| `mqtt_sensors` | Nicht mehr nötig - bleibt nur, damit bestehende Konfigurationen gültig bleiben. Die Sensoren in Home Assistant (MQTT) sind standardmäßig an, sobald ein Broker gefunden wird, und werden in der App geschaltet (*Einstellungen → System*). |
 | `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password` | Nur für einen eigenen Broker. Leer = der Broker von Home Assistant (zum Beispiel die Mosquitto-App), wird automatisch gefunden. |
 
 Alles andere (Sprache, Einheiten, Benachrichtigungen, die externe Adresse, Spritpreise) stellst du in der App unter *Einstellungen* ein.
