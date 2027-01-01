@@ -96,10 +96,14 @@ def fetch() -> dict | None:
     from pypdf import PdfReader
 
     try:
-        item = _get(
-            f"{API}/search", publisher="MP", year=date.today().year, title="maksymalnej ceny paliw", limit=1,
-            sortBy="announcementDate", sortDir="desc",
-        ).json()["items"][0]  # fmt: skip
+        for year in (date.today().year, date.today().year - 1):  # early in January the newest notice is filed under the year before
+            found = _get(
+                f"{API}/search", publisher="MP", year=year, title="maksymalnej ceny paliw", limit=1,
+                sortBy="announcementDate", sortDir="desc",
+            ).json()["items"]  # fmt: skip
+            if found:
+                break
+        item = found[0]
         pdf = _get(f"{API}/MP/{int(item['year'])}/{int(item['pos'])}/text.pdf").content
         if len(pdf) > MAX_PDF:
             return None

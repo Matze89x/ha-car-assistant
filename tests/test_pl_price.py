@@ -141,3 +141,28 @@ def test_a_failed_look_is_not_repeated_on_every_page(tmp_path, monkeypatch):
     with db.tx() as conn:
         assert plprices.info(conn, car, "PL") is None
     assert kicks == []  # asked again in an hour, not at once
+
+
+def test_early_january_the_notice_of_the_year_before_is_taken(monkeypatch):
+    asked = []
+
+    class Answer:
+        content = b"x" * (plprices.MAX_PDF + 1)  # (the reading of the file is not what this is about)
+
+        def __init__(self, items):
+            self.items = items
+
+        def json(self):
+            return {"items": self.items}
+
+    def get(url, **params):
+        if "year" not in params:
+            asked.append(url.rsplit("/MP/", 1)[-1])
+            return Answer([])
+        asked.append(params["year"])
+        return Answer([] if params["year"] == date.today().year else [{"year": params["year"], "pos": 7, "announcementDate": "x"}])
+
+    monkeypatch.setattr(plprices, "_get", get)
+    assert plprices.fetch() is None
+    year = date.today().year
+    assert asked == [year, year - 1, f"{year - 1}/7/text.pdf"]

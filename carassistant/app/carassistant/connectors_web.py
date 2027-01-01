@@ -505,6 +505,24 @@ def _hide_in_body(conn, token_id: int | None, body: object) -> None:
             _hide_output(json.loads(row["manifest"]), part)
 
 
+def _settings_changed(conn, vehicle_id: int, addon: dict, keys: list[str]) -> list[str]:
+    """Which of the written settings are worth a log line. A line the service only shows (``value``) moves all the time: it counts only when it appears
+    or goes (signed in, signed out) or when a file of the package names it as its installed version. Output boxes and row lines never count."""
+    from . import addons
+
+    after = addons.get(conn, vehicle_id, addon["id"])["vals"]
+    fields = {f["key"]: f for f in addon["m"].get("settings", [])}
+    versions = {i.get("installed") for part in ("files", "bundles") for i in addon["m"].get(part) or []}
+
+    def counts(k: str) -> bool:
+        old, new = addon["vals"].get(k), after.get(k)
+        if k not in fields or fields[k].get("readonly") or new == old:
+            return False
+        return fields[k]["type"] != "value" or k in versions or bool(new) != bool(old)
+
+    return [k for k in keys if counts(k)]
+
+
 def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list[str], bool]:
     """The one way the plugin's own settings are written (``PUT plugin-settings`` and the part ``settings`` of ``batch``): ``(keys, differs)``. Only a write that DIFFERS from
     what is stored touches the database, the log and the open pages. Raises ``connectors.ApiError`` / ``addons.SettingError``."""
@@ -528,14 +546,16 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
     shown = {
         k: ("***" if k in secret or k.split(".")[0] in secret else v) for k, v in data["values"].items()
     }  # the values stay, a password never
-    if differs:  # (a display line of a row that is off or gone, or the same value again: nothing changed, nothing is said)
+    changed = _settings_changed(conn, vehicle_id, addon, keys) if differs else []
+    if changed:  # (the same value again: nothing changed, nothing is said)
         connectors.app_log(
             conn,
             vehicle_id,
             addon["addon_id"],
             "info",
             "app",
-            "settings changed by the plugin: " + ", ".join(f"{k}={str(shown.get(k))[:200]}" for k in keys),
+            "settings changed by the plugin: " + ", ".join(f"{k}={str(shown.get(k))[:200]}" for k in changed),
+            mirror="",  # (what a plugin sent, positions too: never in the log of the add-on)
         )
     return keys, differs
 
@@ -544,7 +564,7 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
 @_intake(MAX_SETTINGS_BODY, allowed=True)
 def api_plugin_settings_put(request: Request, vehicle_id: int, data):
     """The service changes some of ITS OWN settings: ``{"values": {"key": value}}``. Only keys the package marks ``service_writable`` (the administrator
-    approved that list) and ``value`` fields; checked like the form; at most 30 calls a minute; a change is noted in the log (with the values; a password
+    approved that list) and ``value`` fields; checked like the form; at most 30 calls a minute; a change is noted in the log of the plugin (not of the add-on; display lines only when they appear or go) (with the values; a password
     never). The same
     values again change nothing: no write, no log line, no refresh (the answer still lists the keys; ``unchanged: true`` says so)."""
     from . import addons

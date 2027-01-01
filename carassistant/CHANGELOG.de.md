@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.24 Beta
+- **Polen:** Der amtliche Höchstpreis funktioniert auch in den ersten Tagen eines neuen Jahres wieder.
+- **Ruhigere Logs:** *settings changed by the plugin* nennt nur wirklich Geändertes und bleibt im Log des Plugins; was ein Plugin schickt, wird nicht mehr ins Add-on-Protokoll kopiert.
+- **Am Handy:** Ein vom Browser ausgefülltes Feld bleibt dunkel, und *Fahrzeug wechseln* öffnet ohne blauen Rahmen um *Verwalten*.
+
 ## 0.9.23 Beta
 - **Benachrichtigungen in den Log-Daten** (*Mehr > Log-Daten*): Jede Benachrichtigung über ein Auto wird dort festgehalten – gesendet oder nicht, an welche Geräte mit welchem Ergebnis, der ganze Text samt Orten und wohin ein Antippen führt; auch wann ein Tanken oder Laden erkannt wurde. Wer das Log des Autos sehen darf, liest das mit.
 - **Tank-Formular:** Zwei von Menge, Preis je Einheit und Betrag eingeben, die dritte Zahl füllt sich; was du tippst, bleibt stehen.

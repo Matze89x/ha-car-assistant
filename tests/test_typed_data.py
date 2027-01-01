@@ -376,7 +376,7 @@ def test_the_trip_export_of_every_language_is_read_back(client, lang, system):
                     "purpose": "visit",
                 },
             )
-    got = client.get(f"/v/{slug(vid)}/trips-export.csv")
+    got = client.get(f"/v/{slug(vid)}/trips-export.csv?start=2026-01-01&end=2026-12-31")
     assert got.status_code == 200
     table = tripimport.read(got.content)
     mapping = tripimport.guess(table.columns, table.rows)

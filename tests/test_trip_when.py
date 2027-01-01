@@ -174,7 +174,7 @@ def test_an_end_date_stays_without_an_end_time_and_goes_through_the_csv_file(cli
     vid = create_vehicle(client, "When Car")
     with db.tx() as conn:
         tid = _trip(conn, vid, "2026-11-20", "10:00", "11:00", distance_km=30.0, start_place="Far", end_place="Away", end_date="2026-11-22")
-    text = client.get(f"/v/{vid}/trips-export.csv").content.decode("utf-8-sig")
+    text = client.get(f"/v/{vid}/trips-export.csv?start=2026-01-01&end=2026-12-31").content.decode("utf-8-sig")
     head, row = text.splitlines()[:2]
     assert head.endswith(";End date") and row.endswith(";2026-11-22"), text
     other = create_vehicle(client, "Other Car")

@@ -354,3 +354,6 @@ html { background: var(--bg); scrollbar-gutter: stable; }  /* with classic scrol
 .login-card h1 span { color: var(--accent); }
 .login-logo.big { width: 132px; height: 132px; border-radius: 0; box-shadow: none; }
 .login-slogan { margin: 0 0 14px; text-align: center; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--ok); }
+/* a field the browser filled keeps the look of the app (Safari paints it pale yellow with black text otherwise) */
+input:-webkit-autofill, select:-webkit-autofill, textarea:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--card2) inset !important; -webkit-text-fill-color: var(--text) !important; caret-color: var(--text); transition: background-color 100000s; }
+input:-webkit-autofill:focus, select:-webkit-autofill:focus, textarea:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px var(--card2) inset, 0 0 0 3px rgba(var(--ok-rgb), .14) !important; }

@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.24 Beta
+- **Poland:** the official highest fuel price works again in the first days of a new year.
+- **Quieter logs:** *settings changed by the plugin* lists only what really changed and stays in the log of the plugin; nothing a plugin sends is copied into the add-on log.
+- **On the phone:** a field the browser filled in keeps the dark look, and *Switch vehicle* opens without a blue ring around *Manage*.
+
 ## 0.9.23 Beta
 - **Notifications in the log data** (*More > Log data*): every notification about a car is written down there - sent or not, to which devices and with which result, the whole text with places, and where a tap leads; also when a refuel or a charge was noticed. Everybody who may see the log of the car reads it.
 - **Fill-up form:** enter two of amount, price per unit and total and the third one fills itself; what you type is never overwritten.

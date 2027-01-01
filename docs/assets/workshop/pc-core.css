@@ -253,6 +253,7 @@ main > .page-head + .notice-slot + .about-wrap .ab-col:first-child > :first-chil
 
 /* switcher overlay: the page goes dark, the cars are cards with picture, name and plate */
 dialog.vsw { border: 1px solid var(--glass-b); background: var(--bg); color: var(--text); width: min(560px, calc(100% - 28px)); max-height: 86vh; overflow: auto; margin: auto; }
+.vsw-head h2:focus { outline: none; }  /* the title takes the focus when the window opens, so no button wears a ring */
 dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .vsw-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 14px; }
 .vsw-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; }

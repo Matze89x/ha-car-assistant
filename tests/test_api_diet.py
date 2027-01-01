@@ -93,6 +93,10 @@ def test_the_same_settings_written_again_leave_no_log_line_no_refresh_and_no_wri
     assert real.json() == {"ok": True, "changed": ["mode"]} and seen == [1]
     assert sum("settings changed by the plugin" in m for m in _logs(vid)) == 2
     assert client.get(url, headers=h).json()["settings"]["mode"] == "eco"
+    # what the service only shows (a status line) is no change of a setting: it says nothing, however often it moves
+    assert client.put(url, headers=h, json={"values": {"mode": "eco", "status": "2 hours ago"}}).json()["ok"] and seen == [1, 1]
+    assert sum("settings changed by the plugin" in m for m in _logs(vid)) == 2
+    assert not any("2 hours ago" in m for m in _logs(vid))
 
 
 # ------------------------------------------------------------------ R2: traffic per route

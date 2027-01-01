@@ -38,7 +38,7 @@ A line looks like this:
 2026-11-27 12:05:00 WARNING carassistant.plugins: [car 1] home-assistant: Home Assistant cannot be reached; trying again
 ```
 
-The lines that start with `[car 1] home-assistant` are the lines the app writes into the *Logs* page of that plugin, said here as well - so one place tells the whole story. What a plugin sends or prints itself stays on its own page.
+The lines that start with `[car 1] home-assistant` are the lines the app writes into the *Logs* page of that plugin, said here as well - so one place tells the whole story. What a plugin sends or prints itself stays on its own page. One exception: *settings changed by the plugin* names what the plugin sent, so it is on its page only.
 
 ## What is never in it
 

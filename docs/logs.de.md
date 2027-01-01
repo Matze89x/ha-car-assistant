@@ -38,7 +38,7 @@ Eine Zeile sieht so aus (die Texte sind Englisch):
 2026-11-27 12:05:00 WARNING carassistant.plugins: [car 1] home-assistant: Home Assistant cannot be reached; trying again
 ```
 
-Die Zeilen, die mit `[car 1] home-assistant` beginnen, sind die Zeilen, die die App auf die Seite *Protokoll* dieses Plugins schreibt - hier auch gesagt, damit ein Ort die ganze Geschichte erzählt. Was ein Plugin selbst sendet oder ausgibt, bleibt auf seiner eigenen Seite.
+Die Zeilen, die mit `[car 1] home-assistant` beginnen, sind die Zeilen, die die App auf die Seite *Protokoll* dieses Plugins schreibt - hier auch gesagt, damit ein Ort die ganze Geschichte erzählt. Was ein Plugin selbst sendet oder ausgibt, bleibt auf seiner eigenen Seite. Eine Ausnahme: *settings changed by the plugin* nennt, was das Plugin geschickt hat, und steht deshalb nur auf seiner Seite.
 
 ## Was nie darin steht
 
